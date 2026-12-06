@@ -13,6 +13,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Handler;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -56,6 +57,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private Polyline connectionLine;
     private TextView connectionInfo;
     private Location ownLocation;
+    private SharedPreferences operatorPreferences;
+    private final Handler ageHandler = new Handler();
+    private final Runnable ageRefresh = new Runnable() { public void run() { if (map != null) for (Operator op : operators.values()) refreshOperatorMarker(op); ageHandler.postDelayed(this, 60000L); } };
+    private final SharedPreferences.OnSharedPreferenceChangeListener locationListener = (prefs, key) -> { if (key != null && key.startsWith("operatorLocation_")) refreshOperatorFromPreferences(key.substring("operatorLocation_".length())); };
     private final Map<Marker, Operator> operatorMarkers = new HashMap<>();
     private final Map<String, Operator> operators = new HashMap<>();
     private String selectedCallsign;
@@ -65,10 +70,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         String callsign;
         double latitude, longitude;
         int color;
+        long updatedAt;
         Marker marker;
-        Operator(String callsign, double latitude, double longitude, int color) {
-            this.callsign = callsign; this.latitude = latitude; this.longitude = longitude; this.color = color;
-        }
+        Operator(String callsign, double latitude, double longitude, int color, long updatedAt) { this.callsign = callsign; this.latitude = latitude; this.longitude = longitude; this.color = color; this.updatedAt = updatedAt; }
     }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -109,6 +113,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         setContentView(root);
         mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        operatorPreferences = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
         locate.setOnClickListener(v -> requestAndShowLocation());
         download.setOnClickListener(v -> showDownloadWarning());
         mapView.getMapAsync(mapLibreMap -> {
@@ -125,24 +130,26 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                     String sharedCallsign = getIntent().getStringExtra("location_callsign");
                     if (sharedCallsign == null || sharedCallsign.trim().isEmpty()) sharedCallsign = getString(R.string.map_shared_location);
                     SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
-                    String ownCall = prefs.getString("callSign", "").trim();
+                    String ownCall = prefs.getString("callSign", "").trim().toUpperCase(Locale.ROOT);
                     if (!sharedCallsign.equalsIgnoreCase(ownCall)) {
+                        sharedCallsign = sharedCallsign.trim().toUpperCase(Locale.ROOT);
                         selectedCallsign = sharedCallsign;
                         Operator operator = operators.get(sharedCallsign);
                         if (operator == null) {
                             int markerColor = prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
-                            operator = new Operator(sharedCallsign, lat, lon, markerColor);
+                            operator = new Operator(sharedCallsign, lat, lon, markerColor, operatorPreferences.getLong("operatorLocationTime_" + sharedCallsign, System.currentTimeMillis()));
                             operators.put(sharedCallsign, operator);
                         } else {
                             operator.latitude = lat;
                             operator.longitude = lon;
+                            operator.updatedAt = operatorPreferences.getLong("operatorLocationTime_" + sharedCallsign, System.currentTimeMillis());
                         }
                         if (operator.marker != null) {
                             map.removeMarker(operator.marker);
                             operatorMarkers.remove(operator.marker);
                         }
                         operator.marker = map.addMarker(new MarkerOptions().position(new LatLng(lat, lon))
-                                .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color)))
+                                .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color, operator.updatedAt)))
                                 .title(operator.callsign));
                         operatorMarkers.put(operator.marker, operator);
                     }
@@ -179,7 +186,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
             String key = entry.getKey();
             if (!key.startsWith("operatorLocation_") || !(entry.getValue() instanceof String)) continue;
-            String sender = key.substring("operatorLocation_".length()).trim();
+            String sender = key.substring("operatorLocation_".length()).trim().toUpperCase(Locale.ROOT);
             if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall)) continue;
             String[] coords = ((String) entry.getValue()).split(",", 2);
             if (coords.length != 2) continue;
@@ -187,7 +194,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
                 if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
                 int color = prefs.getInt("senderColor_" + sender.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
-                operators.put(sender, new Operator(sender, lat, lon, color));
+                operators.put(sender, new Operator(sender, lat, lon, color, prefs.getLong("operatorLocationTime_" + sender, 0L)));
             } catch (NumberFormatException ignored) { }
         }
         // Backward compatibility: recover position messages saved before persistent
@@ -203,13 +210,13 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
             if (coords.length != 2) continue;
             String[] fields = raw.substring(markerEnd + 2).split("\\n", 2)[0].split(" - ", 3);
             if (fields.length < 2) continue;
-            String sender = fields[1].trim();
+            String sender = fields[1].trim().toUpperCase(Locale.ROOT);
             if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall) || operators.containsKey(sender)) continue;
             try {
                 double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
                 if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
                 int color = prefs.getInt("senderColor_" + sender.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
-                operators.put(sender, new Operator(sender, lat, lon, color));
+                operators.put(sender, new Operator(sender, lat, lon, color, 0L));
             } catch (NumberFormatException ignored) { }
         }
         String ownCoords = prefs.getString("ownLocation", null);
@@ -227,39 +234,74 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         for (Operator operator : operators.values()) {
             operator.marker = map.addMarker(new MarkerOptions()
                     .position(new LatLng(operator.latitude, operator.longitude))
-                    .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color)))
+                    .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color, operator.updatedAt)))
                     .title(operator.callsign));
             operatorMarkers.put(operator.marker, operator);
         }
     }
 
-    private Bitmap createPin(String label, int color) {
+    private void refreshOperatorFromPreferences(String callsign) {
+        if (map == null || operatorPreferences == null) return;
+        String id = callsign.trim().toUpperCase(Locale.ROOT);
+        String own = operatorPreferences.getString("callSign", "").trim().toUpperCase(Locale.ROOT);
+        if (id.isEmpty() || id.equals(own)) return;
+        String raw = operatorPreferences.getString("operatorLocation_" + id, null);
+        if (raw == null) return;
+        String[] c = raw.split(",", 2);
+        if (c.length != 2) return;
+        try {
+            double lat = Double.parseDouble(c[0]), lon = Double.parseDouble(c[1]);
+            if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+            int color = operatorPreferences.getInt("senderColor_" + id, Color.rgb(255, 138, 0));
+            long time = operatorPreferences.getLong("operatorLocationTime_" + id, System.currentTimeMillis());
+            Operator op = operators.get(id);
+            if (op == null) { op = new Operator(id, lat, lon, color, time); operators.put(id, op); }
+            else { op.latitude = lat; op.longitude = lon; op.color = color; op.updatedAt = time; }
+            refreshOperatorMarker(op);
+            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id)) drawConnection(op);
+        } catch (NumberFormatException ignored) { }
+    }
+
+    private void refreshOperatorMarker(Operator op) {
+        if (map == null) return;
+        if (op.marker != null) { map.removeMarker(op.marker); operatorMarkers.remove(op.marker); }
+        op.marker = map.addMarker(new MarkerOptions().position(new LatLng(op.latitude, op.longitude))
+                .icon(IconFactory.getInstance(this).fromBitmap(createPin(op.callsign, op.color, op.updatedAt))).title(op.callsign));
+        operatorMarkers.put(op.marker, op);
+    }
+
+    private String formatAge(long time) {
+        if (time <= 0L) return "régi adat";
+        long mins = Math.max(0L, (System.currentTimeMillis() - time) / 60000L);
+        if (mins < 1L) return "1 min";
+        if (mins < 60L) return mins + " min";
+        long h = mins / 60L, rem = mins % 60L;
+        return rem == 0L ? h + "h" : h + "h" + rem + "min";
+    }
+
+    private Bitmap createPin(String label, int color, long updatedAt) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(dp(12));
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
-        float textWidth = paint.measureText(label);
-        int width = Math.max(dp(54), (int)textWidth + dp(18));
-        int height = dp(54);
+        String age = formatAge(updatedAt);
+        paint.setTextSize(dp(10)); float ageWidth = paint.measureText(age);
+        paint.setTextSize(dp(12)); float textWidth = paint.measureText(label);
+        int width = Math.max(dp(64), (int)Math.max(textWidth, ageWidth) + dp(18));
+        int height = dp(68);
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         paint.setColor(Color.WHITE);
         paint.setShadowLayer(dp(2), 0, dp(1), Color.BLACK);
-        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(22), dp(7), dp(7), paint);
-        paint.clearShadowLayer();
-        paint.setColor(color);
-        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(22), dp(7), dp(7), paint);
-        paint.setColor(Color.WHITE);
-        paint.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText(label, width / 2f, dp(17), paint);
-        paint.setColor(color);
-        Path pin = new Path();
-        pin.moveTo(width / 2f - dp(9), dp(23));
-        pin.lineTo(width / 2f + dp(9), dp(23));
-        pin.lineTo(width / 2f, dp(45));
-        pin.close();
-        canvas.drawPath(pin, paint);
-        paint.setColor(Color.WHITE);
-        canvas.drawCircle(width / 2f, dp(31), dp(5), paint);
+        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(38), dp(7), dp(7), paint);
+        paint.clearShadowLayer(); paint.setColor(color);
+        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(38), dp(7), dp(7), paint);
+        paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
+        canvas.drawText(label, width / 2f, dp(16), paint);
+        paint.setTextSize(dp(10)); canvas.drawText(age, width / 2f, dp(31), paint);
+        paint.setColor(color); Path pin = new Path();
+        pin.moveTo(width / 2f - dp(9), dp(39)); pin.lineTo(width / 2f + dp(9), dp(39));
+        pin.lineTo(width / 2f, dp(60)); pin.close(); canvas.drawPath(pin, paint);
+        paint.setColor(Color.WHITE); canvas.drawCircle(width / 2f, dp(47), dp(5), paint);
         return bitmap;
     }
 
@@ -357,10 +399,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     }
 
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
-    @Override protected void onResume() { super.onResume(); mapView.onResume(); requestAndShowLocation(); }
-    @Override protected void onPause() { if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); mapView.onResume(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); ageHandler.removeCallbacks(ageRefresh); ageHandler.postDelayed(ageRefresh, 60000L); requestAndShowLocation(); }
+    @Override protected void onPause() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); ageHandler.removeCallbacks(ageRefresh); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
     @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
-    @Override protected void onDestroy() { if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { ageHandler.removeCallbacks(ageRefresh); if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState); }
 }
