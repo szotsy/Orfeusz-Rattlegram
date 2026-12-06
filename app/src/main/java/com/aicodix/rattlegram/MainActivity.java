@@ -734,6 +734,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private int getSenderColor(String sender) {
+		sender = sender.trim().toUpperCase(Locale.ROOT);
 		Integer existing = senderColors.get(sender);
 		if (existing != null) return existing;
 		List<Integer> available = new ArrayList<>();
@@ -757,10 +758,10 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void setNoiseSymbols(int newNoiseSymbols) {
-		if (noiseSymbols == newNoiseSymbols)
-			return;
-		noiseSymbols = newNoiseSymbols;
-		updateNoiseSymbolsMenu();
+		if (noiseSymbols != newNoiseSymbols) {
+			noiseSymbols = newNoiseSymbols;
+			updateNoiseSymbolsMenu();
+		}
 		handler.postDelayed(() -> openOptionsMenu(), 120);
 	}
 
