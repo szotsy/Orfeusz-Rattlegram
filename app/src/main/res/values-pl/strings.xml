@@ -106,4 +106,9 @@ Rattlegram używa bardzo małego bufora tymczasowego w pamięci ulotnej i stale 
 Wynikowa wiadomość tekstowa z dekodera COFDMTV to jedyne dane, które trafiają do pamięci trwałej na Twoim urządzeniu.</string>
 	<string name="about">O Rattlegram</string>
 	<string name="base37_characters">(spacja, 0–9, A-Z)</string>
+    <string name="or_subtitle">WIADOMOŚCI RADIOWE OFFLINE</string>
+    <string name="or_badge">ORFEUSZ • RADIO</string>
+    <string name="or_messages">DZIENNIK WIADOMOŚCI</string>
+    <string name="or_message_hint">Dotknij: odpowiedz · Przytrzymaj: wyślij ponownie</string>
+    <string name="or_new_message">Nowa wiadomość</string>
 </resources>
