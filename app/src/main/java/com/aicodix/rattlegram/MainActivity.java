@@ -323,8 +323,8 @@ public class MainActivity extends AppCompatActivity {
 	private void addString(String str) {
 		int count = 100;
 		if (messages.getCount() >= count)
-			messages.remove(messages.getItem(count - 1));
-		messages.insert(str, 0);
+			messages.remove(messages.getItem(0));
+		messages.add(str);
 		storeSettings();
 	}
 
@@ -497,7 +497,7 @@ public class MainActivity extends AppCompatActivity {
 			draftText = pref.getString("draftText", defaultDraftText);
 			fancyHeader = pref.getBoolean("fancyHeader", defaultFancyHeader);
 			repeaterMode = pref.getBoolean("repeaterMode", defaultRepeaterMode);
-			for (int i = 0; i < 100; ++i) {
+			for (int i = 99; i >= 0; --i) {
 				String mesg = pref.getString("m" + i, null);
 				if (mesg != null)
 					messages.add(mesg);
