@@ -14,4 +14,17 @@
     <string name="vibration_repeats">Wiederholungen: %1$d</string>
     <string name="listening">Empfangsbereit</string>
     <string name="ping">Ping</string>
+    <string name="leading_noise">VOX-Vorlauf</string>
+    <string name="disable">Aus</string>
+    <string name="quarter_second">1/4 Sek.</string>
+    <string name="half_second">1/2 Sek.</string>
+    <string name="one_second">1 Sek.</string>
+    <string name="two_seconds">2 Sek.</string>
+    <string name="four_seconds">4 Sek.</string>
+    <string name="privacy_policy">Datenschutzhinweise</string>
+    <string name="privacy_policy_text">Zum Empfang von COFDMTV-codierten Textnachrichten benötigt Orfeusz Rattlegram Zugriff auf das Mikrofon.
+Der Mikrofonzugriff ist eine sensible Berechtigung. Du hast das Recht zu erfahren, wofür die App ihn verwendet:
+Der vom Mikrofon aufgenommene Ton wird ausschließlich vom COFDMTV-Decoder zum Empfang von Textnachrichten verwendet.
+Die App nutzt einen kleinen temporären Puffer im Arbeitsspeicher, der fortlaufend mit neuen Mikrofondaten überschrieben wird.
+Nur die decodierten Textnachrichten werden dauerhaft auf deinem Gerät gespeichert.</string>
 </resources>
