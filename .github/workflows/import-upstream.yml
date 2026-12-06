@@ -26,25 +26,29 @@ jobs:
           git checkout -B main FETCH_HEAD
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Import upstream source
+      - name: Import upstream source (first setup only)
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch master https://github.com/aicodix/rattlegram.git /tmp/rattlegram
-          mkdir -p THIRD_PARTY_LICENSES
-          cp /tmp/rattlegram/LICENSE THIRD_PARTY_LICENSES/RATTLEGRAM-0BSD.txt
-          cp /tmp/rattlegram/README.md UPSTREAM_README.md
-          rsync -a --exclude='.git' --exclude='LICENSE' --exclude='README.md' /tmp/rattlegram/ ./
-          cat > UPSTREAM_REVISION.txt <<EOF
+          if [ -f UPSTREAM_REVISION.txt ]; then
+            echo "Upstream source is already imported; preserving Orfeusz customizations."
+          else
+            git clone --depth 1 --branch master https://github.com/aicodix/rattlegram.git /tmp/rattlegram
+            mkdir -p THIRD_PARTY_LICENSES
+            cp /tmp/rattlegram/LICENSE THIRD_PARTY_LICENSES/RATTLEGRAM-0BSD.txt
+            cp /tmp/rattlegram/README.md UPSTREAM_README.md
+            rsync -a --exclude='.git' --exclude='LICENSE' --exclude='README.md' /tmp/rattlegram/ ./
+            cat > UPSTREAM_REVISION.txt <<EOF
           Repository: https://github.com/aicodix/rattlegram
           Branch: master
           Commit: $(git -C /tmp/rattlegram rev-parse HEAD)
           Imported: $(date -u +%Y-%m-%dT%H:%M:%SZ)
           EOF
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: import upstream Rattlegram source"
-            AUTH="$(printf 'x-access-token:%s' "${{ secrets.GITHUB_TOKEN }}" | base64 -w0)"
-            git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: import upstream Rattlegram source"
+              AUTH="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
+              git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
+            fi
           fi
       - name: Set up Java
         uses: actions/setup-java@v5
