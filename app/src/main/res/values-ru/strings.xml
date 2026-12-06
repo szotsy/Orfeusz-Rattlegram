@@ -13,4 +13,17 @@
     <string name="vibration_pause">Пауза: %1$d мс</string>
     <string name="vibration_repeats">Повторы: %1$d</string>
     <string name="listening">Приём</string>
+    <string name="leading_noise">Открытие VOX</string>
+    <string name="disable">Выкл.</string>
+    <string name="quarter_second">1/4 сек.</string>
+    <string name="half_second">1/2 сек.</string>
+    <string name="one_second">1 сек.</string>
+    <string name="two_seconds">2 сек.</string>
+    <string name="four_seconds">4 сек.</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="privacy_policy_text">Для приёма текстовых сообщений COFDMTV приложению Orfeusz Rattlegram необходим доступ к микрофону.
+Доступ к микрофону относится к конфиденциальным разрешениям. Вы имеете право знать, как приложение его использует:
+Звук с микрофона используется исключительно декодером COFDMTV для приёма текстовых сообщений.
+Приложение использует небольшой временный буфер в оперативной памяти, который постоянно перезаписывается новыми данными с микрофона.
+Единственные данные, сохраняемые в постоянной памяти устройства, — это принятые текстовые сообщения.</string>
 </resources>
