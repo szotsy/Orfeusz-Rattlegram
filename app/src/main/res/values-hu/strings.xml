@@ -47,6 +47,7 @@
     <string name="okay">Rendben</string>
     <string name="cancel">Mégse</string>
     <string name="transmit">Adás indítása</string>
+    <string name="call_sign">Hívójel</string>
     <string name="call_hint">Saját hívójel</string>
     <string name="message_hint">Üzenet írása…</string>
     <string name="send">Küldés</string>
@@ -91,6 +92,9 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
     <string name="map_attribution">© OpenStreetMap közreműködők · OpenFreeMap</string>
     <string name="send_location">Pozíció küldése</string>
     <string name="location_shared">📍 Megosztotta a pozícióját – koppints a térkép megnyitásához</string>
+    <string name="location_sent">📍 Pozíció elküldve</string>
+    <string name="map_shared_location">Megosztott pozíció</string>
+    <string name="map_own_short">SAJÁT</string>
     <string name="location_sending">Helyzet meghatározása…</string>
     <string name="location_unavailable">Nem sikerült meghatározni a pozíciót. Ellenőrizd a GPS-t.</string>
     <string name="location_permission">A pozíció küldéséhez helyhozzáférés szükséges.</string>
