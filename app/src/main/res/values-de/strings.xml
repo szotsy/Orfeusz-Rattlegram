@@ -4,4 +4,14 @@
     <string name="or_messages">NACHRICHTENPROTOKOLL</string>
     <string name="or_message_hint">Tippen: antworten · Halten: erneut senden</string>
     <string name="or_new_message">Neue Nachricht</string>
+    <string name="delete">Löschen</string>
+    <string name="delete_messages">Nachrichten löschen</string>
+    <string name="delete_messages_prompt">Möchtest du wirklich alle Nachrichten löschen?</string>
+    <string name="vibration_settings">Nachrichten-Vibration</string>
+    <string name="vibration_enabled">Bei empfangenen Nachrichten vibrieren</string>
+    <string name="vibration_length">Vibrationsdauer: %1$d ms</string>
+    <string name="vibration_pause">Pause: %1$d ms</string>
+    <string name="vibration_repeats">Wiederholungen: %1$d</string>
+    <string name="listening">Empfangsbereit</string>
+    <string name="ping">Ping</string>
 </resources>
