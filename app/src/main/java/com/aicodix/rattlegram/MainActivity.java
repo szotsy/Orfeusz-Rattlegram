@@ -46,6 +46,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.TextView;
 
@@ -99,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
 			TextView meta = row.findViewById(R.id.message_meta);
 			TextView text = row.findViewById(R.id.message_text);
 			View bubble = row.findViewById(R.id.message_bubble);
-			ViewGroup container = row.findViewById(R.id.message_row);
+			LinearLayout container = row.findViewById(R.id.message_row);
 			meta.setText(heading);
 			text.setText(body);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
