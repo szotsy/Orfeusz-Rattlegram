@@ -1,0 +1,7 @@
+<resources>
+    <string name="or_subtitle">ОФЛАЙН-РАДИОСООБЩЕНИЯ</string>
+    <string name="or_badge">ORFEUSZ • RADIO</string>
+    <string name="or_messages">ЖУРНАЛ СООБЩЕНИЙ</string>
+    <string name="or_message_hint">Нажать — ответить · Удержать — повторить</string>
+    <string name="or_new_message">Новое сообщение</string>
+</resources>
