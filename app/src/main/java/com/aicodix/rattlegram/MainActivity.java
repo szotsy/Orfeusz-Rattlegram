@@ -148,7 +148,6 @@ public class MainActivity extends AppCompatActivity {
 	private boolean fancyHeader;
 	private boolean repeaterMode;
 	private boolean showSpectrum;
-	private boolean ultrasonicEnabled;
 	private int spectrumTint;
 	private int noiseSymbols;
 	private int repeaterDelay;
@@ -676,7 +675,6 @@ public class MainActivity extends AppCompatActivity {
 					messages.add(mesg);
 			}
 		}
-		ultrasonicEnabled = Math.abs(carrierFrequency) > 3000;
 		super.onCreate(state);
 		EdgeToEdge.enable(this);
 		ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
@@ -1458,8 +1456,7 @@ public class MainActivity extends AppCompatActivity {
 	private void setCarrierFrequency() {
 		View view = getLayoutInflater().inflate(R.layout.carrier_frequency, null);
 		NumberPicker picker = view.findViewById(R.id.carrier);
-		int bandWidth = 1600;
-		int maxCarrierFrequency = ultrasonicEnabled ? (outputRate - bandWidth) / 2 : 3000;
+		int maxCarrierFrequency = 3000;
 		int minCarrierFrequency = outputChannel == 4 ? -maxCarrierFrequency : 1000;
 		if (carrierFrequency < minCarrierFrequency || carrierFrequency > maxCarrierFrequency)
 			carrierFrequency = 1500;
