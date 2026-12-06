@@ -274,36 +274,41 @@ public class MainActivity extends AppCompatActivity {
 				case STATUS_OKAY:
 					break;
 				case STATUS_FAIL:
-					setStatus(getString(R.string.preamble_fail), true);
+					handler.post(() -> setStatus(getString(R.string.preamble_fail), true));
 					break;
 				case STATUS_NOPE:
 					stagedDecoder(stagedCFO, stagedMode, stagedCall);
-					fromStatus();
-					addLine(new String(stagedCall).trim(), getString(R.string.preamble_nope, stagedMode[0]));
+					final String unsupportedSender = new String(stagedCall).trim();
+					final String unsupportedInfo = getString(R.string.preamble_nope, stagedMode[0]);
+					handler.post(() -> addLine(unsupportedSender, unsupportedInfo));
 					break;
 				case STATUS_PING:
 					stagedDecoder(stagedCFO, stagedMode, stagedCall);
-					fromStatus();
-					addLine(new String(stagedCall).trim(), getString(R.string.preamble_ping));
+					final String pingSender = new String(stagedCall).trim();
+					handler.post(() -> addLine(pingSender, getString(R.string.preamble_ping)));
 					break;
 				case STATUS_HEAP:
-					setStatus(getString(R.string.heap_error));
-					audioRecord.stop();
+					handler.post(() -> setStatus(getString(R.string.heap_error)));
+					try { audioRecord.stop(); } catch (IllegalStateException ignored) { }
 					break;
 				case STATUS_SYNC:
 					stagedDecoder(stagedCFO, stagedMode, stagedCall);
-					fromStatus();
 					break;
 				case STATUS_DONE:
 					int result = fetchDecoder(payload);
 					if (result < 0) {
-						addLine(new String(stagedCall).trim(), getString(R.string.decoding_failed));
+						final String failedSender = new String(stagedCall).trim();
+						handler.post(() -> addLine(failedSender, getString(R.string.decoding_failed)));
+					} else if (repeaterMode) {
+						handler.post(() -> setStatus(getResources().getQuantityString(R.plurals.bits_flipped, result, result), true));
+						repeatMessage();
 					} else {
-						setStatus(getResources().getQuantityString(R.plurals.bits_flipped, result, result), true);
-						if (repeaterMode)
-							repeatMessage();
-						else
-							addMessage(new String(stagedCall).trim(), getString(R.string.received), new String(payload).trim());
+						final String receivedSender = new String(stagedCall).trim();
+						final String receivedText = new String(payload).trim();
+						handler.post(() -> {
+							setStatus(getResources().getQuantityString(R.plurals.bits_flipped, result, result), true);
+							addMessage(receivedSender, getString(R.string.received), receivedText);
+						});
 					}
 					break;
 			}
