@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="dark">#FF090D10</color>
-    <color name="gray">#FF9AA7A0</color>
-    <color name="thin">#FF28332D</color>
-    <color name="white">#FFF2F7F3</color>
-    <color name="tint">#FF69F02E</color>
-    <color name="or_green">#FF69F02E</color>
-    <color name="or_surface">#FF11181C</color>
-    <color name="or_surface_high">#FF182127</color>
-    <color name="or_text_secondary">#FF9AA7A0</color>
+	<color name="black">#FF000000</color>
+	<color name="dark">#FF010101</color>
+	<color name="gray">#FF696969</color>
+	<color name="thin">#FFE0E0E0</color>
+	<color name="white">#FFFFFFFF</color>
+	<color name="tint">#FF000000</color>
 </resources>

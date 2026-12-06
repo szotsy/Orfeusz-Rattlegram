@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion "28.2.13676358"
 
     defaultConfig {
-        applicationId "hu.orfeusz.rattlegram"
+        applicationId "com.aicodix.rattlegram"
         minSdk 23
-        targetSdk 36
-        versionCode 1
-        versionName "0.1.0"
+        targetSdk 37
+        versionCode 20
+        versionName "1.19"
 
         externalNativeBuild {
             cmake {

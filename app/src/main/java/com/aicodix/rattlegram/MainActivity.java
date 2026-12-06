@@ -450,7 +450,7 @@ public class MainActivity extends AppCompatActivity {
 		final boolean defaultRepeaterMode = false;
 		if (state == null) {
 			SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
-			AppCompatDelegate.setDefaultNightMode(pref.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES));
+			AppCompatDelegate.setDefaultNightMode(pref.getInt("nightMode", AppCompatDelegate.getDefaultNightMode()));
 			outputRate = pref.getInt("outputRate", defaultSampleRate);
 			outputChannel = pref.getInt("outputChannel", defaultChannelSelect);
 			recordRate = pref.getInt("recordRate", defaultSampleRate);
@@ -497,8 +497,6 @@ public class MainActivity extends AppCompatActivity {
 		status = binding.status;
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
-		if (getSupportActionBar() != null)
-			getSupportActionBar().setDisplayShowTitleEnabled(false);
 		handleInsets();
 		stagedCFO = new float[1];
 		stagedMode = new int[1];
@@ -506,8 +504,6 @@ public class MainActivity extends AppCompatActivity {
 		payload = new byte[170];
 		repeatedMessages = new ArrayList<>();
 		binding.messages.setAdapter(messages);
-		findViewById(R.id.quick_compose).setOnClickListener(v -> composeMessage(null));
-		findViewById(R.id.quick_ping).setOnClickListener(v -> transmitMessage(""));
 		binding.messages.setOnItemClickListener((adapterView, view, i, l) -> {
 			String item = messages.getItem(i);
 			if (item != null) {
