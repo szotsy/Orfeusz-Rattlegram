@@ -50,6 +50,8 @@
     <string name="call_hint">Saját hívójel</string>
     <string name="message_hint">Üzenet írása…</string>
     <string name="send">Küldés</string>
+    <string name="callsign_required">Üzenetküldés előtt add meg a hívójeledet!</string>
+    <string name="message_forwarded">Üzenet továbbítva</string>
     <string name="bytes_remaining">%1$d bájt maradt</string>
     <string name="carrier_frequency">Vivőfrekvencia</string>
     <string name="listening">Figyelés</string>
