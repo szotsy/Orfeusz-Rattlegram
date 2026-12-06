@@ -193,16 +193,18 @@
             android:text="@string/or_new_message"
             android:textAllCaps="false"
             android:textColor="@color/black"
-            android:textSize="14sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:maxLines="1"
+            android:singleLine="true"
             app:cornerRadius="12dp"
             app:icon="@drawable/ic_baseline_chat_bubble_outline_24"
             app:iconTint="@color/black"
-            app:iconPadding="7dp"
+            app:iconPadding="4dp"
+            app:iconSize="18dp"
             app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="10sp"
-            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeMinTextSize="8sp"
+            app:autoSizeMaxTextSize="12sp"
             app:autoSizeStepGranularity="1sp" />
 
         <com.google.android.material.button.MaterialButton
