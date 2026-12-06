@@ -121,8 +121,15 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                         .zoom(shared ? 14.0 : 9.0).build());
                 if (shared) {
                     centeredOnLocation = true;
+                    String sharedCallsign = getIntent().getStringExtra("location_callsign");
+                    if (sharedCallsign == null || sharedCallsign.trim().isEmpty()) sharedCallsign = getString(R.string.map_shared_location);
+                    SharedPreferences prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
+                    String ownCall = prefs.getString("callSign", "");
+                    int markerColor = sharedCallsign.equalsIgnoreCase(ownCall) ? OR_GREEN
+                            : prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
                     map.addMarker(new MarkerOptions().position(new LatLng(lat, lon))
-                            .title(getString(R.string.location_shared)));
+                            .icon(IconFactory.getInstance(this).fromBitmap(createPin(sharedCallsign, markerColor)))
+                            .title(sharedCallsign));
                 }
                 loadOperatorPositions();
                 showLastKnownLocation();
@@ -266,7 +273,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
         if (ownMarker != null) map.removeMarker(ownMarker);
         ownMarker = map.addMarker(new MarkerOptions().position(position)
-                .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_my_location), OR_GREEN)))
+                .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_own_short), OR_GREEN)))
                 .title(getString(R.string.map_my_location)));
         if (!centeredOnLocation) {
             map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(position, 14.0));
