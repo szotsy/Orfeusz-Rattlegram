@@ -58,18 +58,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private TextView connectionInfo;
     private Location ownLocation;
     private SharedPreferences operatorPreferences;
-    private final Handler ageHandler = new Handler();
-    // Poll the shared location store while the map is visible. This also covers
-    // updates delivered while the map activity is already in the foreground.
-    private final Runnable ageRefresh = new Runnable() {
-        @Override public void run() {
-            if (map != null) {
-                refreshAllOperatorPositions();
-                for (Operator op : operators.values()) refreshOperatorAgeIfNeeded(op);
-            }
-            ageHandler.postDelayed(this, 1500L);
-        }
-    };
+    // Position markers are updated only by the SharedPreferences location event.
     private final SharedPreferences.OnSharedPreferenceChangeListener locationListener = (prefs, key) -> {
         if (key != null && key.startsWith("operatorLocation_"))
             refreshOperatorFromPreferences(key.substring("operatorLocation_".length()));
@@ -268,23 +257,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         }
     }
 
-    private void refreshAllOperatorPositions() {
-        if (operatorPreferences == null) return;
-        for (String key : operatorPreferences.getAll().keySet()) {
-            if (key.startsWith("operatorLocation_"))
-                refreshOperatorFromPreferences(key.substring("operatorLocation_".length()));
-        }
-    }
-
-    private void refreshOperatorAgeIfNeeded(Operator op) {
-        if (map == null || op.marker == null) return;
-        // Age labels are refreshed without disturbing unchanged markers.
-        long currentMinute = System.currentTimeMillis() / 60000L;
-        if (op.lastAgeMinute == currentMinute) return;
-        op.lastAgeMinute = currentMinute;
-        refreshOperatorMarker(op);
-    }
-
     private void refreshOperatorFromPreferences(String callsign) {
         if (map == null || operatorPreferences == null) return;
         String id = callsign.trim().toUpperCase(Locale.ROOT);
@@ -464,10 +436,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     }
 
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
-    @Override protected void onResume() { super.onResume(); mapView.onResume(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); ageHandler.removeCallbacks(ageRefresh); ageHandler.postDelayed(ageRefresh, 60000L); requestAndShowLocation(); }
-    @Override protected void onPause() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); ageHandler.removeCallbacks(ageRefresh); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); mapView.onResume(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
+    @Override protected void onPause() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
     @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
-    @Override protected void onDestroy() { ageHandler.removeCallbacks(ageRefresh); if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState); }
 }
