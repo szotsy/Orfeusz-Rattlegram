@@ -2,8 +2,13 @@ package com.aicodix.rattlegram;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -24,43 +29,72 @@ import androidx.core.content.ContextCompat;
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.annotations.Marker;
 import org.maplibre.android.annotations.MarkerOptions;
+import org.maplibre.android.annotations.Polyline;
+import org.maplibre.android.annotations.PolylineOptions;
+import org.maplibre.android.annotations.BitmapDescriptorFactory;
 import org.maplibre.android.camera.CameraPosition;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.MapLibreMap;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
 public class MapActivity extends AppCompatActivity implements LocationListener {
     private static final int LOCATION_PERMISSION_REQUEST = 41;
     private static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+    private static final String LOCATION_MARKER = "[[OR_LOC:";
+    private static final String OUTGOING_MARKER = "[[OR_OUT]]";
+    private static final int OR_GREEN = Color.rgb(105, 240, 46);
     private MapView mapView;
     private MapLibreMap map;
     private LocationManager locationManager;
     private Marker ownMarker;
+    private Polyline connectionLine;
+    private TextView connectionInfo;
+    private Location ownLocation;
+    private final Map<Marker, Operator> operatorMarkers = new HashMap<>();
+    private final Map<String, Operator> operators = new HashMap<>();
+    private String selectedCallsign;
     private boolean centeredOnLocation;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    private static class Operator {
+        String callsign;
+        double latitude, longitude;
+        int color;
+        Marker marker;
+        Operator(String callsign, double latitude, double longitude, int color) {
+            this.callsign = callsign; this.latitude = latitude; this.longitude = longitude; this.color = color;
+        }
+    }
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
         MapLibre.getInstance(this);
         super.onCreate(savedInstanceState);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 24, 29));
-
         LinearLayout actions = new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(dp(12), dp(8), dp(12), dp(8));
         actions.setBackgroundColor(Color.rgb(25, 35, 40));
-
         Button locate = new Button(this);
         locate.setText(R.string.map_my_location);
         actions.addView(locate, new LinearLayout.LayoutParams(0, dp(48), 1f));
-
         Button download = new Button(this);
         download.setText(R.string.map_download);
         actions.addView(download, new LinearLayout.LayoutParams(0, dp(48), 1f));
-
         mapView = new MapView(this);
+        connectionInfo = new TextView(this);
+        connectionInfo.setTextColor(Color.WHITE);
+        connectionInfo.setTextSize(14);
+        connectionInfo.setGravity(Gravity.CENTER);
+        connectionInfo.setPadding(dp(10), dp(8), dp(10), dp(8));
+        connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
+        connectionInfo.setVisibility(View.GONE);
         TextView attribution = new TextView(this);
         attribution.setText(R.string.map_attribution);
         attribution.setTextColor(Color.WHITE);
@@ -68,53 +102,135 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-
         root.addView(actions);
-        root.addView(mapView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(connectionInfo);
+        root.addView(mapView, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
-
         mapView.onCreate(savedInstanceState);
-        mapView.getMapAsync(mapLibreMap -> {
-            map = mapLibreMap;
-            map.setStyle(STYLE_URL, style -> {
-                boolean hasSharedPosition = getIntent().hasExtra("location_latitude")
-                        && getIntent().hasExtra("location_longitude");
-                double latitude = getIntent().getDoubleExtra("location_latitude", 46.84);
-                double longitude = getIntent().getDoubleExtra("location_longitude", 16.84);
-                map.setCameraPosition(new CameraPosition.Builder()
-                        .target(new LatLng(latitude, longitude))
-                        .zoom(hasSharedPosition ? 14.0 : 9.0)
-                        .build());
-                if (hasSharedPosition) {
-                    centeredOnLocation = true;
-                    map.addMarker(new MarkerOptions()
-                            .position(new LatLng(latitude, longitude))
-                            .title(getString(R.string.location_shared)));
-                }
-                showLastKnownLocation();
-                if (getIntent().getBooleanExtra("open_map_download", false)) showDownloadWarning();
-            });
-        });
-
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         locate.setOnClickListener(v -> requestAndShowLocation());
         download.setOnClickListener(v -> showDownloadWarning());
+        mapView.getMapAsync(mapLibreMap -> {
+            map = mapLibreMap;
+            map.setStyle(STYLE_URL, style -> {
+                boolean shared = getIntent().hasExtra("location_latitude") && getIntent().hasExtra("location_longitude");
+                double lat = getIntent().getDoubleExtra("location_latitude", 46.84);
+                double lon = getIntent().getDoubleExtra("location_longitude", 16.84);
+                map.setCameraPosition(new CameraPosition.Builder().target(new LatLng(lat, lon))
+                        .zoom(shared ? 14.0 : 9.0).build());
+                if (shared) {
+                    centeredOnLocation = true;
+                    map.addMarker(new MarkerOptions().position(new LatLng(lat, lon))
+                            .title(getString(R.string.location_shared)));
+                }
+                loadOperatorPositions();
+                showLastKnownLocation();
+                map.setOnMarkerClickListener(marker -> {
+                    Operator operator = operatorMarkers.get(marker);
+                    if (operator != null) {
+                        selectedCallsign = operator.callsign;
+                        drawConnection(operator);
+                        return true;
+                    }
+                    return false;
+                });
+                if (getIntent().getBooleanExtra("open_map_download", false)) showDownloadWarning();
+            });
+        });
     }
 
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private void loadOperatorPositions() {
+        SharedPreferences prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
+        String ownCall = prefs.getString("callSign", "");
+        for (int i = 0; i < 100; i++) {
+            String raw = prefs.getString("m" + i, null);
+            if (raw == null) continue;
+            if (raw.startsWith(OUTGOING_MARKER)) raw = raw.substring(OUTGOING_MARKER.length());
+            if (!raw.startsWith(LOCATION_MARKER)) continue;
+            int end = raw.indexOf("]]");
+            if (end < 0) continue;
+            String[] coords = raw.substring(LOCATION_MARKER.length(), end).split(",", 2);
+            if (coords.length != 2) continue;
+            String[] fields = raw.substring(end + 2).split("\\n", 2)[0].split(" - ", 3);
+            if (fields.length < 2) continue;
+            String sender = fields[1].trim();
+            if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall)) continue;
+            try {
+                double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
+                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
+                int color = prefs.getInt("senderColor_" + sender.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
+                operators.put(sender, new Operator(sender, lat, lon, color));
+            } catch (NumberFormatException ignored) { }
+        }
+        for (Operator operator : operators.values()) {
+            operator.marker = map.addMarker(new MarkerOptions()
+                    .position(new LatLng(operator.latitude, operator.longitude))
+                    .icon(BitmapDescriptorFactory.fromBitmap(createPin(operator.callsign, operator.color)))
+                    .title(operator.callsign));
+            operatorMarkers.put(operator.marker, operator);
+        }
+    }
+
+    private Bitmap createPin(String label, int color) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(dp(12));
+        paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        float textWidth = paint.measureText(label);
+        int width = Math.max(dp(54), (int)textWidth + dp(18));
+        int height = dp(54);
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        paint.setColor(Color.WHITE);
+        paint.setShadowLayer(dp(2), 0, dp(1), Color.BLACK);
+        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(22), dp(7), dp(7), paint);
+        paint.clearShadowLayer();
+        paint.setColor(color);
+        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(22), dp(7), dp(7), paint);
+        paint.setColor(Color.WHITE);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(label, width / 2f, dp(17), paint);
+        paint.setColor(color);
+        Path pin = new Path();
+        pin.moveTo(width / 2f - dp(9), dp(23));
+        pin.lineTo(width / 2f + dp(9), dp(23));
+        pin.lineTo(width / 2f, dp(45));
+        pin.close();
+        canvas.drawPath(pin, paint);
+        paint.setColor(Color.WHITE);
+        canvas.drawCircle(width / 2f, dp(31), dp(5), paint);
+        return bitmap;
+    }
+
+    private void drawConnection(Operator operator) {
+        if (connectionLine != null) map.removePolyline(connectionLine);
+        if (ownLocation == null) {
+            connectionInfo.setText(getString(R.string.map_location_permission));
+            connectionInfo.setVisibility(View.VISIBLE);
+            return;
+        }
+        LatLng from = new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude());
+        LatLng to = new LatLng(operator.latitude, operator.longitude);
+        connectionLine = map.addPolyline(new PolylineOptions().add(from, to).color(OR_GREEN).width(3));
+        float[] result = new float[1];
+        Location.distanceBetween(from.getLatitude(), from.getLongitude(), to.getLatitude(), to.getLongitude(), result);
+        float bearing = ownLocation.bearingTo(new Location("operator") {{
+            setLatitude(operator.latitude); setLongitude(operator.longitude);
+        }});
+        String direction = String.format(Locale.getDefault(), "%.0f°", (bearing + 360f) % 360f);
+        String distance = result[0] >= 1000
+                ? String.format(Locale.getDefault(), "%.2f km", result[0] / 1000f)
+                : String.format(Locale.getDefault(), "%.0f m", result[0]);
+        connectionInfo.setText(operator.callsign + "  •  " + distance + "  •  " + direction);
+        connectionInfo.setVisibility(View.VISIBLE);
     }
 
     private void requestAndShowLocation() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
-                    LOCATION_PERMISSION_REQUEST);
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_PERMISSION_REQUEST);
             return;
         }
         showLastKnownLocation();
@@ -125,17 +241,13 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
                     locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this);
             }
-        } catch (SecurityException ignored) {
-            Toast.makeText(this, R.string.map_location_permission, Toast.LENGTH_LONG).show();
-        }
+        } catch (SecurityException ignored) { }
     }
 
     private void showLastKnownLocation() {
         if (map == null) return;
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) return;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
         try {
             Location best = null;
             if (locationManager != null) {
@@ -148,39 +260,37 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         } catch (SecurityException ignored) { }
     }
 
-    @Override
-    public void onLocationChanged(@NonNull Location location) {
+    @Override public void onLocationChanged(@NonNull Location location) {
         if (map == null) return;
+        ownLocation = new Location(location);
         LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
         if (ownMarker != null) map.removeMarker(ownMarker);
-        ownMarker = map.addMarker(new MarkerOptions().position(position).title(getString(R.string.map_my_location)));
+        ownMarker = map.addMarker(new MarkerOptions().position(position)
+                .icon(BitmapDescriptorFactory.fromBitmap(createPin(getString(R.string.map_my_location), OR_GREEN)))
+                .title(getString(R.string.map_my_location)));
         if (!centeredOnLocation) {
             map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(position, 14.0));
             centeredOnLocation = true;
         }
+        if (selectedCallsign != null && operators.containsKey(selectedCallsign))
+            drawConnection(operators.get(selectedCallsign));
     }
 
     private void showDownloadWarning() {
         new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-                .setTitle(R.string.map_data_warning_title)
-                .setMessage(R.string.map_data_warning)
+                .setTitle(R.string.map_data_warning_title).setMessage(R.string.map_data_warning)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.okay, (dialog, which) ->
                         new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-                                .setMessage(R.string.map_download_unavailable)
-                                .setPositiveButton(R.string.okay, null)
-                                .show())
+                                .setMessage(R.string.map_download_unavailable).setPositiveButton(R.string.okay, null).show())
                 .show();
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
-                                           @NonNull int[] grantResults) {
+    @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == LOCATION_PERMISSION_REQUEST) {
             boolean granted = false;
-            for (int result : grantResults)
-                if (result == PackageManager.PERMISSION_GRANTED) granted = true;
+            for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) granted = true;
             if (granted) requestAndShowLocation();
             else Toast.makeText(this, R.string.map_location_permission, Toast.LENGTH_LONG).show();
         }
@@ -188,11 +298,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
 
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
     @Override protected void onResume() { super.onResume(); mapView.onResume(); requestAndShowLocation(); }
-    @Override protected void onPause() {
-        if (locationManager != null) locationManager.removeUpdates(this);
-        mapView.onPause();
-        super.onPause();
-    }
+    @Override protected void onPause() { if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
     @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
     @Override protected void onDestroy() { if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
