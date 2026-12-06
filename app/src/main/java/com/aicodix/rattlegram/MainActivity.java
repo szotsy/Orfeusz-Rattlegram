@@ -123,7 +123,7 @@ public class MainActivity extends AppCompatActivity {
 			if (info.endsWith(":")) info = info.substring(0, info.length() - 1);
 			outgoing = outgoing || info.equals(getString(R.string.transmitted)) || info.equals(getString(R.string.sent_ping));
 			String body = lines.length > 1 ? lines[1] : info;
-			if (locationMessage) body = getString(R.string.location_shared);
+			if (locationMessage) body = getString(outgoing ? R.string.location_sent : R.string.location_shared);
 			if (info.equals(getString(R.string.sent_ping)) || info.equals(getString(R.string.preamble_ping)))
 				body = getString(R.string.ping);
 
@@ -723,6 +723,8 @@ public class MainActivity extends AppCompatActivity {
 				Intent intent = new Intent(this, MapActivity.class);
 				intent.putExtra("location_latitude", Double.parseDouble(coordinates[0]));
 				intent.putExtra("location_longitude", Double.parseDouble(coordinates[1]));
+				String[] messageFields = raw.substring(markerEnd + 2).split("\\n", 2)[0].split(" - ", 3);
+				if (messageFields.length > 1) intent.putExtra("location_callsign", messageFields[1].trim());
 				startActivity(intent);
 			} catch (NumberFormatException ignored) { }
 		});
