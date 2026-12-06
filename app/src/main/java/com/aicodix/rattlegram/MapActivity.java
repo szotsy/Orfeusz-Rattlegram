@@ -59,8 +59,21 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private Location ownLocation;
     private SharedPreferences operatorPreferences;
     private final Handler ageHandler = new Handler();
-    private final Runnable ageRefresh = new Runnable() { public void run() { if (map != null) for (Operator op : operators.values()) refreshOperatorMarker(op); ageHandler.postDelayed(this, 60000L); } };
-    private final SharedPreferences.OnSharedPreferenceChangeListener locationListener = (prefs, key) -> { if (key != null && key.startsWith("operatorLocation_")) refreshOperatorFromPreferences(key.substring("operatorLocation_".length())); };
+    // Poll the shared location store while the map is visible. This also covers
+    // updates delivered while the map activity is already in the foreground.
+    private final Runnable ageRefresh = new Runnable() {
+        @Override public void run() {
+            if (map != null) {
+                refreshAllOperatorPositions();
+                for (Operator op : operators.values()) refreshOperatorAgeIfNeeded(op);
+            }
+            ageHandler.postDelayed(this, 1500L);
+        }
+    };
+    private final SharedPreferences.OnSharedPreferenceChangeListener locationListener = (prefs, key) -> {
+        if (key != null && key.startsWith("operatorLocation_"))
+            refreshOperatorFromPreferences(key.substring("operatorLocation_".length()));
+    };
     private final Map<Marker, Operator> operatorMarkers = new HashMap<>();
     private final Map<String, Operator> operators = new HashMap<>();
     private String selectedCallsign;
@@ -71,6 +84,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         double latitude, longitude;
         int color;
         long updatedAt;
+        long lastAgeMinute = -1L;
         Marker marker;
         Operator(String callsign, double latitude, double longitude, int color, long updatedAt) { this.callsign = callsign; this.latitude = latitude; this.longitude = longitude; this.color = color; this.updatedAt = updatedAt; }
     }
@@ -94,9 +108,11 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         mapView = new MapView(this);
         connectionInfo = new TextView(this);
         connectionInfo.setTextColor(Color.WHITE);
-        connectionInfo.setTextSize(14);
+        connectionInfo.setTextSize(13);
         connectionInfo.setGravity(Gravity.CENTER);
-        connectionInfo.setPadding(dp(10), dp(8), dp(10), dp(8));
+        connectionInfo.setMaxLines(2);
+        connectionInfo.setMinHeight(dp(48));
+        connectionInfo.setPadding(dp(12), dp(7), dp(12), dp(7));
         connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
         connectionInfo.setVisibility(View.GONE);
         TextView attribution = new TextView(this);
@@ -252,6 +268,23 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         }
     }
 
+    private void refreshAllOperatorPositions() {
+        if (operatorPreferences == null) return;
+        for (String key : operatorPreferences.getAll().keySet()) {
+            if (key.startsWith("operatorLocation_"))
+                refreshOperatorFromPreferences(key.substring("operatorLocation_".length()));
+        }
+    }
+
+    private void refreshOperatorAgeIfNeeded(Operator op) {
+        if (map == null || op.marker == null) return;
+        // Age labels are refreshed without disturbing unchanged markers.
+        long currentMinute = System.currentTimeMillis() / 60000L;
+        if (op.lastAgeMinute == currentMinute) return;
+        op.lastAgeMinute = currentMinute;
+        refreshOperatorMarker(op);
+    }
+
     private void refreshOperatorFromPreferences(String callsign) {
         if (map == null || operatorPreferences == null) return;
         String id = callsign.trim().toUpperCase(Locale.ROOT);
@@ -271,12 +304,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
             if (op == null) {
                 op = new Operator(id, lat, lon, color, time);
                 operators.put(id, op);
+            } else if (Double.compare(op.latitude, lat) == 0
+                    && Double.compare(op.longitude, lon) == 0
+                    && op.color == color && op.updatedAt == time) {
+                return;
             } else {
                 op.latitude = lat;
                 op.longitude = lon;
                 op.color = color;
                 op.updatedAt = time;
             }
+            op.lastAgeMinute = System.currentTimeMillis() / 60000L;
             refreshOperatorMarker(op);
             if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id)) drawConnection(op);
         } catch (NumberFormatException ignored) { }
@@ -352,7 +390,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         String distance = result[0] >= 1000f
                 ? String.format(Locale.getDefault(), "%.1f km", Math.round(result[0] / 100f) / 10f)
                 : String.format(Locale.getDefault(), "%.0f m", result[0]);
-        connectionInfo.setText(operator.callsign + "  •  " + distance + "  •  " + direction);
+        connectionInfo.setText(operator.callsign + "\n" + distance + "  •  " + direction);
         connectionInfo.setVisibility(View.VISIBLE);
     }
 
