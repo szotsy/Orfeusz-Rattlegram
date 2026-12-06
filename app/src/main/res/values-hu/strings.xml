@@ -68,5 +68,11 @@
     <string name="force_quit_prompt">Biztosan kényszeríted az alkalmazás bezárását?</string>
     <string name="delete_messages_prompt">Biztosan törölni szeretnéd az összes üzenetet?</string>
     <string name="privacy_policy">Adatvédelmi tájékoztató</string>
-    <string name="about">Az alkalmazásról</string>
+    <string name="about">Az Orfeusz Rattlegramról</string>
+    <string name="about_text">Orfeusz Rattlegram %1$s
+\n\nRádiós szöveges üzenetküldő alkalmazás. Rövid szöveges üzeneteket és pingeket továbbít hangfrekvenciás modem segítségével.
+\n\nAz alkalmazás a Rattlegram nyílt forráskódú projektjére épül. Az eredeti modem- és jelfeldolgozó komponensek:
+\n\nOFDM modem: https://github.com/aicodix/modem
+\nPolar dekódolás: https://github.com/aicodix/code
+\nDigitális jelfeldolgozás: https://github.com/aicodix/dsp</string>
 </resources>
