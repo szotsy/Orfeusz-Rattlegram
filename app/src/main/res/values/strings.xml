@@ -108,14 +108,13 @@ Having access to the microphone is considered to be a sensitive permission and y
 The audio recorded from the microphone is used only by the COFDMTV decoder to receive text messages.
 Rattlegram uses a very small temporary buffer in volatile memory and constantly overwrites that buffer with new data from the microphone.
 The resulting text message from the COFDMTV decoder is the only data that gets stored in persistent storage on your device.</string>
-	<string name="about">About Rattlegram</string>
-	<string name="about_text" translatable="false">Rattlegram %1$s\nCopyright 2022 aicodix GmbH
-\n\nPlease read DISCLAIMER at the bottom of this page.
-\n\nRattlegram transmits short text messages as COFDMTV encoded audio and is based on open-source software:
-\n\nOFDM modem implementation and specification:\nhttps://github.com/aicodix/modem\nBSD Zero Clause License
-\n\nPolar list and ordered statistics decoding:\nhttps://github.com/aicodix/code\nBSD Zero Clause License
-\n\nDigital signal processing:\nhttps://github.com/aicodix/dsp\nBSD Zero Clause License
-\n\nFancy header font:\nhttp://terminus-font.sourceforge.net\nSIL Open Font License
-\n\nDISCLAIMER:\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</string>
+	<string name="about">About Orfeusz Rattlegram</string>
+	<string name="about_text">Orfeusz Rattlegram %1$s
+\n\nRádiós szöveges üzenetküldő alkalmazás. Rövid szöveges üzeneteket és pingeket továbbít hangfrekvenciás modem segítségével.
+\n\nAz alkalmazás a Rattlegram nyílt forráskódú projektjére épül. Az eredeti modem- és jelfeldolgozó komponensek szerzői és licencei:
+\n\nOFDM modem: https://github.com/aicodix/modem
+\nPolar dekódolás: https://github.com/aicodix/code
+\nDigitális jelfeldolgozás: https://github.com/aicodix/dsp
+\n\nAz Orfeusz Rattlegram projekt a fenti komponensek felhasználásával készült.</string>
 	<string name="base37_characters">(space, 0–9, A-Z)</string>
 </resources>
