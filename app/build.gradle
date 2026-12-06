@@ -45,3 +45,5 @@ dependencies {
 // Rebuild after final map, launcher icon, and Hungarian UI polish.
 
 // Verify original app icon, bell button, and persistent operator map positions.
+
+// Verify supplied OR launcher, shared operator color preferences, and map connection line.
