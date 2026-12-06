@@ -47,3 +47,5 @@ dependencies {
 // Verify original app icon, bell button, and persistent operator map positions.
 
 // Verify supplied OR launcher, shared operator color preferences, and map connection line.
+
+// Rebuild shared marker selection and distance-line handling.
