@@ -13,11 +13,18 @@ jobs:
   import-and-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Orfeusz Rattlegram
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
+      - name: Checkout Orfeusz Rattlegram (SHA-256 repository)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" fetch --no-tags origin refs/heads/main
+          git checkout -B main FETCH_HEAD
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Import upstream source
         run: |
           set -euo pipefail
@@ -32,12 +39,11 @@ jobs:
           Commit: $(git -C /tmp/rattlegram rev-parse HEAD)
           Imported: $(date -u +%Y-%m-%dT%H:%M:%SZ)
           EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "chore: import upstream Rattlegram source"
-            git push origin HEAD:main
+            AUTH="$(printf 'x-access-token:%s' "${{ secrets.GITHUB_TOKEN }}" | base64 -w0)"
+            git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
           fi
       - name: Set up Java
         uses: actions/setup-java@v4
