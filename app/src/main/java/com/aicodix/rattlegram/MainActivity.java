@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
 			this.data = Arrays.copyOf(data, 170);
 		}
 	}
-	private static final String OUTGOING_MARKER = "\u0001OR_OUT\u0001";
+	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
 
 	private class MessageAdapter extends ArrayAdapter<String> {
 		MessageAdapter(Context context) { super(context, 0); }
