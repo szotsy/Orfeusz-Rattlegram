@@ -345,17 +345,24 @@ public class MainActivity extends AppCompatActivity {
 
 	private void vibrateForMessage() {
 		if (!vibrationEnabled) return;
-		Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-		if (vibrator == null || !vibrator.hasVibrator()) return;
-		long[] pattern = new long[vibrationRepeats * 2 + 1];
-		for (int i = 0; i < vibrationRepeats; i++) {
-			pattern[i * 2 + 1] = vibrationDuration;
-			if (i < vibrationRepeats - 1) pattern[i * 2 + 2] = vibrationPause;
+		try {
+			Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+			if (vibrator == null || !vibrator.hasVibrator()) return;
+			int repeats = Math.max(1, Math.min(5, vibrationRepeats));
+			int duration = Math.max(100, Math.min(1000, vibrationDuration));
+			int pause = Math.max(100, Math.min(1000, vibrationPause));
+			long[] pattern = new long[repeats * 2 + 1];
+			for (int i = 0; i < repeats; i++) {
+				pattern[i * 2 + 1] = duration;
+				if (i < repeats - 1) pattern[i * 2 + 2] = pause;
+			}
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+				vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1));
+			else
+				vibrator.vibrate(pattern, -1);
+		} catch (SecurityException | IllegalArgumentException ignored) {
+			// A vibration failure must never terminate radio reception or the UI.
 		}
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-			vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1));
-		else
-			vibrator.vibrate(pattern, -1);
 	}
 
 	private void showVibrationSettings() {
