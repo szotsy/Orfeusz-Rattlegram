@@ -69,8 +69,7 @@ Java_com_aicodix_rattlegram_MainActivity_configureEncoder(
 	jbyteArray JNI_payload,
 	jbyteArray JNI_callSign,
 	jint carrierFrequency,
-	jint noiseSymbols,
-	) {
+	jint noiseSymbols) {
 
 	if (!encoder)
 		return;
