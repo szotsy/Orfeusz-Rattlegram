@@ -103,7 +103,7 @@
 	<string name="privacy_policy">Privacy Policy</string>
 	<string name="privacy_policy_text">To be able to decode COFDMTV encoded text messages, Rattlegram needs access to the microphone.
 Having access to the microphone is considered to be a sensitive permission and you have the right to know what Rattlegram does with that access:
-The data recorded from the microphone is only used to feed the COFDMTV decoder and audio decoder.
+The audio recorded from the microphone is used only by the COFDMTV decoder to receive text messages.
 Rattlegram uses a very small temporary buffer in volatile memory and constantly overwrites that buffer with new data from the microphone.
 The resulting text message from the COFDMTV decoder is the only data that gets stored in persistent storage on your device.</string>
 	<string name="about">About Rattlegram</string>
