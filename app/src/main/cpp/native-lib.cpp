@@ -27,6 +27,12 @@ Java_com_aicodix_rattlegram_MainActivity_createEncoder(
 		case 16000:
 			encoder = new(std::nothrow) Encoder<16000>();
 			break;
+		case 48000:
+			encoder = new(std::nothrow) Encoder<48000>();
+			break;
+		case 44100:
+			encoder = new(std::nothrow) Encoder<44100>();
+			break;
 		case 32000:
 			encoder = new(std::nothrow) Encoder<32000>();
 			break;
@@ -117,6 +123,12 @@ Java_com_aicodix_rattlegram_MainActivity_createDecoder(
 			break;
 		case 16000:
 			decoder = new(std::nothrow) Decoder<16000>();
+			break;
+		case 48000:
+			decoder = new(std::nothrow) Decoder<48000>();
+			break;
+		case 44100:
+			decoder = new(std::nothrow) Decoder<44100>();
 			break;
 		case 32000:
 			decoder = new(std::nothrow) Decoder<32000>();
