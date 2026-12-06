@@ -62,7 +62,7 @@
         android:paddingTop="6dp"
         android:paddingBottom="8dp"
         android:scrollbarStyle="outsideOverlay"
-        android:transcriptMode="alwaysScroll"
+        android:transcriptMode="normal"
         android:listSelector="@android:color/transparent" />
 
     <LinearLayout
