@@ -63,6 +63,7 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
+	private ActivityMainBinding binding;
 
 	// Used to load the 'rattlegram' library on application startup.
 	static {
@@ -596,7 +597,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 		super.onCreate(state);
 		EdgeToEdge.enable(this);
-		ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
+		binding = ActivityMainBinding.inflate(getLayoutInflater());
 		status = binding.status;
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
