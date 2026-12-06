@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/import-upstream.yml"
+      - "app/build.gradle"
   workflow_dispatch:
 
 permissions:
@@ -46,7 +47,7 @@ jobs:
             git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
           fi
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -55,7 +56,7 @@ jobs:
           set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$SDKMANAGER" --licenses </dev/null >/dev/null
-          PACKAGES=( "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1" )
+          PACKAGES=( "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" )
           "$SDKMANAGER" --install "${PACKAGES[@]}"
       - name: Build debug APK
         run: |
