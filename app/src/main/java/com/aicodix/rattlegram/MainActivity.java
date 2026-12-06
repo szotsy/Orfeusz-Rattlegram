@@ -37,9 +37,7 @@ import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.HandlerThread;
 import android.os.Looper;
-import android.os.Process;
 import android.os.Vibrator;
 import android.os.VibrationEffect;
 import android.text.Editable;
@@ -177,8 +175,6 @@ public class MainActivity extends AppCompatActivity {
 	private short[] outputBuffer;
 	private Menu menu;
 	private Handler handler;
-	private HandlerThread audioThread;
-	private Handler audioHandler;
 			private byte[] payload;
 	private ArrayAdapter<String> messages;
 	private float[] stagedCFO;
@@ -263,17 +259,7 @@ public class MainActivity extends AppCompatActivity {
 
 		@Override
 		public void onPeriodicNotification(AudioRecord source) {
-			if (source != MainActivity.this.audioRecord || source.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
-				return;
-			int offset = 0;
-			while (offset < recordBuffer.length) {
-				int count = source.read(recordBuffer, offset, recordBuffer.length - offset, AudioRecord.READ_BLOCKING);
-				if (count <= 0)
-					return;
-				offset += count;
-			}
-			if (source != MainActivity.this.audioRecord || source.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
-				return;
+			source.read(recordBuffer, 0, recordBuffer.length);
 			if (!feedDecoder(recordBuffer, recordCount, recordChannel))
 				return;
 			int status = processDecoder();
@@ -499,7 +485,7 @@ public class MainActivity extends AppCompatActivity {
 					audioRecord = testAudioRecord;
 					recordCount = recordRate / 50;
 					recordBuffer = new short[recordCount * channelCount];
-					audioRecord.setRecordPositionUpdateListener(recordListener, audioHandler);
+					audioRecord.setRecordPositionUpdateListener(recordListener);
 					audioRecord.setPositionNotificationPeriod(recordCount);
 					if (restart)
 						startListening();
@@ -597,8 +583,8 @@ public class MainActivity extends AppCompatActivity {
 	protected void onCreate(Bundle state) {
 		super.onCreate(state);
 		messages = new MessageAdapter(this);
-		audioSource = detectBestAudioSource();
-		final int defaultSampleRate = detectBestSampleRate(audioSource);
+		audioSource = MediaRecorder.AudioSource.DEFAULT;
+		final int defaultSampleRate = detectBestSampleRate();
 		final int defaultCarrierFrequency = 1500;
 		final int defaultNoiseSymbols = 6;
 		final String defaultCallSign = "";
@@ -652,9 +638,6 @@ public class MainActivity extends AppCompatActivity {
 		EdgeToEdge.enable(this);
 		binding = ActivityMainBinding.inflate(getLayoutInflater());
 		handler = new Handler(getMainLooper());
-		audioThread = new HandlerThread("OrfeuszAudioDecoder", Process.THREAD_PRIORITY_AUDIO);
-		audioThread.start();
-		audioHandler = new Handler(audioThread.getLooper());
 		setContentView(binding.getRoot());
 		if (getSupportActionBar() != null) {
 			ActionBar bar = getSupportActionBar();
@@ -819,19 +802,7 @@ public class MainActivity extends AppCompatActivity {
 		return intent.getStringExtra(Intent.EXTRA_TEXT);
 	}
 
-	private int detectBestAudioSource() {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			AudioManager manager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-			String rawSupported = manager != null ? manager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) : null;
-			if ("true".equalsIgnoreCase(rawSupported))
-				return MediaRecorder.AudioSource.UNPROCESSED;
-		}
-		// Voice-recognition input avoids the aggressive gain control and noise suppression
-		// commonly enabled by the platform's DEFAULT microphone source.
-		return MediaRecorder.AudioSource.VOICE_RECOGNITION;
-	}
-
-	private int detectBestSampleRate(int preferredAudioSource) {
+	private int detectBestSampleRate() {
 		int[] candidates = {48000, 44100, 32000, 16000, 8000};
 		for (int rate : candidates) {
 			int inputBuffer = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, audioFormat);
@@ -840,7 +811,7 @@ public class MainActivity extends AppCompatActivity {
 			AudioRecord testRecord = null;
 			AudioTrack testTrack = null;
 			try {
-				testRecord = new AudioRecord(preferredAudioSource, rate,
+				testRecord = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, rate,
 						AudioFormat.CHANNEL_IN_MONO, audioFormat, Math.max(inputBuffer * 2, rate / 4));
 				testTrack = new AudioTrack(AudioManager.STREAM_MUSIC, rate,
 						AudioFormat.CHANNEL_OUT_MONO, audioFormat, Math.max(outputBuffer * 2, rate / 4),
@@ -1223,23 +1194,10 @@ public class MainActivity extends AppCompatActivity {
 	protected void onDestroy() {
 		if (!BackgroundReceptionService.isRunning()) {
 			if (audioRecord != null) {
-				audioRecord.setRecordPositionUpdateListener(null);
 				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
 					audioRecord.stop();
 				audioRecord.release();
 				audioRecord = null;
-			}
-			if (audioHandler != null)
-				audioHandler.removeCallbacksAndMessages(null);
-			if (audioThread != null) {
-				audioThread.quitSafely();
-				try {
-					audioThread.join(1000);
-				} catch (InterruptedException e) {
-					Thread.currentThread().interrupt();
-				}
-				audioThread = null;
-				audioHandler = null;
 			}
 			if (audioTrack != null) {
 				if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING)
