@@ -663,7 +663,7 @@ public class MainActivity extends AppCompatActivity {
 			header.setOrientation(LinearLayout.HORIZONTAL);
 			ImageView logo = new ImageView(this);
 			int iconSize = (int) (42 * getResources().getDisplayMetrics().density);
-			logo.setImageResource(R.drawable.orfeusz_logo);
+			logo.setImageResource(R.drawable.orfeusz_launcher);
 			logo.setContentDescription(getString(R.string.app_name));
 			header.addView(logo, new LinearLayout.LayoutParams(iconSize, iconSize));
 			TextView title = new TextView(this);
