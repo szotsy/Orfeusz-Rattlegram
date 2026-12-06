@@ -1039,11 +1039,6 @@ public class MainActivity extends AppCompatActivity {
 			transmitMessage("");
 			return true;
 		}
-		if (id == R.id.action_delete_messages) {
-			if (messages.getCount() > 0)
-				deleteMessages();
-			return true;
-		}
 		if (id == R.id.action_compose) {
 			composeMessage(null);
 			return true;
@@ -1245,10 +1240,6 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (id == R.id.action_disable_night_mode) {
 			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-			return true;
-		}
-		if (id == R.id.action_force_quit) {
-			forcedQuit();
 			return true;
 		}
 		if (id == R.id.action_privacy_policy) {
