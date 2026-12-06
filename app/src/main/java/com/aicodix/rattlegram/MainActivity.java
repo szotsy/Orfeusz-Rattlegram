@@ -550,6 +550,7 @@ public class MainActivity extends AppCompatActivity {
 			carrierFrequency = pref.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = pref.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = pref.getString("callSign", defaultCallSign);
+			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
 			vibrationEnabled = pref.getBoolean("vibrationEnabled", true);
 			vibrationDuration = pref.getInt("vibrationDuration", 180);
 			vibrationPause = pref.getInt("vibrationPause", 120);
@@ -570,6 +571,7 @@ public class MainActivity extends AppCompatActivity {
 			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = state.getString("callSign", defaultCallSign);
+			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
 			draftText = state.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = state.getString("m" + i, null);
