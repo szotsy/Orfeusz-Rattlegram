@@ -10,10 +10,6 @@
         </group></menu></item>
         <item android:id="@+id/action_set_carrier_frequency" android:title="@string/carrier_frequency" />
     </menu></item>
-    <item android:title="@string/night_mode"><menu>
-        <item android:id="@+id/action_enable_night_mode" android:title="@string/enable" />
-        <item android:id="@+id/action_disable_night_mode" android:title="@string/disable" />
-    </menu></item>
     <item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
     <item android:id="@+id/action_edit_call_sign" android:title="@string/call_sign" />
     <item android:id="@+id/action_privacy_policy" android:title="@string/privacy_policy" />
