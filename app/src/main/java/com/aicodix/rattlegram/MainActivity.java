@@ -683,7 +683,12 @@ public class MainActivity extends AppCompatActivity {
 		status = binding.status;
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
-		if (getSupportActionBar() != null) getSupportActionBar().setTitle(R.string.app_name);
+		if (getSupportActionBar() != null) {
+			getSupportActionBar().setDisplayShowHomeEnabled(true);
+			getSupportActionBar().setDisplayUseLogoEnabled(true);
+			getSupportActionBar().setLogo(R.drawable.or_launcher);
+			getSupportActionBar().setTitle(R.string.app_name);
+		}
 		binding.callsignInput.setText(callSign);
 		binding.callsignInput.setSelection(binding.callsignInput.getText().length());
 		binding.callsignInput.addTextChangedListener(new TextWatcher() {
@@ -700,8 +705,6 @@ public class MainActivity extends AppCompatActivity {
 			}
 			@Override public void afterTextChanged(Editable value) { }
 		});
-		if (getSupportActionBar() != null)
-			getSupportActionBar().setDisplayShowTitleEnabled(false);
 		handleInsets();
 		stagedCFO = new float[1];
 		stagedMode = new int[1];
@@ -711,6 +714,7 @@ public class MainActivity extends AppCompatActivity {
 		binding.messages.setAdapter(messages);
 		findViewById(R.id.quick_compose).setOnClickListener(v -> composeMessage(null));
 		findViewById(R.id.quick_ping).setOnClickListener(v -> transmitMessage(""));
+		findViewById(R.id.quick_delete).setOnClickListener(v -> deleteMessages());
 		binding.messages.setOnItemClickListener((adapterView, view, i, l) -> {
 			String item = messages.getItem(i);
 			if (item != null) {
