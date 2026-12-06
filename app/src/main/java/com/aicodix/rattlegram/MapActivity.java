@@ -31,7 +31,7 @@ import org.maplibre.android.annotations.Marker;
 import org.maplibre.android.annotations.MarkerOptions;
 import org.maplibre.android.annotations.Polyline;
 import org.maplibre.android.annotations.PolylineOptions;
-import org.maplibre.android.annotations.BitmapDescriptorFactory;
+import org.maplibre.android.annotations.IconFactory;
 import org.maplibre.android.camera.CameraPosition;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.maps.MapView;
@@ -168,7 +168,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         for (Operator operator : operators.values()) {
             operator.marker = map.addMarker(new MarkerOptions()
                     .position(new LatLng(operator.latitude, operator.longitude))
-                    .icon(BitmapDescriptorFactory.fromBitmap(createPin(operator.callsign, operator.color)))
+                    .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color)))
                     .title(operator.callsign));
             operatorMarkers.put(operator.marker, operator);
         }
@@ -266,7 +266,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
         if (ownMarker != null) map.removeMarker(ownMarker);
         ownMarker = map.addMarker(new MarkerOptions().position(position)
-                .icon(BitmapDescriptorFactory.fromBitmap(createPin(getString(R.string.map_my_location), OR_GREEN)))
+                .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_my_location), OR_GREEN)))
                 .title(getString(R.string.map_my_location)));
         if (!centeredOnLocation) {
             map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(position, 14.0));
