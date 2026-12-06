@@ -151,6 +151,8 @@ public class MainActivity extends AppCompatActivity {
 
 	private native boolean createEncoder(int sampleRate);
 
+	private native void configureEncoder(byte[] payload, byte[] callSign, int carrierFrequency, int noiseSymbols);
+
 
 	private native boolean produceEncoder(short[] audioBuffer, int channelSelect);
 
