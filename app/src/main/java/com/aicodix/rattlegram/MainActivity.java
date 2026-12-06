@@ -860,6 +860,12 @@ public class MainActivity extends AppCompatActivity {
 		sender = sender.trim().toUpperCase(Locale.ROOT);
 		Integer existing = senderColors.get(sender);
 		if (existing != null) return existing;
+		SharedPreferences savedPreferences = getPreferences(Context.MODE_PRIVATE);
+		if (savedPreferences.contains(SENDER_COLOR_PREFIX + sender)) {
+			int savedColor = savedPreferences.getInt(SENDER_COLOR_PREFIX + sender, SENDER_PALETTE[0]);
+			senderColors.put(sender, savedColor);
+			return savedColor;
+		}
 		List<Integer> available = new ArrayList<>();
 		for (int color : SENDER_PALETTE) if (!senderColors.containsValue(color)) available.add(color);
 		int chosen;
