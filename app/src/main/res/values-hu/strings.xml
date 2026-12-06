@@ -14,6 +14,7 @@
     <string name="delete">Törlés</string>
     <string name="delete_messages">Üzenetek törlése</string>
     <string name="sample_rate">Mintavételi frekvencia</string>
+    <string name="record_channel">Vételi csatorna</string>
     <string name="channel_select">Csatornakiosztás</string>
     <string name="channel_default">Alapértelmezett</string>
     <string name="channel_first">Első</string>
