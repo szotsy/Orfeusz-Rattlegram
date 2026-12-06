@@ -10,6 +10,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
@@ -50,6 +51,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.NumberPicker;
 import android.widget.TextView;
 import android.widget.CheckBox;
@@ -608,10 +610,29 @@ public class MainActivity extends AppCompatActivity {
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
 		if (getSupportActionBar() != null) {
-			getSupportActionBar().setDisplayShowHomeEnabled(true);
-			getSupportActionBar().setDisplayUseLogoEnabled(true);
-			getSupportActionBar().setLogo(R.drawable.or_launcher);
-			getSupportActionBar().setTitle(R.string.app_name);
+			ActionBar bar = getSupportActionBar();
+			LinearLayout header = new LinearLayout(this);
+			header.setGravity(Gravity.CENTER_VERTICAL);
+			header.setOrientation(LinearLayout.HORIZONTAL);
+			ImageView logo = new ImageView(this);
+			int iconSize = (int) (42 * getResources().getDisplayMetrics().density);
+			logo.setImageResource(R.drawable.or_launcher);
+			logo.setContentDescription(getString(R.string.app_name));
+			header.addView(logo, new LinearLayout.LayoutParams(iconSize, iconSize));
+			TextView title = new TextView(this);
+			title.setText(R.string.app_name);
+			title.setTextColor(getColor(R.color.white));
+			title.setSingleLine(true);
+			title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+			title.setPadding((int)(10 * getResources().getDisplayMetrics().density), 0, 0, 0);
+			TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(title, 12, 21, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+			LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+			titleParams.gravity = Gravity.CENTER_VERTICAL;
+			header.addView(title, titleParams);
+			bar.setDisplayShowTitleEnabled(false);
+			bar.setDisplayShowHomeEnabled(false);
+			bar.setDisplayShowCustomEnabled(true);
+			bar.setCustomView(header, new ActionBar.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_VERTICAL));
 		}
 		binding.callsignInput.setText(callSign);
 		binding.callsignLayout.setError(null);
@@ -640,6 +661,24 @@ public class MainActivity extends AppCompatActivity {
 		stagedCall = new byte[10];
 		payload = new byte[170];
 		binding.messages.setAdapter(messages);
+		binding.messages.setOnItemLongClickListener((parent, view, position, id) -> {
+			if (position < 0 || position >= messages.getCount()) return true;
+			int latestOutgoing = -1;
+			for (int i = messages.getCount() - 1; i >= 0; --i) {
+				String candidate = messages.getItem(i);
+				if (candidate != null && candidate.startsWith(OUTGOING_MARKER)) { latestOutgoing = i; break; }
+			}
+			if (position != latestOutgoing) return true;
+			String stored = messages.getItem(position);
+			if (stored == null) return true;
+			String raw = stored.substring(OUTGOING_MARKER.length());
+			String[] parts = raw.split("\\n", 2);
+			String[] headerParts = parts[0].split(" - ", 3);
+			String info = headerParts.length > 2 ? headerParts[2].replaceFirst(":$", "") : "";
+			String resendText = info.equals(getString(R.string.sent_ping)) ? "" : (parts.length > 1 ? parts[1] : "");
+			transmitMessage(resendText);
+			return true;
+		});
 		binding.messageInput.setText(draftText);
 		binding.messageInput.addTextChangedListener(new TextWatcher() {
 			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -805,10 +844,6 @@ public class MainActivity extends AppCompatActivity {
 		int id = item.getItemId();
 		if (id == R.id.action_vibration_settings) {
 			showVibrationSettings();
-			return true;
-		}
-		if (id == R.id.action_edit_call_sign) {
-			editCallSign();
 			return true;
 		}
 		if (id == R.id.action_set_carrier_frequency) {
