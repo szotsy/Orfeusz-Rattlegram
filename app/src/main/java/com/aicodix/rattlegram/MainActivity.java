@@ -591,6 +591,10 @@ public class MainActivity extends AppCompatActivity {
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = state.getString("callSign", defaultCallSign);
 			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
+			SharedPreferences savedPrefs = getPreferences(Context.MODE_PRIVATE);
+			for (Map.Entry<String,?> entry : savedPrefs.getAll().entrySet())
+				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
+					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
 			draftText = state.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = state.getString("m" + i, null);
