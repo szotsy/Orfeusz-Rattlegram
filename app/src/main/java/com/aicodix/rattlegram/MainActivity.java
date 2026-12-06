@@ -119,8 +119,8 @@ public class MainActivity extends AppCompatActivity {
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
-			String metaText = outgoing ? (position == 0 ? clock : "") :
-				(position == 0 ? clock + " • " + sender : sender);
+			String metaText = outgoing ? (position == getCount() - 1 ? clock : "") :
+				(position == getCount() - 1 ? clock + " • " + sender : sender);
 			meta.setText(metaText);
 			meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
 			text.setText(body);
