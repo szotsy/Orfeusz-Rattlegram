@@ -999,6 +999,7 @@ public class MainActivity extends AppCompatActivity {
 			addLine(callSign.trim(), getString(R.string.sent_ping));
 		else
 			addMessage(callSign.trim(), getString(R.string.transmitted), new String(mesg).trim());
+		configureEncoder(mesg, callTerm(), carrierFrequency, noiseSymbols);
 		for (int i = 0; i < 5; ++i) {
 			produceEncoder(outputBuffer, outputChannel);
 			audioTrack.write(outputBuffer, 0, outputBuffer.length);
