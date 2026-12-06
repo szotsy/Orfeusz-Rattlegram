@@ -104,6 +104,7 @@ public class MainActivity extends AppCompatActivity {
 					/ getResources().getDisplayMetrics().density * 0.82f);
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
+			text.setMinWidth((int) (maxBubbleWidth * 0.58f));
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
 			String metaText = outgoing ? (position == getCount() - 1 ? clock : "") :
 				(position == getCount() - 1 ? clock + " • " + sender : sender);
@@ -263,7 +264,12 @@ public class MainActivity extends AppCompatActivity {
 					} else {
 						final String receivedSender = new String(stagedCall).trim();
 						final String receivedText = new String(payload).trim();
-						handler.post(() -> addMessage(receivedSender, getString(R.string.received), receivedText));
+						handler.post(() -> {
+							if (!callSign.isEmpty() && receivedSender.equalsIgnoreCase(callSign))
+								addLine(receivedSender, getString(R.string.message_forwarded));
+							else
+								addMessage(receivedSender, getString(R.string.received), receivedText);
+						});
 					}
 					break;
 			}
@@ -476,22 +482,6 @@ public class MainActivity extends AppCompatActivity {
 		stopListening();
 	}
 
-	private void setRecordChannel(int newChannelSelect) {
-		if (recordChannel == newChannelSelect)
-			return;
-		recordChannel = newChannelSelect;
-		updateRecordChannelMenu();
-		initAudioRecord(true);
-	}
-
-	private void setAudioSource(int newAudioSource) {
-		if (audioSource == newAudioSource)
-			return;
-		audioSource = newAudioSource;
-		updateAudioSourceMenu();
-		initAudioRecord(true);
-	}
-
 	@Override
 	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -544,22 +534,19 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	protected void onCreate(Bundle state) {
 		messages = new MessageAdapter(this);
-		final int defaultSampleRate = 8000;
-		final int defaultChannelSelect = 0;
-		final int defaultAudioSource = MediaRecorder.AudioSource.DEFAULT;
+		final int defaultSampleRate = detectBestSampleRate();
 		final int defaultCarrierFrequency = 1500;
 		final int defaultNoiseSymbols = 6;
-		final String defaultCallSign = "ANONYMOUS";
+		final String defaultCallSign = "";
 		final String defaultDraftText = "";
 		if (state == null) {
 			SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
 			AppCompatDelegate.setDefaultNightMode(pref.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES));
-			outputRate = pref.getInt("outputRate", defaultSampleRate);
-			if (outputRate != 8000 && outputRate != 16000 && outputRate != 32000) outputRate = defaultSampleRate;
-			outputChannel = pref.getInt("outputChannel", defaultChannelSelect);
+			outputRate = defaultSampleRate;
 			recordRate = outputRate;
-			recordChannel = pref.getInt("recordChannel", defaultChannelSelect);
-			audioSource = pref.getInt("audioSource", defaultAudioSource);
+			outputChannel = 0;
+			recordChannel = 0;
+			audioSource = MediaRecorder.AudioSource.DEFAULT;
 			carrierFrequency = pref.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = pref.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = pref.getString("callSign", defaultCallSign);
@@ -575,12 +562,11 @@ public class MainActivity extends AppCompatActivity {
 			}
 		} else {
 			AppCompatDelegate.setDefaultNightMode(state.getInt("nightMode", AppCompatDelegate.getDefaultNightMode()));
-			outputRate = state.getInt("outputRate", defaultSampleRate);
-			if (outputRate != 8000 && outputRate != 16000 && outputRate != 32000) outputRate = defaultSampleRate;
-			outputChannel = state.getInt("outputChannel", defaultChannelSelect);
+			outputRate = defaultSampleRate;
 			recordRate = outputRate;
-			recordChannel = state.getInt("recordChannel", defaultChannelSelect);
-			audioSource = state.getInt("audioSource", defaultAudioSource);
+			outputChannel = 0;
+			recordChannel = 0;
+			audioSource = MediaRecorder.AudioSource.DEFAULT;
 			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = state.getString("callSign", defaultCallSign);
@@ -603,6 +589,9 @@ public class MainActivity extends AppCompatActivity {
 			getSupportActionBar().setTitle(R.string.app_name);
 		}
 		binding.callsignInput.setText(callSign);
+		binding.callsignLayout.setError(null);
+		binding.pingButton.setOnClickListener(v -> transmitMessage(""));
+		binding.deleteMessagesButton.setOnClickListener(v -> deleteMessages());
 		TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(binding.callsignInput, 9, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
 		binding.callsignInput.setSelection(binding.callsignInput.getText().length());
 		binding.callsignInput.addTextChangedListener(new TextWatcher() {
@@ -615,6 +604,7 @@ public class MainActivity extends AppCompatActivity {
 					return;
 				}
 				callSign = normalized;
+				binding.callsignLayout.setError(null);
 				storeSettings();
 			}
 			@Override public void afterTextChanged(Editable value) { }
@@ -631,7 +621,13 @@ public class MainActivity extends AppCompatActivity {
 			@Override public void onTextChanged(CharSequence s, int start, int before, int count) { draftText = s.toString(); updateMessageCapacity(binding.messageCapacity, draftText); storeSettings(); }
 			@Override public void afterTextChanged(Editable s) { }
 		});
-		binding.sendMessage.setOnClickListener(v -> { String text = binding.messageInput.getText().toString().trim(); if (!text.isEmpty() && text.getBytes(StandardCharsets.UTF_8).length <= 170) { transmitMessage(text); binding.messageInput.setText(""); } });
+		binding.sendMessage.setOnClickListener(v -> {
+			String text = binding.messageInput.getText().toString().trim();
+			if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170) return;
+			if (!ensureCallSign()) return;
+			transmitMessage(text);
+			binding.messageInput.setText("");
+		});
 		updateMessageCapacity(binding.messageCapacity, draftText);
 		initAudioTrack();
 
@@ -683,6 +679,38 @@ public class MainActivity extends AppCompatActivity {
 		return intent.getStringExtra(Intent.EXTRA_TEXT);
 	}
 
+	private int detectBestSampleRate() {
+		int[] candidates = {32000, 16000, 8000};
+		for (int rate : candidates) {
+			int inputBuffer = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, audioFormat);
+			int outputBuffer = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, audioFormat);
+			if (inputBuffer <= 0 || outputBuffer <= 0) continue;
+			AudioRecord testRecord = null;
+			AudioTrack testTrack = null;
+			try {
+				testRecord = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, rate,
+						AudioFormat.CHANNEL_IN_MONO, audioFormat, Math.max(inputBuffer * 2, rate / 4));
+				testTrack = new AudioTrack(AudioManager.STREAM_MUSIC, rate,
+						AudioFormat.CHANNEL_OUT_MONO, audioFormat, Math.max(outputBuffer * 2, rate / 4),
+						AudioTrack.MODE_STREAM);
+				if (testRecord.getState() == AudioRecord.STATE_INITIALIZED && testTrack.getState() == AudioTrack.STATE_INITIALIZED)
+					return rate;
+			} catch (IllegalArgumentException | SecurityException ignored) {
+			} finally {
+				if (testRecord != null) testRecord.release();
+				if (testTrack != null) testTrack.release();
+			}
+		}
+		return 8000;
+	}
+
+	private boolean ensureCallSign() {
+		if (callSign != null && !callSign.trim().isEmpty()) return true;
+		binding.callsignLayout.setError(getString(R.string.callsign_required));
+		binding.callsignInput.requestFocus();
+		return false;
+	}
+
 	private void setNoiseSymbols(int newNoiseSymbols) {
 		if (noiseSymbols == newNoiseSymbols)
 			return;
@@ -713,105 +741,10 @@ public class MainActivity extends AppCompatActivity {
 		}
 	}
 
-	private void setOutputRate(int newSampleRate) {
-		if (audioTrack != null && audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) return;
-		outputRate = newSampleRate;
-		recordRate = newSampleRate;
-		updateOutputRateMenu();
-		initAudioTrack();
-		initAudioRecord(true);
-	}
-
-	private void updateOutputRateMenu() {
-		switch (outputRate) {
-			case 8000:
-				menu.findItem(R.id.action_set_output_rate_8000).setChecked(true);
-				break;
-			case 16000:
-				menu.findItem(R.id.action_set_output_rate_16000).setChecked(true);
-				break;
-			case 32000:
-				menu.findItem(R.id.action_set_output_rate_32000).setChecked(true);
-				break;
-		}
-	}
-
-	private void updateRecordChannelMenu() {
-		switch (recordChannel) {
-			case 0:
-				menu.findItem(R.id.action_set_record_channel_default).setChecked(true);
-				break;
-			case 1:
-				menu.findItem(R.id.action_set_record_channel_first).setChecked(true);
-				break;
-			case 2:
-				menu.findItem(R.id.action_set_record_channel_second).setChecked(true);
-				break;
-			case 3:
-				menu.findItem(R.id.action_set_record_channel_summation).setChecked(true);
-				break;
-			case 4:
-				menu.findItem(R.id.action_set_record_channel_analytic).setChecked(true);
-				break;
-		}
-	}
-
-	private void updateAudioSourceMenu() {
-		switch (audioSource) {
-			case MediaRecorder.AudioSource.DEFAULT:
-				menu.findItem(R.id.action_set_source_default).setChecked(true);
-				break;
-			case MediaRecorder.AudioSource.MIC:
-				menu.findItem(R.id.action_set_source_microphone).setChecked(true);
-				break;
-			case MediaRecorder.AudioSource.CAMCORDER:
-				menu.findItem(R.id.action_set_source_camcorder).setChecked(true);
-				break;
-			case MediaRecorder.AudioSource.VOICE_RECOGNITION:
-				menu.findItem(R.id.action_set_source_voice_recognition).setChecked(true);
-				break;
-			case MediaRecorder.AudioSource.UNPROCESSED:
-				menu.findItem(R.id.action_set_source_unprocessed).setChecked(true);
-				break;
-		}
-	}
-
-	private void setOutputChannel(int newChannelSelect) {
-		if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING)
-			return;
-		if (outputChannel == newChannelSelect)
-			return;
-		outputChannel = newChannelSelect;
-		updateOutputChannelMenu();
-		initAudioTrack();
-	}
-
-	private void updateOutputChannelMenu() {
-		switch (outputChannel) {
-			case 0:
-				menu.findItem(R.id.action_set_output_channel_default).setChecked(true);
-				break;
-			case 1:
-				menu.findItem(R.id.action_set_output_channel_first).setChecked(true);
-				break;
-			case 2:
-				menu.findItem(R.id.action_set_output_channel_second).setChecked(true);
-				break;
-			case 4:
-				menu.findItem(R.id.action_set_output_channel_analytic).setChecked(true);
-				break;
-		}
-	}
-
 	@Override
 	public boolean onCreateOptionsMenu(Menu menu) {
 		getMenuInflater().inflate(R.menu.menu_main, menu);
-		menu.findItem(R.id.action_set_source_unprocessed).setEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N);
 		this.menu = menu;
-		updateOutputRateMenu();
-		updateOutputChannelMenu();
-		updateRecordChannelMenu();
-		updateAudioSourceMenu();
 		updateNoiseSymbolsMenu();
 		return true;
 	}
@@ -826,77 +759,6 @@ public class MainActivity extends AppCompatActivity {
 		if (id == R.id.action_vibration_settings) {
 			showVibrationSettings();
 			return true;
-		}
-		if (id == R.id.action_set_output_rate_8000) {
-			setOutputRate(8000);
-			return true;
-		}
-		if (id == R.id.action_set_output_rate_16000) {
-			setOutputRate(16000);
-			return true;
-		}
-		if (id == R.id.action_set_output_rate_32000) {
-			setOutputRate(32000);
-			return true;
-		}
-		if (id == R.id.action_set_output_channel_default) {
-			setOutputChannel(0);
-			return true;
-		}
-		if (id == R.id.action_set_output_channel_first) {
-			setOutputChannel(1);
-			return true;
-		}
-		if (id == R.id.action_set_output_channel_second) {
-			setOutputChannel(2);
-			return true;
-		}
-		if (id == R.id.action_set_output_channel_analytic) {
-			setOutputChannel(4);
-			return true;
-		}
-		if (id == R.id.action_set_record_channel_default) {
-			setRecordChannel(0);
-			return true;
-		}
-		if (id == R.id.action_set_record_channel_first) {
-			setRecordChannel(1);
-			return true;
-		}
-		if (id == R.id.action_set_record_channel_second) {
-			setRecordChannel(2);
-			return true;
-		}
-		if (id == R.id.action_set_record_channel_summation) {
-			setRecordChannel(3);
-			return true;
-		}
-		if (id == R.id.action_set_record_channel_analytic) {
-			setRecordChannel(4);
-			return true;
-		}
-		if (id == R.id.action_set_source_default) {
-			setAudioSource(MediaRecorder.AudioSource.DEFAULT);
-			return true;
-		}
-		if (id == R.id.action_set_source_microphone) {
-			setAudioSource(MediaRecorder.AudioSource.MIC);
-			return true;
-		}
-		if (id == R.id.action_set_source_camcorder) {
-			setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
-			return true;
-		}
-		if (id == R.id.action_set_source_voice_recognition) {
-			setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION);
-			return true;
-		}
-		if (id == R.id.action_set_source_unprocessed) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-				setAudioSource(MediaRecorder.AudioSource.UNPROCESSED);
-				return true;
-			}
-			return false;
 		}
 		if (id == R.id.action_edit_call_sign) {
 			editCallSign();
@@ -992,6 +854,7 @@ public class MainActivity extends AppCompatActivity {
 	private void updateMessageCapacity(TextView view, String text) { int bytes = text.getBytes(StandardCharsets.UTF_8).length; view.setText(getString(R.string.bytes_remaining, Math.max(0, 170 - bytes))); view.setTextColor(getColor(bytes > 170 ? android.R.color.holo_red_light : R.color.or_text_secondary)); }
 
 	private void transmitMessage(String message) {
+		if (!ensureCallSign()) return;
 		if (message.getBytes(StandardCharsets.UTF_8).length > 170) return;
 		stopListening();
 		byte[] mesg = Arrays.copyOf(message.getBytes(StandardCharsets.UTF_8), payload.length);
