@@ -875,7 +875,7 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_vibration_settings) {
+		if (id == R.id.action_map) {\n\t\t\tstartActivity(new Intent(this, MapActivity.class));\n\t\t\treturn true;\n\t\t}\n		if (id == R.id.action_vibration_settings) {
 			showVibrationSettings();
 			return true;
 		}
