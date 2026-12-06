@@ -40,4 +40,4 @@ dependencies {
 // Build validation after GPS sharing and map download UI.
 }
 
-// Trigger map marker and operator distance overlay build verification.
+// Trigger rebuild after MapLibre icon factory compatibility fix.
