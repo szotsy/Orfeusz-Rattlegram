@@ -40,6 +40,7 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -77,6 +78,38 @@ public class MainActivity extends AppCompatActivity {
 			this.data = Arrays.copyOf(data, 170);
 		}
 	}
+	private class MessageAdapter extends ArrayAdapter<String> {
+		MessageAdapter(Context context) { super(context, 0); }
+
+		@NonNull
+		@Override
+		public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+			View row = convertView;
+			if (row == null)
+				row = getLayoutInflater().inflate(R.layout.message_bubble, parent, false);
+				
+			String item = getItem(position);
+			if (item == null) item = "";
+			String[] parts = item.split("\\n", 2);
+			String heading = parts[0];
+			String body = parts.length > 1 ? parts[1] : heading;
+			boolean outgoing = heading.contains(" - " + getString(R.string.transmitted))
+					|| heading.contains(" - " + getString(R.string.sent_ping));
+			
+			TextView meta = row.findViewById(R.id.message_meta);
+			TextView text = row.findViewById(R.id.message_text);
+			View bubble = row.findViewById(R.id.message_bubble);
+			ViewGroup container = row.findViewById(R.id.message_row);
+			meta.setText(heading);
+			text.setText(body);
+			container.setGravity(outgoing ? Gravity.END : Gravity.START);
+			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
+			meta.setTextColor(outgoing ? getColor(R.color.or_text_secondary) : getColor(R.color.message_incoming_meta));
+			text.setTextColor(getColor(R.color.white));
+			return row;
+		}
+	}
+
 	private ArrayList<Message> repeatedMessages;
 
 	private final int permissionID = 1;
@@ -436,7 +469,7 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onCreate(Bundle state) {
-		messages = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+		messages = new MessageAdapter(this);
 		final int defaultSampleRate = 8000;
 		final int defaultChannelSelect = 0;
 		final int defaultAudioSource = MediaRecorder.AudioSource.DEFAULT;
