@@ -1,4 +1,4 @@
-# Orfeusz Rattlegram (OR)
+# Orfeusz Rattlegram
 
 An independent Android radio-messaging project based on the Rattlegram audio modem.
 
