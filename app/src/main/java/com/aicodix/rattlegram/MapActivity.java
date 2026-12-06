@@ -113,7 +113,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         setContentView(root);
         mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        operatorPreferences = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
+        operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
         locate.setOnClickListener(v -> requestAndShowLocation());
         download.setOnClickListener(v -> showDownloadWarning());
         mapView.getMapAsync(mapLibreMap -> {
@@ -178,31 +178,19 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 
     private void loadOperatorPositions() {
-        SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
-        String ownCall = prefs.getString("callSign", "").trim();
+        // Operator locations live in their own application-wide preference file.
+        // Also import the previous MainActivity-private store for upgrade compatibility.
+        SharedPreferences prefs = operatorPreferences;
+        SharedPreferences legacyPrefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
+        String ownCall = legacyPrefs.getString("callSign", "").trim().toUpperCase(Locale.ROOT);
         operators.clear();
-        // Keep the most recently received position for every callsign, independently
-        // of the 100-message history shown on the main screen.
-        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
-            String key = entry.getKey();
-            if (!key.startsWith("operatorLocation_") || !(entry.getValue() instanceof String)) continue;
-            String sender = key.substring("operatorLocation_".length()).trim().toUpperCase(Locale.ROOT);
-            if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall)) continue;
-            String[] coords = ((String) entry.getValue()).split(",", 2);
-            if (coords.length != 2) continue;
-            try {
-                double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
-                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
-                int color = prefs.getInt("senderColor_" + key.substring("operatorLocation_".length), prefs.getInt("senderColor_" + sender, Color.rgb(255, 138, 0)));
-                String storedSuffix = key.substring("operatorLocation_".length);
-                long updatedAt = prefs.getLong("operatorLocationTime_" + storedSuffix, prefs.getLong("operatorLocationTime_" + sender, 0L));
-                operators.put(sender, new Operator(sender, lat, lon, color, updatedAt));
-            } catch (NumberFormatException ignored) { }
-        }
-        // Backward compatibility: recover position messages saved before persistent
-        // per-operator storage was introduced.
+
+        loadOperatorPositionsFrom(prefs, ownCall);
+        loadOperatorPositionsFrom(legacyPrefs, ownCall);
+
+        // Recover older location messages that predate persistent per-operator storage.
         for (int i = 99; i >= 0; i--) {
-            String raw = prefs.getString("m" + i, null);
+            String raw = legacyPrefs.getString("m" + i, null);
             if (raw == null) continue;
             if (raw.startsWith(OUTGOING_MARKER)) raw = raw.substring(OUTGOING_MARKER.length());
             if (!raw.startsWith(LOCATION_MARKER)) continue;
@@ -213,15 +201,16 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
             String[] fields = raw.substring(markerEnd + 2).split("\\n", 2)[0].split(" - ", 3);
             if (fields.length < 2) continue;
             String sender = fields[1].trim().toUpperCase(Locale.ROOT);
-            if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall) || operators.containsKey(sender)) continue;
+            if (sender.isEmpty() || sender.equals(ownCall) || operators.containsKey(sender)) continue;
             try {
                 double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
                 if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
-                int color = prefs.getInt("senderColor_" + sender.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
+                int color = legacyPrefs.getInt("senderColor_" + sender, Color.rgb(255, 138, 0));
                 operators.put(sender, new Operator(sender, lat, lon, color, 0L));
             } catch (NumberFormatException ignored) { }
         }
-        String ownCoords = prefs.getString("ownLocation", null);
+
+        String ownCoords = legacyPrefs.getString("ownLocation", null);
         if (ownCoords != null) {
             String[] own = ownCoords.split(",", 2);
             if (own.length == 2) {
@@ -242,37 +231,42 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         }
     }
 
+    private void loadOperatorPositionsFrom(SharedPreferences prefs, String ownCall) {
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (!key.startsWith("operatorLocation_") || !(entry.getValue() instanceof String)) continue;
+            String suffix = key.substring("operatorLocation_".length());
+            String sender = suffix.trim().toUpperCase(Locale.ROOT);
+            if (sender.isEmpty() || sender.equals(ownCall) || operators.containsKey(sender)) continue;
+            String[] coords = ((String) entry.getValue()).split(",", 2);
+            if (coords.length != 2) continue;
+            try {
+                double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
+                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
+                int color = prefs.getInt("senderColor_" + suffix,
+                        prefs.getInt("senderColor_" + sender, Color.rgb(255, 138, 0)));
+                long time = prefs.getLong("operatorLocationTime_" + suffix,
+                        prefs.getLong("operatorLocationTime_" + sender, 0L));
+                operators.put(sender, new Operator(sender, lat, lon, color, time));
+            } catch (NumberFormatException ignored) { }
+        }
+    }
+
     private void refreshOperatorFromPreferences(String callsign) {
         if (map == null || operatorPreferences == null) return;
         String id = callsign.trim().toUpperCase(Locale.ROOT);
-        String own = operatorPreferences.getString("callSign", "").trim().toUpperCase(Locale.ROOT);
+        String own = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
+                .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
         if (id.isEmpty() || id.equals(own)) return;
-
-        // Find the stored key case-insensitively. Older app versions may have
-        // persisted callsigns with their original mixed-case spelling.
-        String storedSuffix = null;
-        String raw = null;
-        for (Map.Entry<String, ?> entry : operatorPreferences.getAll().entrySet()) {
-            String key = entry.getKey();
-            if (key.startsWith("operatorLocation_")
-                    && key.substring("operatorLocation_".length()).equalsIgnoreCase(id)
-                    && entry.getValue() instanceof String) {
-                storedSuffix = key.substring("operatorLocation_".length());
-                raw = (String) entry.getValue();
-                break;
-            }
-        }
-        if (raw == null || storedSuffix == null) return;
+        String raw = operatorPreferences.getString("operatorLocation_" + id, null);
+        if (raw == null) return;
         String[] c = raw.split(",", 2);
         if (c.length != 2) return;
         try {
             double lat = Double.parseDouble(c[0]), lon = Double.parseDouble(c[1]);
             if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
-            int fallback = Color.rgb(255, 138, 0);
-            int color = operatorPreferences.getInt("senderColor_" + storedSuffix,
-                    operatorPreferences.getInt("senderColor_" + id, fallback));
-            long time = operatorPreferences.getLong("operatorLocationTime_" + storedSuffix,
-                    operatorPreferences.getLong("operatorLocationTime_" + id, System.currentTimeMillis()));
+            int color = operatorPreferences.getInt("senderColor_" + id, Color.rgb(255, 138, 0));
+            long time = operatorPreferences.getLong("operatorLocationTime_" + id, System.currentTimeMillis());
             Operator op = operators.get(id);
             if (op == null) {
                 op = new Operator(id, lat, lon, color, time);
@@ -283,8 +277,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 op.color = color;
                 op.updatedAt = time;
             }
-            // Only this sender's marker is replaced. Every other operator remains
-            // on the map when a new position arrives from another sender.
             refreshOperatorMarker(op);
             if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id)) drawConnection(op);
         } catch (NumberFormatException ignored) { }
