@@ -1077,6 +1077,11 @@ public class MainActivity extends AppCompatActivity {
 				audioHandler.removeCallbacksAndMessages(null);
 			if (audioThread != null) {
 				audioThread.quitSafely();
+				try {
+					audioThread.join(1000);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
 				audioThread = null;
 				audioHandler = null;
 			}
