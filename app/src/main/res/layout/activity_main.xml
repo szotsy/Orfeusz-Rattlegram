@@ -1,44 +1,232 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/dark" android:keepScreenOn="true" android:orientation="vertical"
-    android:paddingStart="12dp" android:paddingEnd="12dp" tools:context=".MainActivity">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
-        android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:background="@drawable/bg_status_panel">
-        <ImageView android:layout_width="42dp" android:layout_height="42dp" android:contentDescription="@string/app_name" android:src="@drawable/or_launcher"/>
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" android:textColor="@color/white" android:textSize="17sp" android:textStyle="bold" android:letterSpacing="0.04"/>
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/or_subtitle" android:textColor="@color/or_text_secondary" android:textSize="10sp" android:letterSpacing="0.12"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/dark"
+    android:keepScreenOn="true"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    tools:context=".MainActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_status_panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
+
+        <ImageView
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/or_launcher" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textColor="@color/white"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.025"
+                android:maxLines="1"
+                android:ellipsize="end"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="12sp"
+                app:autoSizeMaxTextSize="17sp"
+                app:autoSizeStepGranularity="1sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/or_subtitle"
+                android:textColor="@color/or_text_secondary"
+                android:textSize="10sp"
+                android:letterSpacing="0.08"
+                android:maxLines="2"
+                android:ellipsize="end"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeMaxTextSize="10sp"
+                app:autoSizeStepGranularity="1sp" />
         </LinearLayout>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_status_panel"
-            android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="6dp" android:paddingBottom="6dp"
-            android:text="@string/or_badge" android:textColor="@color/or_green" android:textSize="10sp" android:textStyle="bold"/>
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_status_panel"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="@string/or_badge"
+            android:textColor="@color/or_green"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="7sp"
+            app:autoSizeMaxTextSize="10sp"
+            app:autoSizeStepGranularity="1sp" />
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_status_panel" android:gravity="center_vertical" android:orientation="horizontal"
-        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp">
-        <View android:layout_width="8dp" android:layout_height="8dp" android:layout_marginEnd="10dp" android:background="@color/or_green"/>
-        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center_vertical" android:text="@string/listening" android:textColor="@color/white" android:textSize="14sp" android:textStyle="bold"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_status_panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="13dp"
+        android:paddingBottom="13dp">
+
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_marginEnd="10dp"
+            android:background="@color/or_green" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:text="@string/listening"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:maxLines="2"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="11sp"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeStepGranularity="1sp" />
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
-        android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingBottom="8dp">
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/or_messages" android:textColor="@color/white" android:textSize="14sp" android:textStyle="bold"/>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/or_message_hint" android:textColor="@color/or_text_secondary" android:textSize="11sp"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:paddingBottom="8dp">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/or_messages"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="11sp"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeStepGranularity="1sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.8"
+            android:gravity="end"
+            android:text="@string/or_message_hint"
+            android:textColor="@color/or_text_secondary"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="8sp"
+            app:autoSizeMaxTextSize="11sp"
+            app:autoSizeStepGranularity="1sp" />
     </LinearLayout>
-    <ListView android:id="@+id/messages" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:background="@color/dark" android:cacheColorHint="@color/dark" android:clipToPadding="false"
-        android:divider="@android:color/transparent" android:dividerHeight="0dp" android:paddingStart="3dp" android:paddingEnd="3dp" android:paddingTop="6dp" android:paddingBottom="8dp"
-        android:scrollbarStyle="outsideOverlay" android:listSelector="@color/or_surface_high"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="10dp" android:paddingBottom="8dp">
-        <com.google.android.material.button.MaterialButton android:id="@+id/quick_compose" android:layout_width="0dp" android:layout_height="52dp"
-            android:layout_weight="1" android:layout_marginEnd="6dp" android:backgroundTint="@color/or_green" android:text="@string/or_new_message"
-            android:textAllCaps="false" android:textColor="@color/black" android:textSize="14sp" android:textStyle="bold"
-            app:cornerRadius="12dp" app:icon="@drawable/ic_baseline_chat_bubble_outline_24" app:iconTint="@color/black"/>
-        <com.google.android.material.button.MaterialButton android:id="@+id/quick_ping" android:layout_width="0dp" android:layout_height="52dp"
-            android:layout_weight="1" android:layout_marginStart="6dp" android:backgroundTint="@color/or_surface_high" android:text="@string/ping"
-            android:textAllCaps="false" android:textColor="@color/white" android:textSize="14sp"
-            app:cornerRadius="12dp" app:strokeColor="@color/thin" app:strokeWidth="1dp"
-            app:icon="@drawable/ic_baseline_notifications_none_24" app:iconTint="@color/or_green"/>
+
+    <ListView
+        android:id="@+id/messages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/dark"
+        android:cacheColorHint="@color/dark"
+        android:clipToPadding="false"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="0dp"
+        android:paddingStart="3dp"
+        android:paddingEnd="3dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="8dp"
+        android:scrollbarStyle="outsideOverlay"
+        android:listSelector="@color/or_surface_high" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/quick_compose"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="@color/or_green"
+            android:text="@string/or_new_message"
+            android:textAllCaps="false"
+            android:textColor="@color/black"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_baseline_chat_bubble_outline_24"
+            app:iconTint="@color/black"
+            app:iconPadding="7dp"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="10sp"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeStepGranularity="1sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/quick_ping"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:backgroundTint="@color/or_surface_high"
+            android:text="@string/ping"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:maxLines="1"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/thin"
+            app:strokeWidth="1dp"
+            app:icon="@drawable/ic_baseline_notifications_none_24"
+            app:iconTint="@color/or_green"
+            app:iconPadding="7dp"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="10sp"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeStepGranularity="1sp" />
     </LinearLayout>
 </LinearLayout>
