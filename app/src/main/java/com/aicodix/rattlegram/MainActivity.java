@@ -35,6 +35,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.os.Vibrator;
+import android.os.VibrationEffect;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -49,6 +51,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.TextView;
+import android.widget.CheckBox;
+import android.widget.SeekBar;
 
 import com.aicodix.rattlegram.databinding.ActivityMainBinding;
 
@@ -95,11 +99,16 @@ public class MainActivity extends AppCompatActivity {
 			if (item == null) item = "";
 			boolean outgoing = item.startsWith(OUTGOING_MARKER);
 			if (outgoing) item = item.substring(OUTGOING_MARKER.length());
-			String[] parts = item.split("\\n", 2);
-			String heading = parts[0];
-			String body = parts.length > 1 ? parts[1] : heading;
-			outgoing = outgoing || heading.contains(" - " + getString(R.string.transmitted))
-					|| heading.contains(" - " + getString(R.string.sent_ping));
+			String[] lines = item.split("\\n", 2);
+			String[] fields = lines[0].split(" - ", 3);
+			String timestamp = fields.length > 0 ? fields[0] : "";
+			String sender = fields.length > 1 ? fields[1] : "";
+			String info = fields.length > 2 ? fields[2] : "";
+			if (info.endsWith(":")) info = info.substring(0, info.length() - 1);
+			outgoing = outgoing || info.equals(getString(R.string.transmitted)) || info.equals(getString(R.string.sent_ping));
+			String body = lines.length > 1 ? lines[1] : info;
+			if (info.equals(getString(R.string.sent_ping)) || info.equals(getString(R.string.preamble_ping)))
+				body = getString(R.string.ping);
 
 			TextView meta = row.findViewById(R.id.message_meta);
 			TextView text = row.findViewById(R.id.message_text);
@@ -109,7 +118,11 @@ public class MainActivity extends AppCompatActivity {
 					/ getResources().getDisplayMetrics().density * 0.82f);
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
-			meta.setText(heading);
+			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
+			String metaText = outgoing ? (position == 0 ? clock : "") :
+				(position == 0 ? clock + " • " + sender : sender);
+			meta.setText(metaText);
+			meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
 			text.setText(body);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
 			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
@@ -160,6 +173,10 @@ public class MainActivity extends AppCompatActivity {
 	private byte[] stagedCall;
 	private String callSign;
 	private String draftText;
+	private boolean vibrationEnabled = true;
+	private int vibrationDuration = 180;
+	private int vibrationPause = 120;
+	private int vibrationRepeats = 2;
 
 	private native boolean createEncoder(int sampleRate);
 
@@ -321,16 +338,86 @@ public class MainActivity extends AppCompatActivity {
 		return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
 	}
 
+	private void vibrateForMessage() {
+		if (!vibrationEnabled) return;
+		Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+		if (vibrator == null || !vibrator.hasVibrator()) return;
+		long[] pattern = new long[vibrationRepeats * 2 + 1];
+		for (int i = 0; i < vibrationRepeats; i++) {
+			pattern[i * 2 + 1] = vibrationDuration;
+			if (i < vibrationRepeats - 1) pattern[i * 2 + 2] = vibrationPause;
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+			vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1));
+		else
+			vibrator.vibrate(pattern, -1);
+	}
+
+	private void showVibrationSettings() {
+		LinearLayout panel = new LinearLayout(this);
+		panel.setOrientation(LinearLayout.VERTICAL);
+		panel.setPadding(24, 8, 24, 8);
+		CheckBox enabled = new CheckBox(this);
+		enabled.setText(R.string.vibration_enabled);
+		enabled.setTextColor(getColor(R.color.white));
+		enabled.setChecked(vibrationEnabled);
+		panel.addView(enabled);
+		TextView durationLabel = new TextView(this);
+		durationLabel.setText(getString(R.string.vibration_length, vibrationDuration));
+		durationLabel.setTextColor(getColor(R.color.white));
+		panel.addView(durationLabel);
+		SeekBar duration = new SeekBar(this);
+		duration.setMax(900); duration.setProgress(vibrationDuration - 100);
+		panel.addView(duration);
+		TextView pauseLabel = new TextView(this);
+		pauseLabel.setText(getString(R.string.vibration_pause, vibrationPause));
+		pauseLabel.setTextColor(getColor(R.color.white));
+		panel.addView(pauseLabel);
+		SeekBar pause = new SeekBar(this);
+		pause.setMax(900); pause.setProgress(vibrationPause - 100);
+		panel.addView(pause);
+		TextView repeatLabel = new TextView(this);
+		repeatLabel.setText(getString(R.string.vibration_repeats, vibrationRepeats));
+		repeatLabel.setTextColor(getColor(R.color.white));
+		panel.addView(repeatLabel);
+		SeekBar repeats = new SeekBar(this);
+		repeats.setMax(4); repeats.setProgress(vibrationRepeats - 1);
+		panel.addView(repeats);
+		duration.setOnSeekBarChangeListener(simpleSeekBar(value -> durationLabel.setText(getString(R.string.vibration_length, value + 100))));
+		pause.setOnSeekBarChangeListener(simpleSeekBar(value -> pauseLabel.setText(getString(R.string.vibration_pause, value + 100))));
+		repeats.setOnSeekBarChangeListener(simpleSeekBar(value -> repeatLabel.setText(getString(R.string.vibration_repeats, value + 1))));
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle(R.string.vibration_settings).setView(panel)
+			.setPositiveButton(R.string.okay, (dialog, which) -> {
+				vibrationEnabled = enabled.isChecked();
+				vibrationDuration = duration.getProgress() + 100;
+				vibrationPause = pause.getProgress() + 100;
+				vibrationRepeats = repeats.getProgress() + 1;
+				storeSettings();
+				vibrateForMessage();
+			}).setNegativeButton(R.string.cancel, null).show();
+	}
+
+	private SeekBar.OnSeekBarChangeListener simpleSeekBar(java.util.function.IntConsumer listener) {
+		return new SeekBar.OnSeekBarChangeListener() {
+			@Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) { listener.accept(progress); }
+			@Override public void onStartTrackingTouch(SeekBar seekBar) { }
+			@Override public void onStopTrackingTouch(SeekBar seekBar) { }
+		};
+	}
+
 	private boolean isOutgoingInfo(String info) {
 		return getString(R.string.transmitted).equals(info) || getString(R.string.sent_ping).equals(info);
 	}
 
 	private void addLine(String call, String info) {
 		addString(getString(R.string.title_line, currentTime(), call, info), isOutgoingInfo(info));
+		if (!isOutgoingInfo(info) && (info.equals(getString(R.string.preamble_ping)) || info.equals(getString(R.string.received)))) vibrateForMessage();
 	}
 
 	private void addMessage(String call, String info, String mesg) {
 		addString(getString(R.string.title_message, currentTime(), call, info, mesg), isOutgoingInfo(info));
+		if (!isOutgoingInfo(info)) vibrateForMessage();
 	}
 
 	private void addString(String str) {
@@ -503,6 +590,10 @@ public class MainActivity extends AppCompatActivity {
 		edit.putInt("repeaterDelay", repeaterDelay);
 		edit.putInt("repeaterDebounce", repeaterDebounce);
 		edit.putString("callSign", callSign);
+		edit.putBoolean("vibrationEnabled", vibrationEnabled);
+		edit.putInt("vibrationDuration", vibrationDuration);
+		edit.putInt("vibrationPause", vibrationPause);
+		edit.putInt("vibrationRepeats", vibrationRepeats);
 		edit.putString("draftText", draftText);
 		edit.putBoolean("fancyHeader", fancyHeader);
 		edit.putBoolean("repeaterMode", repeaterMode);
@@ -538,6 +629,10 @@ public class MainActivity extends AppCompatActivity {
 			repeaterDelay = pref.getInt("repeaterDelay", defaultRepeaterDelay);
 			repeaterDebounce = pref.getInt("repeaterDebounce", defaultRepeaterDebounce);
 			callSign = pref.getString("callSign", defaultCallSign);
+			vibrationEnabled = pref.getBoolean("vibrationEnabled", true);
+			vibrationDuration = pref.getInt("vibrationDuration", 180);
+			vibrationPause = pref.getInt("vibrationPause", 120);
+			vibrationRepeats = pref.getInt("vibrationRepeats", 2);
 			draftText = pref.getString("draftText", defaultDraftText);
 			fancyHeader = pref.getBoolean("fancyHeader", defaultFancyHeader);
 			repeaterMode = pref.getBoolean("repeaterMode", defaultRepeaterMode);
@@ -574,6 +669,22 @@ public class MainActivity extends AppCompatActivity {
 		status = binding.status;
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
+		binding.callsignInput.setText(callSign);
+		binding.callsignInput.setSelection(binding.callsignInput.getText().length());
+		binding.callsignInput.addTextChangedListener(new TextWatcher() {
+			@Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
+			@Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+				String normalized = value.toString().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9/]", "");
+				if (!normalized.equals(value.toString())) {
+					binding.callsignInput.setText(normalized);
+					binding.callsignInput.setSelection(normalized.length());
+					return;
+				}
+				callSign = normalized;
+				storeSettings();
+			}
+			@Override public void afterTextChanged(Editable value) { }
+		});
 		if (getSupportActionBar() != null)
 			getSupportActionBar().setDisplayShowTitleEnabled(false);
 		handleInsets();
@@ -903,6 +1014,10 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
+		if (id == R.id.action_vibration_settings) {
+			showVibrationSettings();
+			return true;
+		}
 		if (id == R.id.action_ping) {
 			transmitMessage("");
 			return true;
