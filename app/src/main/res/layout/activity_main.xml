@@ -50,7 +50,7 @@
             android:minWidth="0dp"
             android:padding="0dp"
             android:contentDescription="@string/ping"
-            android:backgroundTint="@color/or_green"
+            android:backgroundTint="@color/dark"
             app:icon="@drawable/or_bell"
             app:iconTint="@color/or_green"
             app:iconSize="24dp"
