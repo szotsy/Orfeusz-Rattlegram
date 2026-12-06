@@ -11,7 +11,6 @@
     <string name="background_notification_channel">Háttérben működő rádióvétel</string>
     <string name="background_reception_unavailable">A háttérvétel nem indítható el. Ellenőrizd a mikrofon engedélyét.</string>
     <string name="audio_settings">Hangbeállítások</string>
-    <string name="encoder_settings">Kódoló beállításai</string>
     <string name="delete">Törlés</string>
     <string name="delete_messages">Üzenetek törlése</string>
     <string name="sample_rate">Mintavételi frekvencia</string>
@@ -38,12 +37,6 @@
     <string name="half_minute">Fél perc</string>
     <string name="one_minute">Egy perc</string>
     <string name="two_minutes">Két perc</string>
-    <string name="fancy_header">Díszített fejléc</string>
-    <string name="repeater_mode">Papagáj mód</string>
-    <string name="delay">Késleltetés</string>
-    <string name="no_delay">Nincs késleltetés</string>
-    <string name="debounce">Ismétlésvédelem</string>
-    <string name="allow_bouncing">Ismétlés engedélyezése</string>
     <string name="night_mode">Sötét mód</string>
     <string name="enable">Bekapcsolás</string>
     <string name="disable">Kikapcsolás</string>
@@ -52,11 +45,7 @@
     <string name="close">Bezárás</string>
     <string name="okay">Rendben</string>
     <string name="cancel">Mégse</string>
-    <string name="draft">Piszkozat</string>
-    <string name="discard">Elvetés</string>
     <string name="transmit">Adás indítása</string>
-    <string name="compose">Új üzenet</string>
-    <string name="compose_message">Üzenet írása</string>
     <string name="call_hint">Saját hívójel</string>
     <string name="message_hint">Üzenet írása…</string>
     <string name="send">Küldés</string>
@@ -65,10 +54,8 @@
     <string name="listening">Figyelés</string>
     <string name="transmitting">Adás</string>
     <string name="ignoring">Figyelmen kívül hagyva</string>
-    <string name="spectrum_analyzer">Spektrumanalizátor</string>
     <string name="received">Fogadva</string>
     <string name="transmitted">Elküldve</string>
-    <string name="repeated">Továbbítva</string>
     <string name="preamble_fail">Szinkronhiba</string>
     <string name="preamble_nope">Nem támogatott mód: %1$d</string>
     <string name="preamble_ping">Ping érkezett</string>
