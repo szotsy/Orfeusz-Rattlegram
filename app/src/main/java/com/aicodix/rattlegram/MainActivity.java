@@ -1017,7 +1017,7 @@ public class MainActivity extends AppCompatActivity {
 	private void addLocationMessage(String sender, String info, double latitude, double longitude, boolean outgoing) {
 		String marker = LOCATION_MARKER + String.format(Locale.US, "%.6f,%.6f", latitude, longitude) + "]]";
 		String entry = marker + getString(R.string.title_message, currentTime(), sender, info, getString(R.string.location_shared));
-		addString((outgoing ? OUTGOING_MARKER : "") + entry, outgoing);
+		addString(entry, outgoing);
 		if (!outgoing) vibrateForMessage();
 	}
 
