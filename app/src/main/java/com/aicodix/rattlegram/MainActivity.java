@@ -1102,6 +1102,7 @@ public class MainActivity extends AppCompatActivity {
 		byte[] bytes = encoded.getBytes(StandardCharsets.US_ASCII);
 		byte[] data = Arrays.copyOf(bytes, payload.length);
 		stopListening();
+		getPreferences(Context.MODE_PRIVATE).edit().putString("ownLocation", String.format(Locale.US, "%.6f,%.6f", location.getLatitude(), location.getLongitude())).apply();
 		addLocationMessage(callSign.trim(), getString(R.string.transmitted), location.getLatitude(), location.getLongitude(), true);
 		configureEncoder(data, callTerm(), carrierFrequency, noiseSymbols);
 		for (int i = 0; i < 5; ++i) {
