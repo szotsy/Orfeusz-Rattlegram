@@ -1,0 +1,7 @@
+<resources>
+    <string name="or_subtitle">OFFLINE RÁDIÓS ÜZENETKÜLDÉS</string>
+    <string name="or_badge">ORFEUSZ • RÁDIÓ</string>
+    <string name="or_messages">ÜZENETNAPLÓ</string>
+    <string name="or_message_hint">Érintés: válasz · Hosszan: újraküldés</string>
+    <string name="or_new_message">Új üzenet</string>
+</resources>
