@@ -1,15 +1,15 @@
 <resources>
 	<string name="app_name" translatable="false">Orfeusz Rattlegram</string>
 	<string name="or_messages">MESSAGE LOG</string>
-	<string name="or_message_hint">Tap to reply · Hold to resend</string>
+	<string name="or_message_hint">Messages</string>
 	<string name="or_new_message">New message</string>
 	<string name="vibration_settings">Message vibration</string>
 	<string name="vibration_enabled">Vibrate on received messages</string>
 	<string name="vibration_length">Vibration length: %1$d ms</string>
 	<string name="vibration_pause">Pause: %1$d ms</string>
 	<string name="vibration_repeats">Repeats: %1$d</string>
-	<string name="decoder_settings">Decoder Settings</string>
-	<string name="encoder_settings">Encoder Settings</string>
+	<string name="audio_settings">Audio settings</string>
+	
 	<string name="delete">Delete</string>
 	<string name="delete_messages">Delete Messages</string>
 	<string name="danger_zone">Danger Zone</string>
@@ -65,7 +65,9 @@
 	<string name="compose_message">Compose Message</string>
 	<string name="call_sign">Call Sign</string>
 	<string name="call_hint">Your call sign here</string>
-	<string name="message_hint">Your message here</string>
+	<string name="message_hint">Message</string>
+	<string name="send">Send</string>
+	<string name="bytes_remaining">%1$d bytes remaining</string>
 	<string name="carrier_frequency">Carrier Frequency</string>
 	<string name="audio_init_failed">Audio initialization failed. Try other settings. Force Quit and restart might also help.</string>
 	<string name="audio_setup_failed">Audio setup failed. Try other settings.</string>
