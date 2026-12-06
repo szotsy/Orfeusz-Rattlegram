@@ -1,0 +1,7 @@
+<resources>
+    <string name="or_subtitle">OFFLINE-FUNK NACHRICHTEN</string>
+    <string name="or_badge">ORFEUSZ • FUNK</string>
+    <string name="or_messages">NACHRICHTENPROTOKOLL</string>
+    <string name="or_message_hint">Tippen: antworten · Halten: erneut senden</string>
+    <string name="or_new_message">Neue Nachricht</string>
+</resources>
