@@ -88,6 +88,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                         .zoom(hasSharedPosition ? 14.0 : 9.0)
                         .build());
                 if (hasSharedPosition) {
+                    centeredOnLocation = true;
                     map.addMarker(new MarkerOptions()
                             .position(new LatLng(latitude, longitude))
                             .title(getString(R.string.location_shared)));
