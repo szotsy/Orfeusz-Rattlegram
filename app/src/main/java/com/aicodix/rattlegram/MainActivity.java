@@ -1012,10 +1012,22 @@ public class MainActivity extends AppCompatActivity {
 			double longitude = Double.parseDouble(fields[2]);
 			if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return;
 			String normalizedSender = sender.trim().toUpperCase(Locale.ROOT);
+			if (normalizedSender.isEmpty()) return;
+			String coordinates = String.format(Locale.US, "%.6f,%.6f", latitude, longitude);
+			long receivedAt = System.currentTimeMillis();
+			int senderColor = getSenderColor(normalizedSender);
+
+			// Keep the legacy store for upgrade compatibility and publish each sender's
+			// latest position in a dedicated shared store for the live map.
 			getPreferences(Context.MODE_PRIVATE).edit()
-					.putString("operatorLocation_" + normalizedSender, String.format(Locale.US, "%.6f,%.6f", latitude, longitude))
-					.putLong("operatorLocationTime_" + normalizedSender, System.currentTimeMillis())
-					.putInt(SENDER_COLOR_PREFIX + normalizedSender, getSenderColor(normalizedSender))
+					.putString("operatorLocation_" + normalizedSender, coordinates)
+					.putLong("operatorLocationTime_" + normalizedSender, receivedAt)
+					.putInt(SENDER_COLOR_PREFIX + normalizedSender, senderColor)
+					.apply();
+			getSharedPreferences("operator_locations", Context.MODE_PRIVATE).edit()
+					.putString("operatorLocation_" + normalizedSender, coordinates)
+					.putLong("operatorLocationTime_" + normalizedSender, receivedAt)
+					.putInt(SENDER_COLOR_PREFIX + normalizedSender, senderColor)
 					.apply();
 			addLocationMessage(sender, getString(R.string.received), latitude, longitude, false);
 		} catch (NumberFormatException ignored) { }
