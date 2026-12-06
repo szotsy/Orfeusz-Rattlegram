@@ -51,3 +51,5 @@ dependencies {
 // Rebuild shared marker selection and distance-line handling.
 
 // Rebuild using the exact supplied OR icon image and selectable shared-location marker.
+
+// Rebuild persisted operator color and exact launcher artwork.
