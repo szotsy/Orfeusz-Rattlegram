@@ -127,6 +127,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                     SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
                     String ownCall = prefs.getString("callSign", "").trim();
                     if (!sharedCallsign.equalsIgnoreCase(ownCall)) {
+                        selectedCallsign = sharedCallsign;
                         Operator operator = operators.get(sharedCallsign);
                         if (operator == null) {
                             int markerColor = prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
@@ -147,6 +148,12 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                     }
                 }
                 showLastKnownLocation();
+                // When opened from a received location message, immediately
+                // connect that operator to the saved/current own GPS position.
+                if (selectedCallsign != null) {
+                    Operator selected = operators.get(selectedCallsign);
+                    if (selected != null) drawConnection(selected);
+                }
                 map.setOnMarkerClickListener(marker -> {
                     Operator operator = operatorMarkers.get(marker);
                     if (operator != null) {
