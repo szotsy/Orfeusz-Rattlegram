@@ -123,7 +123,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                     centeredOnLocation = true;
                     String sharedCallsign = getIntent().getStringExtra("location_callsign");
                     if (sharedCallsign == null || sharedCallsign.trim().isEmpty()) sharedCallsign = getString(R.string.map_shared_location);
-                    SharedPreferences prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
+                    SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
                     String ownCall = prefs.getString("callSign", "");
                     int markerColor = sharedCallsign.equalsIgnoreCase(ownCall) ? OR_GREEN
                             : prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
@@ -150,7 +150,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 
     private void loadOperatorPositions() {
-        SharedPreferences prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
+        SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
         String ownCall = prefs.getString("callSign", "").trim();
         operators.clear();
         // Keep the most recently received position for every callsign, independently
