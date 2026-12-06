@@ -4,4 +4,13 @@
     <string name="or_messages">ЖУРНАЛ СООБЩЕНИЙ</string>
     <string name="or_message_hint">Нажать — ответить · Удержать — повторить</string>
     <string name="or_new_message">Новое сообщение</string>
+    <string name="delete">Удалить</string>
+    <string name="delete_messages">Удалить сообщения</string>
+    <string name="delete_messages_prompt">Вы действительно хотите удалить все сообщения?</string>
+    <string name="vibration_settings">Вибрация сообщений</string>
+    <string name="vibration_enabled">Вибрация при получении сообщения</string>
+    <string name="vibration_length">Длительность вибрации: %1$d мс</string>
+    <string name="vibration_pause">Пауза: %1$d мс</string>
+    <string name="vibration_repeats">Повторы: %1$d</string>
+    <string name="listening">Приём</string>
 </resources>
