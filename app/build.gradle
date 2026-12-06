@@ -7,11 +7,11 @@ android {
     ndkVersion "28.2.13676358"
 
     defaultConfig {
-        applicationId "com.aicodix.rattlegram"
+        applicationId "hu.orfeusz.rattlegram"
         minSdk 23
         targetSdk 36
-        versionCode 20
-        versionName "1.19"
+        versionCode 1
+        versionName "0.1.0"
 
         externalNativeBuild {
             cmake {
