@@ -119,19 +119,33 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 double lon = getIntent().getDoubleExtra("location_longitude", 16.84);
                 map.setCameraPosition(new CameraPosition.Builder().target(new LatLng(lat, lon))
                         .zoom(shared ? 14.0 : 9.0).build());
+                loadOperatorPositions();
                 if (shared) {
                     centeredOnLocation = true;
                     String sharedCallsign = getIntent().getStringExtra("location_callsign");
                     if (sharedCallsign == null || sharedCallsign.trim().isEmpty()) sharedCallsign = getString(R.string.map_shared_location);
                     SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
-                    String ownCall = prefs.getString("callSign", "");
-                    int markerColor = sharedCallsign.equalsIgnoreCase(ownCall) ? OR_GREEN
-                            : prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
-                    map.addMarker(new MarkerOptions().position(new LatLng(lat, lon))
-                            .icon(IconFactory.getInstance(this).fromBitmap(createPin(sharedCallsign, markerColor)))
-                            .title(sharedCallsign));
+                    String ownCall = prefs.getString("callSign", "").trim();
+                    if (!sharedCallsign.equalsIgnoreCase(ownCall)) {
+                        Operator operator = operators.get(sharedCallsign);
+                        if (operator == null) {
+                            int markerColor = prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
+                            operator = new Operator(sharedCallsign, lat, lon, markerColor);
+                            operators.put(sharedCallsign, operator);
+                        } else {
+                            operator.latitude = lat;
+                            operator.longitude = lon;
+                        }
+                        if (operator.marker != null) {
+                            map.removeMarker(operator.marker);
+                            operatorMarkers.remove(operator.marker);
+                        }
+                        operator.marker = map.addMarker(new MarkerOptions().position(new LatLng(lat, lon))
+                                .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color)))
+                                .title(operator.callsign));
+                        operatorMarkers.put(operator.marker, operator);
+                    }
                 }
-                loadOperatorPositions();
                 showLastKnownLocation();
                 map.setOnMarkerClickListener(marker -> {
                     Operator operator = operatorMarkers.get(marker);
