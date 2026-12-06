@@ -26,6 +26,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
@@ -35,6 +38,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.Process;
 import android.os.Vibrator;
 import android.os.VibrationEffect;
@@ -74,6 +78,12 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
+	private static final String LOCATION_MARKER = "[[OR_LOC:";
+	private static final String LOCATION_PAYLOAD_PREFIX = "ORLOC1|";
+	private static final int LOCATION_PERMISSION_REQUEST = 42;
+	private LocationManager locationManager;
+	private LocationListener pendingLocationListener;
+	private Runnable locationTimeout;
 	private static final String SENDER_COLOR_PREFIX = "senderColor_";
 	private static final int[] SENDER_PALETTE = {0xFFFFD600,0xFFFF8A00,0xFFFF3D3D,0xFF76FF03,0xFF00E5FF,0xFFFF00FF,0xFFFF6EC7,0xFF7C4DFF,0xFF00BFA5,0xFFC6FF00,0xFFFFAB00,0xFF40C4FF};
 	private final Map<String,Integer> senderColors = new HashMap<>();
@@ -100,6 +110,11 @@ public class MainActivity extends AppCompatActivity {
 			if (item == null) item = "";
 			boolean outgoing = item.startsWith(OUTGOING_MARKER);
 			if (outgoing) item = item.substring(OUTGOING_MARKER.length());
+			boolean locationMessage = item.startsWith(LOCATION_MARKER);
+			if (locationMessage) {
+				int markerEnd = item.indexOf("]]");
+				if (markerEnd >= 0) item = item.substring(markerEnd + 2);
+			}
 			String[] lines = item.split("\\n", 2);
 			String[] fields = lines[0].split(" - ", 3);
 			String timestamp = fields.length > 0 ? fields[0] : "";
@@ -108,6 +123,7 @@ public class MainActivity extends AppCompatActivity {
 			if (info.endsWith(":")) info = info.substring(0, info.length() - 1);
 			outgoing = outgoing || info.equals(getString(R.string.transmitted)) || info.equals(getString(R.string.sent_ping));
 			String body = lines.length > 1 ? lines[1] : info;
+			if (locationMessage) body = getString(R.string.location_shared);
 			if (info.equals(getString(R.string.sent_ping)) || info.equals(getString(R.string.preamble_ping)))
 				body = getString(R.string.ping);
 
@@ -299,12 +315,15 @@ public class MainActivity extends AppCompatActivity {
 						handler.post(() -> addLine(failedSender, getString(R.string.decoding_failed)));
 					} else {
 						final String receivedSender = new String(stagedCall).trim();
-						final String receivedText = new String(payload).trim();
+						final String receivedText = new String(payload, StandardCharsets.UTF_8).trim();
 						handler.post(() -> {
-							if (!callSign.isEmpty() && receivedSender.equalsIgnoreCase(callSign))
+							if (!callSign.isEmpty() && receivedSender.equalsIgnoreCase(callSign)) {
 								addLine(receivedSender, getString(R.string.message_forwarded));
-							else
+							} else if (receivedText.startsWith(LOCATION_PAYLOAD_PREFIX)) {
+								displayReceivedLocation(receivedSender, receivedText);
+							} else {
 								addMessage(receivedSender, getString(R.string.received), receivedText);
+							}
 						});
 					}
 					break;
@@ -521,6 +540,13 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+		if (requestCode == LOCATION_PERMISSION_REQUEST) {
+			boolean granted = false;
+			for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) granted = true;
+			if (granted) requestLocationForSharing();
+			else android.widget.Toast.makeText(this, R.string.location_permission, android.widget.Toast.LENGTH_LONG).show();
+			return;
+		}
 		if (requestCode != permissionID)
 			return;
 		for (int i = 0; i < permissions.length; ++i)
@@ -658,6 +684,7 @@ public class MainActivity extends AppCompatActivity {
 		binding.callsignInput.setText(callSign);
 		binding.callsignLayout.setError(null);
 		binding.pingButton.setOnClickListener(v -> transmitMessage(""));
+		binding.sendLocationButton.setOnClickListener(v -> requestLocationForSharing());
 		binding.deleteMessagesButton.setOnClickListener(v -> deleteMessages());
 		TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(binding.callsignInput, 9, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
 		binding.callsignInput.setSelection(binding.callsignInput.getText().length());
@@ -682,6 +709,23 @@ public class MainActivity extends AppCompatActivity {
 		stagedCall = new byte[10];
 		payload = new byte[170];
 		binding.messages.setAdapter(messages);
+		binding.messages.setOnItemClickListener((parent, view, position, id) -> {
+			if (position < 0 || position >= messages.getCount()) return;
+			String stored = messages.getItem(position);
+			if (stored == null) return;
+			String raw = stored.startsWith(OUTGOING_MARKER) ? stored.substring(OUTGOING_MARKER.length()) : stored;
+			if (!raw.startsWith(LOCATION_MARKER)) return;
+			int markerEnd = raw.indexOf("]]");
+			if (markerEnd < 0) return;
+			String[] coordinates = raw.substring(LOCATION_MARKER.length(), markerEnd).split(",", 2);
+			if (coordinates.length != 2) return;
+			try {
+				Intent intent = new Intent(this, MapActivity.class);
+				intent.putExtra("location_latitude", Double.parseDouble(coordinates[0]));
+				intent.putExtra("location_longitude", Double.parseDouble(coordinates[1]));
+				startActivity(intent);
+			} catch (NumberFormatException ignored) { }
+		});
 		binding.messages.setOnItemLongClickListener((parent, view, position, id) -> {
 			if (position < 0 || position >= messages.getCount()) return true;
 			int latestOutgoing = -1;
@@ -693,6 +737,7 @@ public class MainActivity extends AppCompatActivity {
 			String stored = messages.getItem(position);
 			if (stored == null) return true;
 			String raw = stored.substring(OUTGOING_MARKER.length());
+			if (raw.startsWith(LOCATION_MARKER)) return true;
 			String[] parts = raw.split("\\n", 2);
 			String[] headerParts = parts[0].split(" - ", 3);
 			String info = headerParts.length > 2 ? headerParts[2].replaceFirst(":$", "") : "";
@@ -875,8 +920,10 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_map) {
-			startActivity(new Intent(this, MapActivity.class));
+		if (id == R.id.action_map || id == R.id.action_map_download) {
+			Intent mapIntent = new Intent(this, MapActivity.class);
+			mapIntent.putExtra("open_map_download", id == R.id.action_map_download);
+			startActivity(mapIntent);
 			return true;
 		}
 		if (id == R.id.action_vibration_settings) {
@@ -966,6 +1013,97 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void updateMessageCapacity(TextView view, String text) { int bytes = text.getBytes(StandardCharsets.UTF_8).length; view.setText(getString(R.string.bytes_remaining, Math.max(0, 170 - bytes))); view.setTextColor(getColor(bytes > 170 ? android.R.color.holo_red_light : R.color.or_text_secondary)); }
+
+	private void addLocationMessage(String sender, String info, double latitude, double longitude, boolean outgoing) {
+		String marker = LOCATION_MARKER + String.format(Locale.US, "%.6f,%.6f", latitude, longitude) + "]]";
+		String entry = marker + getString(R.string.title_message, currentTime(), sender, info, getString(R.string.location_shared));
+		addString((outgoing ? OUTGOING_MARKER : "") + entry, outgoing);
+		if (!outgoing) vibrateForMessage();
+	}
+
+	private void displayReceivedLocation(String sender, String encoded) {
+		try {
+			String[] fields = encoded.split("\\|");
+			if (fields.length != 3 || !fields[0].equals("ORLOC1")) return;
+			double latitude = Double.parseDouble(fields[1]);
+			double longitude = Double.parseDouble(fields[2]);
+			if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return;
+			addLocationMessage(sender, getString(R.string.received), latitude, longitude, false);
+		} catch (NumberFormatException ignored) { }
+	}
+
+	private void requestLocationForSharing() {
+		if (!ensureCallSign()) return;
+		if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+				&& ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+			ActivityCompat.requestPermissions(this,
+					new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+					LOCATION_PERMISSION_REQUEST);
+			return;
+		}
+		locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+		if (locationManager == null) {
+			android.widget.Toast.makeText(this, R.string.location_unavailable, android.widget.Toast.LENGTH_LONG).show();
+			return;
+		}
+		try {
+			Location recent = null;
+			for (String provider : locationManager.getProviders(true)) {
+				Location candidate = locationManager.getLastKnownLocation(provider);
+				if (candidate != null && (recent == null || candidate.getTime() > recent.getTime())) recent = candidate;
+			}
+			if (recent != null && System.currentTimeMillis() - recent.getTime() <= 120000L) {
+				sendLocationPayload(recent);
+				return;
+			}
+			android.widget.Toast.makeText(this, R.string.location_sending, android.widget.Toast.LENGTH_SHORT).show();
+			pendingLocationListener = new LocationListener() {
+				@Override public void onLocationChanged(@NonNull Location location) {
+					stopPendingLocationRequest();
+					sendLocationPayload(location);
+				}
+				@Override public void onProviderEnabled(@NonNull String provider) { }
+				@Override public void onProviderDisabled(@NonNull String provider) { }
+			};
+			for (String provider : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+				if (locationManager.isProviderEnabled(provider))
+					locationManager.requestLocationUpdates(provider, 0L, 0f, pendingLocationListener, Looper.getMainLooper());
+			}
+			locationTimeout = () -> {
+				stopPendingLocationRequest();
+				android.widget.Toast.makeText(this, R.string.location_unavailable, android.widget.Toast.LENGTH_LONG).show();
+			};
+			handler.postDelayed(locationTimeout, 20000L);
+		} catch (SecurityException | IllegalArgumentException e) {
+			stopPendingLocationRequest();
+			android.widget.Toast.makeText(this, R.string.location_unavailable, android.widget.Toast.LENGTH_LONG).show();
+		}
+	}
+
+	private void stopPendingLocationRequest() {
+		if (locationManager != null && pendingLocationListener != null) {
+			try { locationManager.removeUpdates(pendingLocationListener); } catch (SecurityException ignored) { }
+		}
+		pendingLocationListener = null;
+		if (handler != null && locationTimeout != null) handler.removeCallbacks(locationTimeout);
+		locationTimeout = null;
+	}
+
+	private void sendLocationPayload(Location location) {
+		if (!ensureCallSign()) return;
+		String encoded = String.format(Locale.US, "ORLOC1|%.6f|%.6f", location.getLatitude(), location.getLongitude());
+		byte[] bytes = encoded.getBytes(StandardCharsets.US_ASCII);
+		byte[] data = Arrays.copyOf(bytes, payload.length);
+		stopListening();
+		addLocationMessage(callSign.trim(), getString(R.string.transmitted), location.getLatitude(), location.getLongitude(), true);
+		configureEncoder(data, callTerm(), carrierFrequency, noiseSymbols);
+		for (int i = 0; i < 5; ++i) {
+			produceEncoder(outputBuffer, outputChannel);
+			audioTrack.write(outputBuffer, 0, outputBuffer.length);
+		}
+		audioTrack.play();
+		setStatus(getString(R.string.transmitting));
+	}
 
 	private void transmitMessage(String message) {
 		if (!ensureCallSign()) return;
