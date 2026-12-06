@@ -663,7 +663,7 @@ public class MainActivity extends AppCompatActivity {
 			header.setOrientation(LinearLayout.HORIZONTAL);
 			ImageView logo = new ImageView(this);
 			int iconSize = (int) (42 * getResources().getDisplayMetrics().density);
-			logo.setImageResource(R.drawable.ic_orfeusz_mark);
+			logo.setImageResource(R.drawable.orfeusz_logo);
 			logo.setContentDescription(getString(R.string.app_name));
 			header.addView(logo, new LinearLayout.LayoutParams(iconSize, iconSize));
 			TextView title = new TextView(this);
@@ -1030,6 +1030,11 @@ public class MainActivity extends AppCompatActivity {
 			double latitude = Double.parseDouble(fields[1]);
 			double longitude = Double.parseDouble(fields[2]);
 			if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return;
+			String normalizedSender = sender.trim().toUpperCase(Locale.ROOT);
+			getPreferences(Context.MODE_PRIVATE).edit()
+					.putString("operatorLocation_" + normalizedSender, String.format(Locale.US, "%.6f,%.6f", latitude, longitude))
+					.putInt(SENDER_COLOR_PREFIX + normalizedSender, getSenderColor(normalizedSender))
+					.apply();
 			addLocationMessage(sender, getString(R.string.received), latitude, longitude, false);
 		} catch (NumberFormatException ignored) { }
 	}
