@@ -151,20 +151,39 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
 
     private void loadOperatorPositions() {
         SharedPreferences prefs = getSharedPreferences("MainActivity", MODE_PRIVATE);
-        String ownCall = prefs.getString("callSign", "");
+        String ownCall = prefs.getString("callSign", "").trim();
+        operators.clear();
+        // Keep the most recently received position for every callsign, independently
+        // of the 100-message history shown on the main screen.
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (!key.startsWith("operatorLocation_") || !(entry.getValue() instanceof String)) continue;
+            String sender = key.substring("operatorLocation_".length()).trim();
+            if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall)) continue;
+            String[] coords = ((String) entry.getValue()).split(",", 2);
+            if (coords.length != 2) continue;
+            try {
+                double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
+                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
+                int color = prefs.getInt("senderColor_" + sender.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
+                operators.put(sender, new Operator(sender, lat, lon, color));
+            } catch (NumberFormatException ignored) { }
+        }
+        // Backward compatibility: recover position messages saved before persistent
+        // per-operator storage was introduced.
         for (int i = 0; i < 100; i++) {
             String raw = prefs.getString("m" + i, null);
             if (raw == null) continue;
             if (raw.startsWith(OUTGOING_MARKER)) raw = raw.substring(OUTGOING_MARKER.length());
             if (!raw.startsWith(LOCATION_MARKER)) continue;
-            int end = raw.indexOf("]]");
-            if (end < 0) continue;
-            String[] coords = raw.substring(LOCATION_MARKER.length(), end).split(",", 2);
+            int markerEnd = raw.indexOf("]]");
+            if (markerEnd < 0) continue;
+            String[] coords = raw.substring(LOCATION_MARKER.length(), markerEnd).split(",", 2);
             if (coords.length != 2) continue;
-            String[] fields = raw.substring(end + 2).split("\\n", 2)[0].split(" - ", 3);
+            String[] fields = raw.substring(markerEnd + 2).split("\\n", 2)[0].split(" - ", 3);
             if (fields.length < 2) continue;
             String sender = fields[1].trim();
-            if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall)) continue;
+            if (sender.isEmpty() || sender.equalsIgnoreCase(ownCall) || operators.containsKey(sender)) continue;
             try {
                 double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
                 if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
@@ -223,12 +242,13 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         connectionLine = map.addPolyline(new PolylineOptions().add(from, to).color(OR_GREEN).width(3));
         float[] result = new float[1];
         Location.distanceBetween(from.getLatitude(), from.getLongitude(), to.getLatitude(), to.getLongitude(), result);
-        float bearing = ownLocation.bearingTo(new Location("operator") {{
-            setLatitude(operator.latitude); setLongitude(operator.longitude);
-        }});
+        Location destination = new Location("operator");
+        destination.setLatitude(operator.latitude);
+        destination.setLongitude(operator.longitude);
+        float bearing = ownLocation.bearingTo(destination);
         String direction = String.format(Locale.getDefault(), "%.0f°", (bearing + 360f) % 360f);
-        String distance = result[0] >= 1000
-                ? String.format(Locale.getDefault(), "%.2f km", result[0] / 1000f)
+        String distance = result[0] >= 1000f
+                ? String.format(Locale.getDefault(), "%.1f km", Math.round(result[0] / 100f) / 10f)
                 : String.format(Locale.getDefault(), "%.0f m", result[0]);
         connectionInfo.setText(operator.callsign + "  •  " + distance + "  •  " + direction);
         connectionInfo.setVisibility(View.VISIBLE);
