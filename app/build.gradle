@@ -43,3 +43,5 @@ dependencies {
 // Trigger rebuild after MapLibre icon factory compatibility fix.
 
 // Rebuild after final map, launcher icon, and Hungarian UI polish.
+
+// Verify original app icon, bell button, and persistent operator map positions.
