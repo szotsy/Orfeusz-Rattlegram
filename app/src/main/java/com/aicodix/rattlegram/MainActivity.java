@@ -105,6 +105,10 @@ public class MainActivity extends AppCompatActivity {
 			TextView text = row.findViewById(R.id.message_text);
 			View bubble = row.findViewById(R.id.message_bubble);
 			LinearLayout container = row.findViewById(R.id.message_row);
+			int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels
+					/ getResources().getDisplayMetrics().density * 0.82f);
+			meta.setMaxWidth(maxBubbleWidth);
+			text.setMaxWidth(maxBubbleWidth);
 			meta.setText(heading);
 			text.setText(body);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
