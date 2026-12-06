@@ -608,7 +608,7 @@ public class MainActivity extends AppCompatActivity {
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
 			draftText = pref.getString("draftText", defaultDraftText);
-			for (int i = 99; i >= 0; --i) {
+			for (int i = 0; i < 100; ++i) {
 				String mesg = pref.getString("m" + i, null);
 				if (mesg != null)
 					messages.add(mesg);
@@ -1010,6 +1010,7 @@ public class MainActivity extends AppCompatActivity {
 			String normalizedSender = sender.trim().toUpperCase(Locale.ROOT);
 			getPreferences(Context.MODE_PRIVATE).edit()
 					.putString("operatorLocation_" + normalizedSender, String.format(Locale.US, "%.6f,%.6f", latitude, longitude))
+					.putLong("operatorLocationTime_" + normalizedSender, System.currentTimeMillis())
 					.putInt(SENDER_COLOR_PREFIX + normalizedSender, getSenderColor(normalizedSender))
 					.apply();
 			addLocationMessage(sender, getString(R.string.received), latitude, longitude, false);
