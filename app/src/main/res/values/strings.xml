@@ -55,6 +55,8 @@
 	<string name="call_hint">Your call sign here</string>
 	<string name="message_hint">Message</string>
 	<string name="send">Send</string>
+	<string name="callsign_required">Enter your call sign before sending.</string>
+	<string name="message_forwarded">Message forwarded</string>
 	<string name="bytes_remaining">%1$d bytes remaining</string>
 	<string name="carrier_frequency">Carrier Frequency</string>
 	<string name="audio_init_failed">Audio initialization failed. Try other settings. Force Quit and restart might also help.</string>
