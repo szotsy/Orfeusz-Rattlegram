@@ -191,6 +191,18 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 operators.put(sender, new Operator(sender, lat, lon, color));
             } catch (NumberFormatException ignored) { }
         }
+        String ownCoords = prefs.getString("ownLocation", null);
+        if (ownCoords != null) {
+            String[] own = ownCoords.split(",", 2);
+            if (own.length == 2) {
+                try {
+                    Location savedOwn = new Location("saved");
+                    savedOwn.setLatitude(Double.parseDouble(own[0]));
+                    savedOwn.setLongitude(Double.parseDouble(own[1]));
+                    onLocationChanged(savedOwn);
+                } catch (NumberFormatException ignored) { }
+            }
+        }
         for (Operator operator : operators.values()) {
             operator.marker = map.addMarker(new MarkerOptions()
                     .position(new LatLng(operator.latitude, operator.longitude))
