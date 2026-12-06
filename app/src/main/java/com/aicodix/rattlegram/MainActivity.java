@@ -113,11 +113,15 @@ public class MainActivity extends AppCompatActivity {
 			TextView text = row.findViewById(R.id.message_text);
 			View bubble = row.findViewById(R.id.message_bubble);
 			LinearLayout container = row.findViewById(R.id.message_row);
-			int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels
-					/ getResources().getDisplayMetrics().density * 0.82f);
+			// Give message bubbles enough horizontal room for natural 4-5 word lines.
+			// Keep a small adaptive minimum so short messages do not stretch across the screen.
+			int screenWidthDp = (int) (getResources().getDisplayMetrics().widthPixels
+					/ getResources().getDisplayMetrics().density);
+			int maxBubbleWidth = (int) (screenWidthDp * 0.90f);
+			int minBubbleWidth = (int) (screenWidthDp * 0.72f);
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
-			text.setMinWidth((int) (maxBubbleWidth * 0.58f));
+			text.setMinWidth(minBubbleWidth);
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
 			String metaText = outgoing ? (position == getCount() - 1 ? clock : "") :
 				(position == getCount() - 1 ? clock + " • " + sender : sender);
