@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/message_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,6 +10,7 @@
     android:paddingEnd="2dp"
     android:paddingTop="5dp"
     android:paddingBottom="5dp">
+
     <LinearLayout
         android:id="@+id/message_bubble"
         android:layout_width="wrap_content"
@@ -18,7 +20,8 @@
         android:paddingEnd="13dp"
         android:paddingTop="9dp"
         android:paddingBottom="10dp">
-        <TextView
+
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/message_meta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -26,16 +29,25 @@
             android:textColor="@color/or_text_secondary"
             android:textSize="10sp"
             android:maxLines="1"
-            android:ellipsize="end" />
-        <TextView
+            android:ellipsize="end"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="8sp"
+            app:autoSizeMaxTextSize="10sp"
+            app:autoSizeStepGranularity="1sp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/message_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxWidth="280dp"
             android:layout_marginTop="3dp"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:lineSpacingExtra="2dp"
-            android:breakStrategy="high_quality" />
+            android:breakStrategy="high_quality"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="12sp"
+            app:autoSizeMaxTextSize="16sp"
+            app:autoSizeStepGranularity="1sp" />
     </LinearLayout>
 </LinearLayout>
