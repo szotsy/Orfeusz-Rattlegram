@@ -110,11 +110,11 @@ Rattlegram uses a very small temporary buffer in volatile memory and constantly 
 The resulting text message from the COFDMTV decoder is the only data that gets stored in persistent storage on your device.</string>
 	<string name="about">About Orfeusz Rattlegram</string>
 	<string name="about_text">Orfeusz Rattlegram %1$s
-\n\nRádiós szöveges üzenetküldő alkalmazás. Rövid szöveges üzeneteket és pingeket továbbít hangfrekvenciás modem segítségével.
-\n\nAz alkalmazás a Rattlegram nyílt forráskódú projektjére épül. Az eredeti modem- és jelfeldolgozó komponensek szerzői és licencei:
+\n\nA radio text messaging application. Sends short text messages and pings using an audio-frequency modem.
+\n\nThis application is based on the open-source Rattlegram project. Original modem and signal-processing components:
 \n\nOFDM modem: https://github.com/aicodix/modem
-\nPolar dekódolás: https://github.com/aicodix/code
-\nDigitális jelfeldolgozás: https://github.com/aicodix/dsp
-\n\nAz Orfeusz Rattlegram projekt a fenti komponensek felhasználásával készült.</string>
+\nPolar decoding: https://github.com/aicodix/code
+\nDigital signal processing: https://github.com/aicodix/dsp
+\n\nOrfeusz Rattlegram is built using the components listed above.</string>
 	<string name="base37_characters">(space, 0–9, A-Z)</string>
 </resources>
