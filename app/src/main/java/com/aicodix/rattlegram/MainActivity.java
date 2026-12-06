@@ -398,9 +398,11 @@ public class MainActivity extends AppCompatActivity {
 			}).setNegativeButton(R.string.cancel, null).show();
 	}
 
-	private SeekBar.OnSeekBarChangeListener simpleSeekBar(java.util.function.IntConsumer listener) {
+	private interface ProgressListener { void onProgress(int value); }
+
+	private SeekBar.OnSeekBarChangeListener simpleSeekBar(ProgressListener listener) {
 		return new SeekBar.OnSeekBarChangeListener() {
-			@Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) { listener.accept(progress); }
+			@Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) { listener.onProgress(progress); }
 			@Override public void onStartTrackingTouch(SeekBar seekBar) { }
 			@Override public void onStopTrackingTouch(SeekBar seekBar) { }
 		};
@@ -669,6 +671,7 @@ public class MainActivity extends AppCompatActivity {
 		status = binding.status;
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
+		if (getSupportActionBar() != null) getSupportActionBar().setTitle(R.string.app_name);
 		binding.callsignInput.setText(callSign);
 		binding.callsignInput.setSelection(binding.callsignInput.getText().length());
 		binding.callsignInput.addTextChangedListener(new TextWatcher() {
