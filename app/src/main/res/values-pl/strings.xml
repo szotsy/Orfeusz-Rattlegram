@@ -15,12 +15,12 @@
 	<string name="source_camcorder">Kamera wideo</string>
 	<string name="source_voice_recognition">Rozpoznawanie głosu</string>
 	<string name="source_unprocessed">Nieprzetworzone</string>
-	<string name="leading_noise">Szum wstępny</string>
-	<string name="quarter_second">Ćwierć sekundy</string>
-	<string name="half_second">Pół sekundy</string>
-	<string name="one_second">Jedna sekunda</string>
-	<string name="two_seconds">Dwie sekundy</string>
-	<string name="four_seconds">Cztery sekundy</string>
+	
+	
+	
+	
+	
+	
 	<string name="eight_seconds">Osiem sekund</string>
 	<string name="quarter_minute">Ćwierć minuty</string>
 	<string name="half_minute">Pół minuty</string>
@@ -28,7 +28,7 @@
 	<string name="two_minutes">Dwie minuty</string>
 	<string name="night_mode">Tryb nocny</string>
 	<string name="enable">Włącz</string>
-	<string name="disable">Wyłącz</string>
+	
 	<string name="force_quit">Wymuś zamknięcie</string>
 	<string name="quit">Wyjdź</string>
 	<string name="close">Zamknij</string>
