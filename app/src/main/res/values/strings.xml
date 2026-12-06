@@ -1,5 +1,10 @@
 <resources>
-	<string name="app_name" translatable="false">Rattlegram</string>
+	<string name="app_name" translatable="false">Orfeusz Rattlegram</string>
+	<string name="or_subtitle">OFFLINE RADIO MESSAGING</string>
+	<string name="or_badge">ORFEUSZ • RADIO</string>
+	<string name="or_messages">MESSAGE LOG</string>
+	<string name="or_message_hint">Tap to reply · Hold to resend</string>
+	<string name="or_new_message">New message</string>
 	<string name="decoder_settings">Decoder Settings</string>
 	<string name="encoder_settings">Encoder Settings</string>
 	<string name="delete">Delete</string>
