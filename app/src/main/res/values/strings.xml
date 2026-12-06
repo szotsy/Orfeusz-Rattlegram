@@ -43,7 +43,7 @@
 	<string name="two_minutes">Two minutes</string>
 	<string name="night_mode">Night Mode</string>
 	<string name="enable">Enable</string>
-	<string name="disable">Disable</string>
+	<string name="disable">Off</string>
 	<string name="force_quit">Force Quit</string>
 	<string name="quit">Quit</string>
 	<string name="close">Close</string>
