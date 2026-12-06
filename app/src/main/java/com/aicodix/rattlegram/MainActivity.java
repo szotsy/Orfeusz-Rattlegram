@@ -79,6 +79,8 @@ public class MainActivity extends AppCompatActivity {
 			this.data = Arrays.copyOf(data, 170);
 		}
 	}
+	private static final String OUTGOING_MARKER = "\u0001OR_OUT\u0001";
+
 	private class MessageAdapter extends ArrayAdapter<String> {
 		MessageAdapter(Context context) { super(context, 0); }
 
@@ -91,12 +93,14 @@ public class MainActivity extends AppCompatActivity {
 				
 			String item = getItem(position);
 			if (item == null) item = "";
+			boolean outgoing = item.startsWith(OUTGOING_MARKER);
+			if (outgoing) item = item.substring(OUTGOING_MARKER.length());
 			String[] parts = item.split("\\n", 2);
 			String heading = parts[0];
 			String body = parts.length > 1 ? parts[1] : heading;
-			boolean outgoing = heading.contains(" - " + getString(R.string.transmitted))
+			outgoing = outgoing || heading.contains(" - " + getString(R.string.transmitted))
 					|| heading.contains(" - " + getString(R.string.sent_ping));
-			
+
 			TextView meta = row.findViewById(R.id.message_meta);
 			TextView text = row.findViewById(R.id.message_text);
 			View bubble = row.findViewById(R.id.message_bubble);
@@ -105,8 +109,8 @@ public class MainActivity extends AppCompatActivity {
 			text.setText(body);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
 			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
-			meta.setTextColor(outgoing ? getColor(R.color.or_text_secondary) : getColor(R.color.message_incoming_meta));
-			text.setTextColor(getColor(R.color.white));
+			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
+			text.setTextColor(getColor(outgoing ? R.color.black : R.color.white));
 			return row;
 		}
 	}
@@ -313,29 +317,43 @@ public class MainActivity extends AppCompatActivity {
 		return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
 	}
 
+	private boolean isOutgoingInfo(String info) {
+		return getString(R.string.transmitted).equals(info) || getString(R.string.sent_ping).equals(info);
+	}
+
 	private void addLine(String call, String info) {
-		addString(getString(R.string.title_line, currentTime(), call, info));
+		addString(getString(R.string.title_line, currentTime(), call, info), isOutgoingInfo(info));
 	}
 
 	private void addMessage(String call, String info, String mesg) {
-		addString(getString(R.string.title_message, currentTime(), call, info, mesg));
+		addString(getString(R.string.title_message, currentTime(), call, info, mesg), isOutgoingInfo(info));
 	}
 
 	private void addString(String str) {
+		addString(str, false);
+	}
+
+	private void addString(String str, boolean outgoing) {
 		int count = 100;
 		if (messages.getCount() >= count)
 			messages.remove(messages.getItem(0));
-		messages.add(str);
+		messages.add((outgoing ? OUTGOING_MARKER : "") + str);
 		storeSettings();
 	}
 
 	private void startListening() {
 		if (audioRecord != null) {
-			audioRecord.startRecording();
-			if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-				audioRecord.read(recordBuffer, 0, recordBuffer.length);
-				setStatus(getString(R.string.listening));
-			} else {
+			try {
+				if (audioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+					audioRecord.startRecording();
+					if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
+						audioRecord.read(recordBuffer, 0, recordBuffer.length);
+				}
+				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
+					setStatus(getString(R.string.listening));
+				else
+					setStatus(getString(R.string.audio_recording_error));
+			} catch (IllegalStateException e) {
 				setStatus(getString(R.string.audio_recording_error));
 			}
 		}
@@ -391,6 +409,25 @@ public class MainActivity extends AppCompatActivity {
 		}
 	}
 
+	private void startBackgroundReception() {
+		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+			return;
+		BackgroundReceptionService.retainActivity(this);
+		Intent serviceIntent = new Intent(this, BackgroundReceptionService.class);
+		try {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+				ContextCompat.startForegroundService(this, serviceIntent);
+			else
+				startService(serviceIntent);
+		} catch (RuntimeException e) {
+			setStatus(getString(R.string.background_reception_unavailable));
+		}
+	}
+
+	void onBackgroundReceptionStopped() {
+		stopListening();
+	}
+
 	private void setRecordRate(int newSampleRate) {
 		if (recordRate == newSampleRate)
 			return;
@@ -421,8 +458,10 @@ public class MainActivity extends AppCompatActivity {
 		if (requestCode != permissionID)
 			return;
 		for (int i = 0; i < permissions.length; ++i)
-			if (permissions[i].equals(Manifest.permission.RECORD_AUDIO) && grantResults[i] == PackageManager.PERMISSION_GRANTED)
+			if (permissions[i].equals(Manifest.permission.RECORD_AUDIO) && grantResults[i] == PackageManager.PERMISSION_GRANTED) {
 				initAudioRecord(false);
+				startBackgroundReception();
+			}
 	}
 
 	@Override
@@ -567,7 +606,10 @@ public class MainActivity extends AppCompatActivity {
 			setStatus(getString(R.string.audio_permission_denied));
 		} else {
 			initAudioRecord(false);
+			startBackgroundReception();
 		}
+		if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+			permissions.add(Manifest.permission.POST_NOTIFICATIONS);
 		if (!permissions.isEmpty())
 			ActivityCompat.requestPermissions(this, permissions.toArray(new String[0]), permissionID);
 
@@ -1332,22 +1374,38 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onResume() {
+		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+				&& !BackgroundReceptionService.isRunning())
+			startBackgroundReception();
 		startListening();
 		super.onResume();
 	}
 
 	@Override
 	protected void onPause() {
-		stopListening();
+		// The foreground microphone service keeps reception active while the UI is hidden.
 		storeSettings();
 		super.onPause();
 	}
 
 	@Override
 	protected void onDestroy() {
-		audioTrack.stop();
-		destroyEncoder();
-		destroyDecoder();
+		if (!BackgroundReceptionService.isRunning()) {
+			if (audioRecord != null) {
+				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
+					audioRecord.stop();
+				audioRecord.release();
+				audioRecord = null;
+			}
+			if (audioTrack != null) {
+				if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING)
+					audioTrack.stop();
+				audioTrack.release();
+				audioTrack = null;
+			}
+			destroyEncoder();
+			destroyDecoder();
+		}
 		super.onDestroy();
 	}
 }
