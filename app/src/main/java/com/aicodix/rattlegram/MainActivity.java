@@ -129,11 +129,11 @@ public class MainActivity extends AppCompatActivity {
 			TextView text = row.findViewById(R.id.message_text);
 			View bubble = row.findViewById(R.id.message_bubble);
 			LinearLayout container = row.findViewById(R.id.message_row);
-			// Give message bubbles enough horizontal room for natural 4-5 word lines.
+			// Give message bubbles enough horizontal room for natural 5-7 word lines.
 			// Keep a small adaptive minimum so short messages do not stretch across the screen.
 			int screenWidthDp = (int) (getResources().getDisplayMetrics().widthPixels
 					/ getResources().getDisplayMetrics().density);
-			int maxBubbleWidth = (int) (screenWidthDp * 0.90f);
+			int maxBubbleWidth = (int) (screenWidthDp * 0.94f);
 			int minBubbleWidth = (int) (screenWidthDp * 0.72f);
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
