@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.TextViewCompat;
 
 import android.Manifest;
 import android.content.Context;
@@ -24,7 +25,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
@@ -62,6 +62,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
+	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
 
 	// Used to load the 'rattlegram' library on application startup.
 	static {
@@ -135,9 +136,7 @@ public class MainActivity extends AppCompatActivity {
 	private short[] outputBuffer;
 	private Menu menu;
 	private Handler handler;
-	private Runnable statusTimer;
-	private String prevStatus;
-	private byte[] payload;
+			private byte[] payload;
 	private ArrayAdapter<String> messages;
 	private float[] stagedCFO;
 	private int[] stagedMode;
@@ -276,7 +275,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 	};
 
-	private void setStatus(String str, boolean tmp) { if (!tmp) prevStatus = str; }
+	private void setStatus(String str, boolean tmp) { }
 
 	private void setStatus(String str) {
 		setStatus(str, false);
@@ -608,6 +607,7 @@ public class MainActivity extends AppCompatActivity {
 			getSupportActionBar().setTitle(R.string.app_name);
 		}
 		binding.callsignInput.setText(callSign);
+		TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(binding.callsignInput, 9, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
 		binding.callsignInput.setSelection(binding.callsignInput.getText().length());
 		binding.callsignInput.addTextChangedListener(new TextWatcher() {
 			@Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
@@ -823,16 +823,12 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
+		if (id == R.id.action_delete_messages) {
+			deleteMessages();
+			return true;
+		}
 		if (id == R.id.action_vibration_settings) {
 			showVibrationSettings();
-			return true;
-		}
-		if (id == R.id.action_ping) {
-			transmitMessage("");
-			return true;
-		}
-		if (id == R.id.action_compose) {
-			binding.messageInput.requestFocus();
 			return true;
 		}
 		if (id == R.id.action_set_output_rate_8000) {
