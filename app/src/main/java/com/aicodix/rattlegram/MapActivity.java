@@ -283,7 +283,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(dp(12));
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
-        String age = formatAge(updatedAt);
+        String age = label.equals(getString(R.string.map_own_short)) ? "" : formatAge(updatedAt);
         paint.setTextSize(dp(10)); float ageWidth = paint.measureText(age);
         paint.setTextSize(dp(12)); float textWidth = paint.measureText(label);
         int width = Math.max(dp(64), (int)Math.max(textWidth, ageWidth) + dp(18));
@@ -368,7 +368,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
         if (ownMarker != null) map.removeMarker(ownMarker);
         ownMarker = map.addMarker(new MarkerOptions().position(position)
-                .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_own_short), OR_GREEN)))
+                .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_own_short), OR_GREEN, 0L)))
                 .title(getString(R.string.map_my_location)));
         if (!centeredOnLocation) {
             map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(position, 14.0));
