@@ -11,7 +11,6 @@
         <item android:id="@+id/action_set_carrier_frequency" android:title="@string/carrier_frequency" />
     </menu></item>
     <item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
-    <item android:id="@+id/action_edit_call_sign" android:title="@string/call_sign" />
     <item android:id="@+id/action_privacy_policy" android:title="@string/privacy_policy" />
     <item android:id="@+id/action_about" android:title="@string/about" />
 </menu>
