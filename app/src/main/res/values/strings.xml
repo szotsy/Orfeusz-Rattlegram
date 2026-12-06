@@ -117,4 +117,18 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
 \nDigital signal processing: https://github.com/aicodix/dsp
 \n\nOrfeusz Rattlegram is built using the components listed above.</string>
 	<string name="base37_characters">(space, 0–9, A-Z)</string>
-\t<string name="map_title">Map</string>\n\t<string name="map_download">Download maps</string>\n\t<string name="map_data_warning_title">Mobile data usage</string>\n\t<string name="map_data_warning">Map downloads can use a large amount of mobile data and storage. Use Wi-Fi where possible. Map packages are not available yet.</string>\n\t<string name="map_download_unavailable">Offline map packages are being prepared. You can use the live map for now.</string>\n\t<string name="map_my_location">My location</string>\n\t<string name="map_location_permission">Location permission is needed to show your position.</string>\n\t<string name="map_location_unavailable">Current location is unavailable. Check that location services are enabled.</string>\n\t<string name="map_attribution">© OpenStreetMap contributors · OpenFreeMap</string>\n</resources>
+\t<string name="map_title">Map</string>
+	<string name="map_download">Download maps</string>
+	<string name="map_data_warning_title">Mobile data usage</string>
+	<string name="map_data_warning">Map downloads can use a large amount of mobile data and storage. Use Wi-Fi where possible. Map packages are not available yet.</string>
+	<string name="map_download_unavailable">Offline map packages are being prepared. You can use the live map for now.</string>
+	<string name="map_my_location">My location</string>
+	<string name="map_location_permission">Location permission is needed to show your position.</string>
+	<string name="map_location_unavailable">Current location is unavailable. Check that location services are enabled.</string>
+	<string name="map_attribution">© OpenStreetMap contributors · OpenFreeMap</string>
+    <string name="send_location">Share location</string>
+    <string name="location_shared">📍 Shared their location – tap to open map</string>
+    <string name="location_sending">Getting location…</string>
+    <string name="location_unavailable">Could not determine location. Check GPS.</string>
+    <string name="location_permission">Location access is required to share your position.</string>
+</resources>
