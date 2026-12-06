@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    compileSdk = 37
+    compileSdk = 36
     ndkVersion "28.2.13676358"
 
     defaultConfig {
         applicationId "com.aicodix.rattlegram"
         minSdk 23
-        targetSdk 37
+        targetSdk 36
         versionCode 20
         versionName "1.19"
 
