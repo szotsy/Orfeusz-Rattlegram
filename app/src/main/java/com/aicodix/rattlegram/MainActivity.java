@@ -725,8 +725,8 @@ public class MainActivity extends AppCompatActivity {
 		});
 		binding.messages.setOnItemLongClickListener((adapterView, view, i, l) -> {
 			String item = messages.getItem(i);
-			if (item != null) {
-				String[] mesg = item.split("\n", 2);
+			if (item != null && item.startsWith(OUTGOING_MARKER)) {
+				String[] mesg = item.substring(OUTGOING_MARKER.length()).split("\\n", 2);
 				if (mesg.length == 2)
 					transmitMessage(mesg[1]);
 			}
