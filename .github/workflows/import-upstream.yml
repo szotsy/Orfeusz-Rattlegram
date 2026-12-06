@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   import-and-build:
@@ -87,3 +88,24 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Keep only the 10 newest alpha APK artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+            const alphaApks = artifacts
+              .filter(a => a.name === "orfeusz-rattlegram-debug")
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            const obsolete = alphaApks.slice(10);
+            for (const artifact of obsolete) {
+              await github.rest.actions.deleteArtifact({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                artifact_id: artifact.id
+              });
+              core.info(`Deleted old APK artifact ${artifact.id} from ${artifact.created_at}`);
+            }
+            core.info(`Kept ${Math.min(alphaApks.length, 10)} newest APK artifacts; deleted ${obsolete.length} older artifacts.`);
