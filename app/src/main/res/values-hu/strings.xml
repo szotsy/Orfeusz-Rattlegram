@@ -4,4 +4,7 @@
     <string name="or_messages">ÜZENETNAPLÓ</string>
     <string name="or_message_hint">Érintés: válasz · Hosszan: újraküldés</string>
     <string name="or_new_message">Új üzenet</string>
+    <string name="background_notification">A rádióvétel a kijelző kikapcsolása és az alkalmazás háttérbe küldése közben is aktív.</string>
+    <string name="background_notification_channel">Háttérben működő rádióvétel</string>
+    <string name="background_reception_unavailable">A háttérvétel nem indítható el. Ellenőrizd a mikrofon engedélyét.</string>
 </resources>
