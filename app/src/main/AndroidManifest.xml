@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <application android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/orfeusz_launcher" android:label="@string/app_name" android:roundIcon="@drawable/orfeusz_launcher"
+        android:icon="@drawable/orfeusz_exact" android:label="@string/app_name" android:roundIcon="@drawable/orfeusz_exact"
         android:supportsRtl="true" android:theme="@style/Theme.Orfeusz" tools:targetApi="31">
         <activity android:name=".MapActivity" android:exported="false" android:label="@string/map_title" />
         <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
