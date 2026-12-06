@@ -14,9 +14,19 @@ The project aims to add:
 
 The Rattlegram audio modem is intended to remain the underlying transport. New application and protocol features will be developed separately.
 
+## Languages
+
+The application is planned to support four languages:
+- Hungarian
+- English
+- German
+- Russian
+
+The complete user interface, settings, notifications and in-app help should be available in all four languages. The app should use the device language on first launch when supported, with manual language selection available in the settings. New features must include translations for all four languages; partially translated releases are not intended.
+
 ## Licensing
 
-The Orfeusz Rattlegram project and its original contributions are intended to be licensed under **GNU GPL-3.0**. Third-party code retains its original license and notices. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The Orfeusz Rattlegram project and its original contributions are intended to be licensed under **GNU GPL-3.0-only**. Third-party code retains its original license and notices. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Upstream
 
