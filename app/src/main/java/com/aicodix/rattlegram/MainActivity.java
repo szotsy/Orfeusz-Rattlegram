@@ -41,6 +41,10 @@ import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -59,10 +63,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Random;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
+	private static final String SENDER_COLOR_PREFIX = "senderColor_";
+	private static final int[] SENDER_PALETTE = {0xFFFFD600,0xFFFF8A00,0xFFFF3D3D,0xFF76FF03,0xFF00E5FF,0xFFFF00FF,0xFFFF6EC7,0xFF7C4DFF,0xFF00BFA5,0xFFC6FF00,0xFFFFAB00,0xFF40C4FF};
+	private final Map<String,Integer> senderColors = new HashMap<>();
+	private final Random colorRandom = new Random();
 	private ActivityMainBinding binding;
 
 	// Used to load the 'rattlegram' library on application startup.
@@ -113,6 +124,11 @@ public class MainActivity extends AppCompatActivity {
 			text.setText(body);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
 			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
+			if (!outgoing && !sender.isEmpty()) {
+				int senderColor = getSenderColor(sender);
+				GradientDrawable coloredBorder = (GradientDrawable) bubble.getBackground().mutate();
+				coloredBorder.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
+			}
 			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
 			text.setTextColor(getColor(outgoing ? R.color.black : R.color.white));
 			return row;
@@ -541,7 +557,7 @@ public class MainActivity extends AppCompatActivity {
 		final String defaultDraftText = "";
 		if (state == null) {
 			SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
-			AppCompatDelegate.setDefaultNightMode(pref.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES));
+			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
 			outputRate = defaultSampleRate;
 			recordRate = outputRate;
 			outputChannel = 0;
@@ -555,6 +571,9 @@ public class MainActivity extends AppCompatActivity {
 			vibrationDuration = pref.getInt("vibrationDuration", 180);
 			vibrationPause = pref.getInt("vibrationPause", 120);
 			vibrationRepeats = pref.getInt("vibrationRepeats", 2);
+			for (Map.Entry<String,?> entry : pref.getAll().entrySet())
+				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
+					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
 			draftText = pref.getString("draftText", defaultDraftText);
 			for (int i = 99; i >= 0; --i) {
 				String mesg = pref.getString("m" + i, null);
@@ -562,7 +581,7 @@ public class MainActivity extends AppCompatActivity {
 					messages.add(mesg);
 			}
 		} else {
-			AppCompatDelegate.setDefaultNightMode(state.getInt("nightMode", AppCompatDelegate.getDefaultNightMode()));
+			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
 			outputRate = defaultSampleRate;
 			recordRate = outputRate;
 			outputChannel = 0;
@@ -629,6 +648,14 @@ public class MainActivity extends AppCompatActivity {
 			if (!ensureCallSign()) return;
 			transmitMessage(text);
 			binding.messageInput.setText("");
+		});
+		binding.messageInput.setOnEditorActionListener((view, actionId, event) -> {
+			boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN;
+			if (actionId == EditorInfo.IME_ACTION_SEND || enter) {
+				binding.sendMessage.performClick();
+				return true;
+			}
+			return false;
 		});
 		updateMessageCapacity(binding.messageCapacity, draftText);
 		initAudioTrack();
@@ -706,6 +733,22 @@ public class MainActivity extends AppCompatActivity {
 		return 8000;
 	}
 
+	private int getSenderColor(String sender) {
+		Integer existing = senderColors.get(sender);
+		if (existing != null) return existing;
+		List<Integer> available = new ArrayList<>();
+		for (int color : SENDER_PALETTE) if (!senderColors.containsValue(color)) available.add(color);
+		int chosen;
+		if (!available.isEmpty()) chosen = available.get(colorRandom.nextInt(available.size()));
+		else {
+			boolean unique;
+			do { float hue = colorRandom.nextFloat() * 360f; chosen = Color.HSVToColor(new float[]{hue, 0.92f, 1f}); unique = !senderColors.containsValue(chosen); } while (!unique);
+		}
+		senderColors.put(sender, chosen);
+		getPreferences(Context.MODE_PRIVATE).edit().putInt(SENDER_COLOR_PREFIX + sender, chosen).apply();
+		return chosen;
+	}
+
 	private boolean ensureCallSign() {
 		if (callSign != null && !callSign.trim().isEmpty()) return true;
 		binding.callsignLayout.setError(getString(R.string.callsign_required));
@@ -718,6 +761,7 @@ public class MainActivity extends AppCompatActivity {
 			return;
 		noiseSymbols = newNoiseSymbols;
 		updateNoiseSymbolsMenu();
+		handler.postDelayed(() -> openOptionsMenu(), 120);
 	}
 
 	private void updateNoiseSymbolsMenu() {
@@ -790,14 +834,6 @@ public class MainActivity extends AppCompatActivity {
 			setNoiseSymbols(22);
 			return true;
 		}
-		if (id == R.id.action_enable_night_mode) {
-			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-			return true;
-		}
-		if (id == R.id.action_disable_night_mode) {
-			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-			return true;
-		}
 		if (id == R.id.action_privacy_policy) {
 			showTextPage(getString(R.string.privacy_policy), getString(R.string.privacy_policy_text));
 			return true;
@@ -831,6 +867,9 @@ public class MainActivity extends AppCompatActivity {
 				SharedPreferences.Editor editor = pref.edit();
 				for (int i = 0; i < 100; ++i)
 					editor.remove("m" + i);
+				for (String key : pref.getAll().keySet())
+					if (key.startsWith(SENDER_COLOR_PREFIX)) editor.remove(key);
+				senderColors.clear();
 				editor.apply();
 			})
 			.setNegativeButton(R.string.cancel, null)
@@ -908,7 +947,10 @@ public class MainActivity extends AppCompatActivity {
 		builder.setTitle(R.string.carrier_frequency);
 		builder.setView(view);
 		builder.setNegativeButton(R.string.cancel, null);
-		builder.setPositiveButton(R.string.okay, (dialogInterface, i) -> carrierFrequency = picker.getValue() * 50 + minCarrierFrequency);
+		builder.setPositiveButton(R.string.okay, (dialogInterface, i) -> {
+			carrierFrequency = picker.getValue() * 50 + minCarrierFrequency;
+			handler.postDelayed(() -> openOptionsMenu(), 120);
+		});
 		builder.show();
 	}
 
