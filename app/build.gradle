@@ -39,3 +39,5 @@ dependencies {
     implementation 'org.maplibre.gl:android-sdk:13.6.1' // Map rendering
 // Build validation after GPS sharing and map download UI.
 }
+
+// Trigger map marker and operator distance overlay build verification.
