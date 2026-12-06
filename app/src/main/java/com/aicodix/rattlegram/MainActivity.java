@@ -122,7 +122,6 @@ public class MainActivity extends AppCompatActivity {
 	private final int permissionID = 1;
 	private final int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
 	private final int sampleSize = 2;
-	private TextView status;
 	private AudioRecord audioRecord;
 	private AudioTrack audioTrack;
 	private int noiseSymbols;
@@ -602,7 +601,6 @@ public class MainActivity extends AppCompatActivity {
 		super.onCreate(state);
 		EdgeToEdge.enable(this);
 		binding = ActivityMainBinding.inflate(getLayoutInflater());
-		status = binding.status;
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
 		if (getSupportActionBar() != null) {
