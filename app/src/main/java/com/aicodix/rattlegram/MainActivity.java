@@ -216,9 +216,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private final AudioRecord.OnRecordPositionUpdateListener recordListener = new AudioRecord.OnRecordPositionUpdateListener() {
 		@Override
-		public void onMarkerReached(AudioRecord ignore) {
-
-		}
+		public void onMarkerReached(AudioRecord ignore) { }
 
 		@Override
 		public void onPeriodicNotification(AudioRecord audioRecord) {
@@ -226,7 +224,6 @@ public class MainActivity extends AppCompatActivity {
 			if (!feedDecoder(recordBuffer, recordCount, recordChannel))
 				return;
 			int status = processDecoder();
-			}
 			final int STATUS_OKAY = 0;
 			final int STATUS_FAIL = 1;
 			final int STATUS_SYNC = 2;
@@ -263,14 +260,10 @@ public class MainActivity extends AppCompatActivity {
 					if (result < 0) {
 						final String failedSender = new String(stagedCall).trim();
 						handler.post(() -> addLine(failedSender, getString(R.string.decoding_failed)));
-						handler.post(() -> setStatus(getResources().getQuantityString(R.plurals.bits_flipped, result, result), true));
-						} else {
+					} else {
 						final String receivedSender = new String(stagedCall).trim();
 						final String receivedText = new String(payload).trim();
-						handler.post(() -> {
-							setStatus(getResources().getQuantityString(R.plurals.bits_flipped, result, result), true);
-							addMessage(receivedSender, getString(R.string.received), receivedText);
-						});
+						handler.post(() -> addMessage(receivedSender, getString(R.string.received), receivedText));
 					}
 					break;
 			}
