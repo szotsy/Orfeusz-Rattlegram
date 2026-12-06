@@ -24,7 +24,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -34,7 +33,6 @@ import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.os.Vibrator;
 import android.os.VibrationEffect;
 import android.text.Editable;
@@ -47,7 +45,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.TextView;
@@ -61,7 +58,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
@@ -72,18 +68,6 @@ public class MainActivity extends AppCompatActivity {
 		System.loadLibrary("rattlegram");
 	}
 
-	private static class Message {
-		public long time;
-		public byte[] call;
-		public byte[] data;
-
-		public Message(byte[] call, byte[] data) {
-			this.time = SystemClock.elapsedRealtime() / 1000;
-			this.call = Arrays.copyOf(call, 10);
-			this.data = Arrays.copyOf(data, 170);
-		}
-	}
-	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
 
 	private class MessageAdapter extends ArrayAdapter<String> {
 		MessageAdapter(Context context) { super(context, 0); }
@@ -132,26 +116,14 @@ public class MainActivity extends AppCompatActivity {
 		}
 	}
 
-	private ArrayList<Message> repeatedMessages;
 
 	private final int permissionID = 1;
 	private final int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
 	private final int sampleSize = 2;
-	private final int spectrumWidth = 360, spectrumHeight = 128;
-	private final int spectrogramWidth = 360, spectrogramHeight = 128;
-	private Bitmap spectrumBitmap, spectrogramBitmap;
-	private int[] spectrumPixels, spectrogramPixels;
-	private ImageView spectrumView, spectrogramView;
 	private TextView status;
 	private AudioRecord audioRecord;
 	private AudioTrack audioTrack;
-	private boolean fancyHeader;
-	private boolean repeaterMode;
-	private boolean showSpectrum;
-	private int spectrumTint;
 	private int noiseSymbols;
-	private int repeaterDelay;
-	private int repeaterDebounce;
 	private int recordRate;
 	private int outputRate;
 	private int recordChannel;
@@ -179,7 +151,6 @@ public class MainActivity extends AppCompatActivity {
 
 	private native boolean createEncoder(int sampleRate);
 
-	private native void configureEncoder(byte[] payload, byte[] callSign, int carrierFrequency, int noiseSymbols, boolean fancyHeader);
 
 	private native boolean produceEncoder(short[] audioBuffer, int channelSelect);
 
@@ -233,7 +204,6 @@ public class MainActivity extends AppCompatActivity {
 
 	private native int processDecoder();
 
-	private native void spectrumDecoder(int[] spectrumPixels, int[] spectrogramPixels, int spectrumTint);
 
 	private native void stagedDecoder(float[] carrierFrequencyOffset, int[] operationMode, byte[] callSign);
 
@@ -255,12 +225,6 @@ public class MainActivity extends AppCompatActivity {
 			if (!feedDecoder(recordBuffer, recordCount, recordChannel))
 				return;
 			int status = processDecoder();
-			if (showSpectrum) {
-				spectrumDecoder(spectrumPixels, spectrogramPixels, spectrumTint);
-				spectrumBitmap.setPixels(spectrumPixels, 0, spectrumWidth, 0, 0, spectrumWidth, spectrumHeight);
-				spectrogramBitmap.setPixels(spectrogramPixels, 0, spectrogramWidth, 0, 0, spectrogramWidth, spectrogramHeight);
-				spectrumView.invalidate();
-				spectrogramView.invalidate();
 			}
 			final int STATUS_OKAY = 0;
 			final int STATUS_FAIL = 1;
@@ -298,10 +262,8 @@ public class MainActivity extends AppCompatActivity {
 					if (result < 0) {
 						final String failedSender = new String(stagedCall).trim();
 						handler.post(() -> addLine(failedSender, getString(R.string.decoding_failed)));
-					} else if (repeaterMode) {
 						handler.post(() -> setStatus(getResources().getQuantityString(R.plurals.bits_flipped, result, result), true));
-						repeatMessage();
-					} else {
+						} else {
 						final String receivedSender = new String(stagedCall).trim();
 						final String receivedText = new String(payload).trim();
 						handler.post(() -> {
@@ -314,25 +276,13 @@ public class MainActivity extends AppCompatActivity {
 		}
 	};
 
-	private void setStatus(String str, boolean tmp) {
-		if (statusTimer != null)
-			handler.removeCallbacks(statusTimer);
-		if (tmp) {
-			statusTimer = () -> status.setText(prevStatus);
-			handler.postDelayed(statusTimer, 10000);
-		} else {
-			prevStatus = str;
-		}
-		status.setText(str);
-	}
+	private void setStatus(String str, boolean tmp) { if (!tmp) prevStatus = str; }
 
 	private void setStatus(String str) {
 		setStatus(str, false);
 	}
 
-	private void fromStatus() {
-		setStatus(getString(R.string.from_status, new String(stagedCall).trim(), stagedMode[0], stagedCFO[0]), true);
-	}
+	private void fromStatus() { }
 
 	private byte[] callTerm() {
 		return Arrays.copyOf(callSign.getBytes(StandardCharsets.US_ASCII), callSign.length() + 1);
@@ -532,14 +482,6 @@ public class MainActivity extends AppCompatActivity {
 		stopListening();
 	}
 
-	private void setRecordRate(int newSampleRate) {
-		if (recordRate == newSampleRate)
-			return;
-		recordRate = newSampleRate;
-		updateRecordRateMenu();
-		initAudioRecord(true);
-	}
-
 	private void setRecordChannel(int newChannelSelect) {
 		if (recordChannel == newChannelSelect)
 			return;
@@ -573,17 +515,12 @@ public class MainActivity extends AppCompatActivity {
 		state.putInt("nightMode", AppCompatDelegate.getDefaultNightMode());
 		state.putInt("outputRate", outputRate);
 		state.putInt("outputChannel", outputChannel);
-		state.putInt("recordRate", recordRate);
 		state.putInt("recordChannel", recordChannel);
 		state.putInt("audioSource", audioSource);
 		state.putInt("carrierFrequency", carrierFrequency);
 		state.putInt("noiseSymbols", noiseSymbols);
-		state.putInt("repeaterDelay", repeaterDelay);
-		state.putInt("repeaterDebounce", repeaterDebounce);
 		state.putString("callSign", callSign);
 		state.putString("draftText", draftText);
-		state.putBoolean("fancyHeader", fancyHeader);
-		state.putBoolean("repeaterMode", repeaterMode);
 		for (int i = 0; i < messages.getCount(); ++i)
 			state.putString("m" + i, messages.getItem(i));
 		super.onSaveInstanceState(state);
@@ -595,21 +532,16 @@ public class MainActivity extends AppCompatActivity {
 		edit.putInt("nightMode", AppCompatDelegate.getDefaultNightMode());
 		edit.putInt("outputRate", outputRate);
 		edit.putInt("outputChannel", outputChannel);
-		edit.putInt("recordRate", recordRate);
 		edit.putInt("recordChannel", recordChannel);
 		edit.putInt("audioSource", audioSource);
 		edit.putInt("carrierFrequency", carrierFrequency);
 		edit.putInt("noiseSymbols", noiseSymbols);
-		edit.putInt("repeaterDelay", repeaterDelay);
-		edit.putInt("repeaterDebounce", repeaterDebounce);
 		edit.putString("callSign", callSign);
 		edit.putBoolean("vibrationEnabled", vibrationEnabled);
 		edit.putInt("vibrationDuration", vibrationDuration);
 		edit.putInt("vibrationPause", vibrationPause);
 		edit.putInt("vibrationRepeats", vibrationRepeats);
 		edit.putString("draftText", draftText);
-		edit.putBoolean("fancyHeader", fancyHeader);
-		edit.putBoolean("repeaterMode", repeaterMode);
 		for (int i = 0; i < messages.getCount(); ++i)
 			edit.putString("m" + i, messages.getItem(i));
 		edit.apply();
@@ -623,32 +555,24 @@ public class MainActivity extends AppCompatActivity {
 		final int defaultAudioSource = MediaRecorder.AudioSource.DEFAULT;
 		final int defaultCarrierFrequency = 1500;
 		final int defaultNoiseSymbols = 6;
-		final int defaultRepeaterDelay = 1;
-		final int defaultRepeaterDebounce = 60;
 		final String defaultCallSign = "ANONYMOUS";
 		final String defaultDraftText = "";
-		final boolean defaultFancyHeader = false;
-		final boolean defaultRepeaterMode = false;
 		if (state == null) {
 			SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
 			AppCompatDelegate.setDefaultNightMode(pref.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES));
 			outputRate = pref.getInt("outputRate", defaultSampleRate);
 			outputChannel = pref.getInt("outputChannel", defaultChannelSelect);
-			recordRate = pref.getInt("recordRate", defaultSampleRate);
+			recordRate = outputRate;
 			recordChannel = pref.getInt("recordChannel", defaultChannelSelect);
 			audioSource = pref.getInt("audioSource", defaultAudioSource);
 			carrierFrequency = pref.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = pref.getInt("noiseSymbols", defaultNoiseSymbols);
-			repeaterDelay = pref.getInt("repeaterDelay", defaultRepeaterDelay);
-			repeaterDebounce = pref.getInt("repeaterDebounce", defaultRepeaterDebounce);
 			callSign = pref.getString("callSign", defaultCallSign);
 			vibrationEnabled = pref.getBoolean("vibrationEnabled", true);
 			vibrationDuration = pref.getInt("vibrationDuration", 180);
 			vibrationPause = pref.getInt("vibrationPause", 120);
 			vibrationRepeats = pref.getInt("vibrationRepeats", 2);
 			draftText = pref.getString("draftText", defaultDraftText);
-			fancyHeader = pref.getBoolean("fancyHeader", defaultFancyHeader);
-			repeaterMode = pref.getBoolean("repeaterMode", defaultRepeaterMode);
 			for (int i = 99; i >= 0; --i) {
 				String mesg = pref.getString("m" + i, null);
 				if (mesg != null)
@@ -658,17 +582,13 @@ public class MainActivity extends AppCompatActivity {
 			AppCompatDelegate.setDefaultNightMode(state.getInt("nightMode", AppCompatDelegate.getDefaultNightMode()));
 			outputRate = state.getInt("outputRate", defaultSampleRate);
 			outputChannel = state.getInt("outputChannel", defaultChannelSelect);
-			recordRate = state.getInt("recordRate", defaultSampleRate);
+			recordRate = outputRate;
 			recordChannel = state.getInt("recordChannel", defaultChannelSelect);
 			audioSource = state.getInt("audioSource", defaultAudioSource);
 			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
-			repeaterDelay = state.getInt("repeaterDelay", defaultRepeaterDelay);
-			repeaterDebounce = state.getInt("repeaterDebounce", defaultRepeaterDebounce);
 			callSign = state.getString("callSign", defaultCallSign);
 			draftText = state.getString("draftText", defaultDraftText);
-			fancyHeader = state.getBoolean("fancyHeader", defaultFancyHeader);
-			repeaterMode = state.getBoolean("repeaterMode", defaultRepeaterMode);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = state.getString("m" + i, null);
 				if (mesg != null)
@@ -708,28 +628,15 @@ public class MainActivity extends AppCompatActivity {
 		stagedMode = new int[1];
 		stagedCall = new byte[10];
 		payload = new byte[170];
-		repeatedMessages = new ArrayList<>();
 		binding.messages.setAdapter(messages);
-		findViewById(R.id.quick_compose).setOnClickListener(v -> composeMessage(null));
-		findViewById(R.id.quick_ping).setOnClickListener(v -> transmitMessage(""));
-		findViewById(R.id.quick_delete).setOnClickListener(v -> deleteMessages());
-		binding.messages.setOnItemClickListener((adapterView, view, i, l) -> {
-			String item = messages.getItem(i);
-			if (item != null) {
-				String[] mesg = item.split("\n", 2);
-				if (mesg.length == 2)
-					composeMessage(mesg[1]);
-			}
+		binding.messageInput.setText(draftText);
+		binding.messageInput.addTextChangedListener(new TextWatcher() {
+			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+			@Override public void onTextChanged(CharSequence s, int start, int before, int count) { draftText = s.toString(); updateMessageCapacity(binding.messageCapacity, draftText); storeSettings(); }
+			@Override public void afterTextChanged(Editable s) { }
 		});
-		binding.messages.setOnItemLongClickListener((adapterView, view, i, l) -> {
-			String item = messages.getItem(i);
-			if (item != null && item.startsWith(OUTGOING_MARKER)) {
-				String[] mesg = item.substring(OUTGOING_MARKER.length()).split("\\n", 2);
-				if (mesg.length == 2)
-					transmitMessage(mesg[1]);
-			}
-			return true;
-		});
+		binding.sendMessage.setOnClickListener(v -> { String text = binding.messageInput.getText().toString().trim(); if (!text.isEmpty() && text.getBytes(StandardCharsets.UTF_8).length <= 170) { transmitMessage(text); binding.messageInput.setText(""); } });
+		updateMessageCapacity(binding.messageCapacity, draftText);
 		initAudioTrack();
 
 		List<String> permissions = new ArrayList<>();
@@ -747,7 +654,7 @@ public class MainActivity extends AppCompatActivity {
 
 		String message = extractIntent(getIntent());
 		if (message != null)
-			composeMessage(message);
+			binding.messageInput.setText(message);
 	}
 
 	private void handleInsets() {
@@ -763,7 +670,7 @@ public class MainActivity extends AppCompatActivity {
 		super.onNewIntent(intent);
 		String message = extractIntent(intent);
 		if (message != null)
-			composeMessage(message);
+			binding.messageInput.setText(message);
 	}
 
 	private String extractIntent(Intent intent) {
@@ -810,97 +717,13 @@ public class MainActivity extends AppCompatActivity {
 		}
 	}
 
-	private void setRepeaterDelay(int newRepeaterDelay) {
-		if (repeaterDelay == newRepeaterDelay)
-			return;
-		repeaterDelay = newRepeaterDelay;
-		updateRepeaterDelayMenu();
-	}
-
-	private void updateRepeaterDelayMenu() {
-		switch (repeaterDelay) {
-			case 0:
-				menu.findItem(R.id.action_set_repeater_no_delay).setChecked(true);
-				break;
-			case 1:
-				menu.findItem(R.id.action_set_repeater_delay_one_second).setChecked(true);
-				break;
-			case 2:
-				menu.findItem(R.id.action_set_repeater_delay_two_seconds).setChecked(true);
-				break;
-			case 4:
-				menu.findItem(R.id.action_set_repeater_delay_four_seconds).setChecked(true);
-				break;
-			case 8:
-				menu.findItem(R.id.action_set_repeater_delay_eight_seconds).setChecked(true);
-				break;
-		}
-	}
-
-
-	private void setRepeaterDebounce(int newRepeaterDebounce) {
-		if (repeaterDebounce == newRepeaterDebounce)
-			return;
-		repeaterDebounce = newRepeaterDebounce;
-		updateRepeaterDebounceMenu();
-	}
-
-	private void updateRepeaterDebounceMenu() {
-		switch (repeaterDebounce) {
-			case 0:
-				menu.findItem(R.id.action_set_repeater_allow_bouncing).setChecked(true);
-				break;
-			case 15:
-				menu.findItem(R.id.action_set_repeater_debounce_quarter_minute).setChecked(true);
-				break;
-			case 30:
-				menu.findItem(R.id.action_set_repeater_debounce_half_minute).setChecked(true);
-				break;
-			case 60:
-				menu.findItem(R.id.action_set_repeater_debounce_one_minute).setChecked(true);
-				break;
-			case 120:
-				menu.findItem(R.id.action_set_repeater_debounce_two_minutes).setChecked(true);
-				break;
-		}
-	}
-
-	private void setFancyHeader(boolean newFancyHeader) {
-		if (fancyHeader == newFancyHeader)
-			return;
-		fancyHeader = newFancyHeader;
-		updateFancyHeaderMenu();
-	}
-
-	private void updateFancyHeaderMenu() {
-		if (fancyHeader)
-			menu.findItem(R.id.action_enable_fancy_header).setChecked(true);
-		else
-			menu.findItem(R.id.action_disable_fancy_header).setChecked(true);
-	}
-
-	private void setRepeaterMode(boolean newRepeaterMode) {
-		if (repeaterMode == newRepeaterMode)
-			return;
-		repeaterMode = newRepeaterMode;
-		updateRepeaterModeMenu();
-	}
-
-	private void updateRepeaterModeMenu() {
-		if (repeaterMode)
-			menu.findItem(R.id.action_enable_repeater_mode).setChecked(true);
-		else
-			menu.findItem(R.id.action_disable_repeater_mode).setChecked(true);
-	}
-
 	private void setOutputRate(int newSampleRate) {
-		if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING)
-			return;
-		if (outputRate == newSampleRate)
-			return;
+		if (audioTrack != null && audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) return;
 		outputRate = newSampleRate;
+		recordRate = newSampleRate;
 		updateOutputRateMenu();
 		initAudioTrack();
+		initAudioRecord(true);
 	}
 
 	private void updateOutputRateMenu() {
@@ -913,32 +736,6 @@ public class MainActivity extends AppCompatActivity {
 				break;
 			case 32000:
 				menu.findItem(R.id.action_set_output_rate_32000).setChecked(true);
-				break;
-			case 44100:
-				menu.findItem(R.id.action_set_output_rate_44100).setChecked(true);
-				break;
-			case 48000:
-				menu.findItem(R.id.action_set_output_rate_48000).setChecked(true);
-				break;
-		}
-	}
-
-	private void updateRecordRateMenu() {
-		switch (recordRate) {
-			case 8000:
-				menu.findItem(R.id.action_set_record_rate_8000).setChecked(true);
-				break;
-			case 16000:
-				menu.findItem(R.id.action_set_record_rate_16000).setChecked(true);
-				break;
-			case 32000:
-				menu.findItem(R.id.action_set_record_rate_32000).setChecked(true);
-				break;
-			case 44100:
-				menu.findItem(R.id.action_set_record_rate_44100).setChecked(true);
-				break;
-			case 48000:
-				menu.findItem(R.id.action_set_record_rate_48000).setChecked(true);
 				break;
 		}
 	}
@@ -1017,14 +814,9 @@ public class MainActivity extends AppCompatActivity {
 		this.menu = menu;
 		updateOutputRateMenu();
 		updateOutputChannelMenu();
-		updateRecordRateMenu();
 		updateRecordChannelMenu();
 		updateAudioSourceMenu();
 		updateNoiseSymbolsMenu();
-		updateRepeaterDelayMenu();
-		updateRepeaterDebounceMenu();
-		updateFancyHeaderMenu();
-		updateRepeaterModeMenu();
 		return true;
 	}
 
@@ -1040,7 +832,7 @@ public class MainActivity extends AppCompatActivity {
 			return true;
 		}
 		if (id == R.id.action_compose) {
-			composeMessage(null);
+			binding.messageInput.requestFocus();
 			return true;
 		}
 		if (id == R.id.action_set_output_rate_8000) {
@@ -1053,14 +845,6 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (id == R.id.action_set_output_rate_32000) {
 			setOutputRate(32000);
-			return true;
-		}
-		if (id == R.id.action_set_output_rate_44100) {
-			setOutputRate(44100);
-			return true;
-		}
-		if (id == R.id.action_set_output_rate_48000) {
-			setOutputRate(48000);
 			return true;
 		}
 		if (id == R.id.action_set_output_channel_default) {
@@ -1077,26 +861,6 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (id == R.id.action_set_output_channel_analytic) {
 			setOutputChannel(4);
-			return true;
-		}
-		if (id == R.id.action_set_record_rate_8000) {
-			setRecordRate(8000);
-			return true;
-		}
-		if (id == R.id.action_set_record_rate_16000) {
-			setRecordRate(16000);
-			return true;
-		}
-		if (id == R.id.action_set_record_rate_32000) {
-			setRecordRate(32000);
-			return true;
-		}
-		if (id == R.id.action_set_record_rate_44100) {
-			setRecordRate(44100);
-			return true;
-		}
-		if (id == R.id.action_set_record_rate_48000) {
-			setRecordRate(48000);
 			return true;
 		}
 		if (id == R.id.action_set_record_channel_default) {
@@ -1142,10 +906,6 @@ public class MainActivity extends AppCompatActivity {
 			}
 			return false;
 		}
-		if (id == R.id.action_show_spectrum) {
-			spectrumAnalyzer();
-			return true;
-		}
 		if (id == R.id.action_edit_call_sign) {
 			editCallSign();
 			return true;
@@ -1176,62 +936,6 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (id == R.id.action_set_noise_four_seconds) {
 			setNoiseSymbols(22);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_no_delay) {
-			setRepeaterDelay(0);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_delay_one_second) {
-			setRepeaterDelay(1);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_delay_two_seconds) {
-			setRepeaterDelay(2);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_delay_four_seconds) {
-			setRepeaterDelay(4);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_delay_eight_seconds) {
-			setRepeaterDelay(8);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_allow_bouncing) {
-			setRepeaterDebounce(0);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_debounce_quarter_minute) {
-			setRepeaterDebounce(15);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_debounce_half_minute) {
-			setRepeaterDebounce(30);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_debounce_one_minute) {
-			setRepeaterDebounce(60);
-			return true;
-		}
-		if (id == R.id.action_set_repeater_debounce_two_minutes) {
-			setRepeaterDebounce(120);
-			return true;
-		}
-		if (id == R.id.action_enable_fancy_header) {
-			setFancyHeader(true);
-			return true;
-		}
-		if (id == R.id.action_disable_fancy_header) {
-			setFancyHeader(false);
-			return true;
-		}
-		if (id == R.id.action_enable_repeater_mode) {
-			setRepeaterMode(true);
-			return true;
-		}
-		if (id == R.id.action_disable_repeater_mode) {
-			setRepeaterMode(false);
 			return true;
 		}
 		if (id == R.id.action_enable_night_mode) {
@@ -1293,133 +997,22 @@ public class MainActivity extends AppCompatActivity {
 			.show();
 	}
 
-	private void spectrumAnalyzer() {
-		View view = getLayoutInflater().inflate(R.layout.spectrum_analyzer, null);
-		spectrogramView = view.findViewById(R.id.spectrogram);
-		spectrumView = view.findViewById(R.id.spectrum);
-		spectrumBitmap = Bitmap.createBitmap(spectrumWidth, spectrumHeight, Bitmap.Config.ARGB_8888);
-		spectrogramBitmap = Bitmap.createBitmap(spectrogramWidth, spectrogramHeight, Bitmap.Config.ARGB_8888);
-		spectrumView.setImageBitmap(spectrumBitmap);
-		spectrogramView.setImageBitmap(spectrogramBitmap);
-		spectrumPixels = new int[spectrumWidth * spectrumHeight];
-		spectrogramPixels = new int[spectrogramWidth * spectrogramHeight];
-		spectrumTint = ContextCompat.getColor(this, R.color.tint);
-		AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.Theme_AlertDialog);
-		builder.setTitle(R.string.spectrum_analyzer);
-		builder.setView(view);
-		builder.setNeutralButton(R.string.close, (dialogInterface, i) -> showSpectrum = false);
-		builder.setOnCancelListener(dialogInterface -> showSpectrum = false);
-		builder.show();
-		showSpectrum = true;
-	}
-
-	private void composeMessage(String temp) {
-		View view = getLayoutInflater().inflate(R.layout.compose_message, null);
-		EditText edit = view.findViewById(R.id.message);
-		AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.Theme_AlertDialog);
-		builder.setTitle(R.string.compose_message);
-		builder.setView(view);
-		builder.setNeutralButton(R.string.draft, (dialogInterface, i) -> draftText = edit.getText().toString());
-		builder.setNegativeButton(R.string.discard, (dialogInterface, i) -> {
-			if (temp == null)
-				draftText = "";
-		});
-		builder.setPositiveButton(R.string.transmit, (dialogInterface, i) -> {
-			if (temp == null)
-				draftText = "";
-			transmitMessage(edit.getText().toString());
-		});
-		builder.setOnCancelListener(dialogInterface -> {
-			String text = edit.getText().toString();
-			if (temp == null || !temp.equals(text))
-				draftText = text;
-		});
-		AlertDialog dialog = builder.show();
-		TextView left = view.findViewById(R.id.capacity);
-		Context context = this;
-		edit.addTextChangedListener(new TextWatcher() {
-			@Override
-			public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-			}
-
-			@Override
-			public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-				int bytes = charSequence.toString().getBytes().length;
-				if (bytes <= 85) {
-					int num = 85 - bytes;
-					left.setText(getResources().getQuantityString(R.plurals.strong_bytes_left, num, num));
-					left.setTextColor(ContextCompat.getColor(context, R.color.tint));
-					dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(bytes > 0);
-				} else if (bytes <= 128) {
-					int num = 128 - bytes;
-					left.setText(getResources().getQuantityString(R.plurals.medium_bytes_left, num, num));
-					left.setTextColor(ContextCompat.getColor(context, R.color.tint));
-					dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-				} else if (bytes <= 170) {
-					int num = 170 - bytes;
-					left.setText(getResources().getQuantityString(R.plurals.normal_bytes_left, num, num));
-					left.setTextColor(ContextCompat.getColor(context, R.color.tint));
-					dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-				} else {
-					int num = bytes - 170;
-					left.setText(getResources().getQuantityString(R.plurals.over_capacity, num, num));
-					left.setTextColor(Color.RED);
-					dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-				}
-			}
-
-			@Override
-			public void afterTextChanged(Editable editable) {
-
-			}
-		});
-		edit.setText(temp == null ? draftText : temp);
-	}
+	private void updateMessageCapacity(TextView view, String text) { int bytes = text.getBytes(StandardCharsets.UTF_8).length; view.setText(getString(R.string.bytes_remaining, Math.max(0, 170 - bytes))); view.setTextColor(getColor(bytes > 170 ? android.R.color.holo_red_light : R.color.or_text_secondary)); }
 
 	private void transmitMessage(String message) {
+		if (message.getBytes(StandardCharsets.UTF_8).length > 170) return;
 		stopListening();
 		byte[] mesg = Arrays.copyOf(message.getBytes(StandardCharsets.UTF_8), payload.length);
 		if (message.length() == 0)
 			addLine(callSign.trim(), getString(R.string.sent_ping));
 		else
 			addMessage(callSign.trim(), getString(R.string.transmitted), new String(mesg).trim());
-		configureEncoder(mesg, callTerm(), carrierFrequency, noiseSymbols, fancyHeader);
 		for (int i = 0; i < 5; ++i) {
 			produceEncoder(outputBuffer, outputChannel);
 			audioTrack.write(outputBuffer, 0, outputBuffer.length);
 		}
 		audioTrack.play();
 		setStatus(getString(R.string.transmitting));
-	}
-
-	private void repeatMessage() {
-		Message message = new Message(stagedCall, payload);
-		Iterator<Message> iterator = repeatedMessages.iterator();
-		while (iterator.hasNext()) {
-			Message repeated = iterator.next();
-			if (message.time - repeated.time < repeaterDebounce) {
-				if (Arrays.equals(repeated.call, message.call) && Arrays.equals(repeated.data, message.data)) {
-					setStatus(getString(R.string.ignoring), true);
-					return;
-				}
-			} else {
-				iterator.remove();
-			}
-		}
-		if (repeaterDebounce > 0)
-			repeatedMessages.add(message);
-		stopListening();
-		addMessage(new String(stagedCall).trim(), getString(R.string.repeated), new String(payload).trim());
-		configureEncoder(payload, stagedCall, carrierFrequency, noiseSymbols, fancyHeader);
-		for (int i = 0; i < 5; ++i) {
-			produceEncoder(outputBuffer, outputChannel);
-			audioTrack.write(outputBuffer, 0, outputBuffer.length);
-		}
-		handler.postDelayed(() -> {
-			audioTrack.play();
-			setStatus(getString(R.string.transmitting));
-		}, 1000L * repeaterDelay);
 	}
 
 	private void setInputType(ViewGroup np, int it) {
