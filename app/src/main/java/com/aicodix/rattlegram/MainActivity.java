@@ -561,6 +561,7 @@ public class MainActivity extends AppCompatActivity {
 			SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
 			AppCompatDelegate.setDefaultNightMode(pref.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES));
 			outputRate = pref.getInt("outputRate", defaultSampleRate);
+			if (outputRate != 8000 && outputRate != 16000 && outputRate != 32000) outputRate = defaultSampleRate;
 			outputChannel = pref.getInt("outputChannel", defaultChannelSelect);
 			recordRate = outputRate;
 			recordChannel = pref.getInt("recordChannel", defaultChannelSelect);
@@ -581,6 +582,7 @@ public class MainActivity extends AppCompatActivity {
 		} else {
 			AppCompatDelegate.setDefaultNightMode(state.getInt("nightMode", AppCompatDelegate.getDefaultNightMode()));
 			outputRate = state.getInt("outputRate", defaultSampleRate);
+			if (outputRate != 8000 && outputRate != 16000 && outputRate != 32000) outputRate = defaultSampleRate;
 			outputChannel = state.getInt("outputChannel", defaultChannelSelect);
 			recordRate = outputRate;
 			recordChannel = state.getInt("recordChannel", defaultChannelSelect);
