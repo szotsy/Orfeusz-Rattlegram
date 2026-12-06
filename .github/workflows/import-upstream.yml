@@ -57,6 +57,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Cache Android SDK packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-36
+            ${{ env.ANDROID_HOME }}/build-tools/36.0.0
+            ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: ${{ runner.os }}-android-sdk-36-ndk28c-cmake322-v1
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
       - name: Set up Android SDK
         run: |
           set -euo pipefail
