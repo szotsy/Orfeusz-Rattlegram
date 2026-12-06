@@ -111,4 +111,9 @@ Wynikowa wiadomość tekstowa z dekodera COFDMTV to jedyne dane, które trafiaj�
     <string name="or_messages">DZIENNIK WIADOMOŚCI</string>
     <string name="or_message_hint">Dotknij: odpowiedz · Przytrzymaj: wyślij ponownie</string>
     <string name="or_new_message">Nowa wiadomość</string>
+    <string name="vibration_settings">Wibracja wiadomości</string>
+    <string name="vibration_enabled">Wibracja przy odebraniu wiadomości</string>
+    <string name="vibration_length">Czas wibracji: %1$d ms</string>
+    <string name="vibration_pause">Przerwa: %1$d ms</string>
+    <string name="vibration_repeats">Powtórzenia: %1$d</string>
 </resources>
