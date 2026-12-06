@@ -11,6 +11,13 @@
             <item android:id="@+id/action_set_output_channel_second" android:title="@string/channel_second" />
             <item android:id="@+id/action_set_output_channel_analytic" android:title="@string/channel_analytic" />
         </group></menu></item>
+        <item android:title="@string/record_channel"><menu><group android:checkableBehavior="single">
+            <item android:id="@+id/action_set_record_channel_default" android:title="@string/channel_default" />
+            <item android:id="@+id/action_set_record_channel_first" android:title="@string/channel_first" />
+            <item android:id="@+id/action_set_record_channel_second" android:title="@string/channel_second" />
+            <item android:id="@+id/action_set_record_channel_summation" android:title="@string/channel_summation" />
+            <item android:id="@+id/action_set_record_channel_analytic" android:title="@string/channel_analytic" />
+        </group></menu></item>
         <item android:title="@string/audio_source"><menu><group android:checkableBehavior="single">
             <item android:id="@+id/action_set_source_default" android:title="@string/source_default" />
             <item android:id="@+id/action_set_source_microphone" android:title="@string/source_microphone" />
