@@ -69,6 +69,9 @@
 	<string name="audio_permission_denied">Microphone access denied. Check permissions.</string>
 	<string name="audio_recording_error">Recording audio failed. Check if access is blocked. Restart device if necessary to gain back access.</string>
 	<string name="listening">Listening</string>
+    <string name="background_notification">Radio reception stays active when the screen is off or you switch apps.</string>
+    <string name="background_notification_channel">Background radio reception</string>
+    <string name="background_reception_unavailable">Background reception could not be started. Check microphone permission.</string>
 	<string name="transmitting">Transmitting</string>
 	<string name="ignoring">Ignoring</string>
 	<string name="spectrum_analyzer">Spectrum Analyzer</string>
