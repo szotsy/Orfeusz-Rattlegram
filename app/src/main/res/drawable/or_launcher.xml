@@ -1,51 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <path
-        android:fillColor="#59D900"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#59D900"
         android:pathData="M18,0 H90 C100,0 108,8 108,18 V90 C108,100 100,108 90,108 H18 C8,108 0,100 0,90 V18 C0,8 8,0 18,0 Z"/>
-
-    <!-- Concentric radio waves, spaced evenly around the antenna -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M17,62 C17,35 33,16 54,16 C75,16 91,35 91,62"/>
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M27,62 C27,42 38,29 54,29 C70,29 81,42 81,62"/>
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M37,62 C37,49 43,40 54,40 C65,40 71,49 71,62"/>
-
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M44,62 C44,52 48,46 54,46 C60,46 64,52 64,62"/>
-
-    <!-- Central antenna -->
-    <path android:fillColor="#FFFFFF" android:pathData="M51,29 H57 V76 L54,81 L51,76 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M54,15 C48.8,15 44.6,19.2 44.6,24.4 C44.6,29.6 48.8,33.8 54,33.8 C59.2,33.8 63.4,29.6 63.4,24.4 C63.4,19.2 59.2,15 54,15 Z"/>
-
-    <!-- OR monogram -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M17,84 C17,78.5 21,74.5 26.5,74.5 H37 C42.5,74.5 46.5,78.5 46.5,84 V95 C46.5,100.5 42.5,104 37,104 H26.5 C21,104 17,100.5 17,95 Z M27,81 C25.2,81 24,82.2 24,84 V95 C24,96.8 25.2,98 27,98 H36.5 C38.3,98 39.5,96.8 39.5,95 V84 C39.5,82.2 38.3,81 36.5,81 Z"/>
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M51,74.5 H67 C77,74.5 82,78.7 82,86 C82,91 79,94 74,95.5 L84,104 H73 L65,96.5 H59 V104 H51 Z M59,81.5 V90 H67 C71,90 73,88.7 73,86 C73,83 71,81.5 67,81.5 Z"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFF"
+        android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M18,62 A36,36 0,0 1,90 62"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFF"
+        android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M29,62 A25,25 0,0 1,79 62"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFF"
+        android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M40,62 A14,14 0,0 1,68 62"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M51,31 H57 V76 L54,82 L51,76 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M54,18 A8,8 0,1 0,54.01 18 Z"/>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M15,86 C15,79 20,74 27,74 H36 C43,74 48,79 48,86 V94 C48,101 43,105 36,105 H27 C20,105 15,101 15,94 Z M27,81 C24,81 22,83 22,86 V94 C22,97 24,99 27,99 H36 C39,99 41,97 41,94 V86 C41,83 39,81 36,81 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M53,75 H68 C78,75 83,79 83,87 C83,92 80,95 75,97 L85,105 H74 L65,98 H60 V105 H53 Z M60,82 V91 H68 C73,91 75,89 75,86 C75,83 73,82 68,82 Z"/>
 </vector>
