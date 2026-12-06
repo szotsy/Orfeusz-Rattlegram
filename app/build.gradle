@@ -49,3 +49,5 @@ dependencies {
 // Verify supplied OR launcher, shared operator color preferences, and map connection line.
 
 // Rebuild shared marker selection and distance-line handling.
+
+// Rebuild using the exact supplied OR icon image and selectable shared-location marker.
