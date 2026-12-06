@@ -131,13 +131,13 @@ public class MainActivity extends AppCompatActivity {
 			LinearLayout container = row.findViewById(R.id.message_row);
 			// Give message bubbles enough horizontal room for natural 5-7 word lines.
 			// Keep a small adaptive minimum so short messages do not stretch across the screen.
-			int screenWidthDp = (int) (getResources().getDisplayMetrics().widthPixels
-					/ getResources().getDisplayMetrics().density);
-			int maxBubbleWidth = (int) (screenWidthDp * 0.94f);
-			int minBubbleWidth = (int) (screenWidthDp * 0.72f);
+			float density = getResources().getDisplayMetrics().density;
+			int screenWidthPx = getResources().getDisplayMetrics().widthPixels;
+			// TextView width values are pixels. This keeps lines near 5-7 words
+			// on phones and caps the bubble width on larger tablets.
+			int maxBubbleWidth = Math.min((int) (420f * density), (int) (screenWidthPx * 0.70f));
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
-			text.setMinWidth(minBubbleWidth);
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
 			String metaText = outgoing ? (position == getCount() - 1 ? clock : "") :
 				(position == getCount() - 1 ? clock + " • " + sender : sender);
