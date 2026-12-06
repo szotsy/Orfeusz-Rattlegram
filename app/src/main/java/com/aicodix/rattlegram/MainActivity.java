@@ -682,7 +682,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private int detectBestSampleRate() {
-		int[] candidates = {32000, 16000, 8000};
+		int[] candidates = {48000, 44100, 32000, 16000, 8000};
 		for (int rate : candidates) {
 			int inputBuffer = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, audioFormat);
 			int outputBuffer = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, audioFormat);
