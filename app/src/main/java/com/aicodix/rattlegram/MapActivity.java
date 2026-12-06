@@ -171,7 +171,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         }
         // Backward compatibility: recover position messages saved before persistent
         // per-operator storage was introduced.
-        for (int i = 0; i < 100; i++) {
+        for (int i = 99; i >= 0; i--) {
             String raw = prefs.getString("m" + i, null);
             if (raw == null) continue;
             if (raw.startsWith(OUTGOING_MARKER)) raw = raw.substring(OUTGOING_MARKER.length());
