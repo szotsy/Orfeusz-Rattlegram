@@ -27,12 +27,12 @@
     <string name="source_camcorder">Kameramikrofon</string>
     <string name="source_voice_recognition">Beszédfelismerési hangforrás</string>
     <string name="source_unprocessed">Nyers hang</string>
-    <string name="leading_noise">Kezdő zajszakasz</string>
-    <string name="quarter_second">Negyed másodperc</string>
-    <string name="half_second">Fél másodperc</string>
-    <string name="one_second">Egy másodperc</string>
-    <string name="two_seconds">Két másodperc</string>
-    <string name="four_seconds">Négy másodperc</string>
+    <string name="leading_noise">VOX nyitás</string>
+    <string name="quarter_second">1/4 mp</string>
+    <string name="half_second">1/2 mp</string>
+    <string name="one_second">1 mp</string>
+    <string name="two_seconds">2 mp</string>
+    <string name="four_seconds">4 mp</string>
     <string name="eight_seconds">Nyolc másodperc</string>
     <string name="quarter_minute">Negyed perc</string>
     <string name="half_minute">Fél perc</string>
@@ -68,6 +68,11 @@
     <string name="force_quit_prompt">Biztosan kényszeríted az alkalmazás bezárását?</string>
     <string name="delete_messages_prompt">Biztosan törölni szeretnéd az összes üzenetet?</string>
     <string name="privacy_policy">Adatvédelmi tájékoztató</string>
+    <string name="privacy_policy_text">Az Orfeusz Rattlegram COFDMTV kódolású szöveges üzenetek fogadásához mikrofon-hozzáférést igényel.
+A mikrofon használata érzékeny engedélynek számít, ezért fontos tudnod, mire használja az alkalmazás:
+A mikrofon által rögzített hangot kizárólag a COFDMTV dekóder használja szöveges üzenetek vételére.
+Az alkalmazás egy kis méretű, ideiglenes memóriapuffert használ, amelyet folyamatosan felülírnak az új mikrofonadatok.
+A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek kerülnek.</string>
     <string name="about">Az Orfeusz Rattlegramról</string>
     <string name="about_text">Orfeusz Rattlegram %1$s
 \n\nRádiós szöveges üzenetküldő alkalmazás. Rövid szöveges üzeneteket és pingeket továbbít hangfrekvenciás modem segítségével.
