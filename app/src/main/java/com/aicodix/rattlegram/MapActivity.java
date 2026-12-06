@@ -183,7 +183,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         super.onPause();
     }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
-    @Override protected void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
+    @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
     @Override protected void onDestroy() { if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState); }
 }
