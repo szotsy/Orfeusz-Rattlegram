@@ -61,11 +61,11 @@
             android:layout_height="44dp"
             android:minWidth="0dp"
             android:padding="0dp"
-            android:text="🗑"
             android:contentDescription="@string/delete_messages"
-            android:textSize="18sp"
-            android:textColor="@color/black"
-            android:backgroundTint="@color/or_green"
+            android:backgroundTint="@color/dark"
+            app:icon="@drawable/or_trash"
+            app:iconTint="@color/or_green"
+            app:iconSize="24dp"
             app:cornerRadius="18dp" />
     </LinearLayout>
 
@@ -109,9 +109,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:maxLines="4"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:hint="@string/message_hint"
-                android:inputType="textCapSentences|textMultiLine"
+                android:inputType="textCapSentences"
                 android:imeOptions="actionSend"
                 android:textColor="@color/white"
                 android:textColorHint="@color/or_text_secondary"
