@@ -52,7 +52,7 @@
             android:contentDescription="@string/ping"
             android:backgroundTint="@color/or_green"
             app:icon="@drawable/or_bell"
-            app:iconTint="@color/black"
+            app:iconTint="@color/or_green"
             app:iconSize="24dp"
             app:cornerRadius="18dp" />
         <com.google.android.material.button.MaterialButton
