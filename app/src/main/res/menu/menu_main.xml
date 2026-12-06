@@ -244,6 +244,7 @@
 				android:title="@string/force_quit" />
 		</menu>
 	</item>
+	<item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
 	<item
 		android:id="@+id/action_edit_call_sign"
 		android:title="@string/call_sign" />
