@@ -231,19 +231,7 @@
 				android:title="@string/disable" />
 		</menu>
 	</item>
-	<item android:title="@string/danger_zone">
-		<menu>
-			<item
-				android:id="@+id/action_delete_messages"
-				android:title="@string/delete_messages" />
-			<item
-				android:id="@+id/action_enable_ultrasonic"
-				android:title="@string/enable_ultrasonic" />
-			<item
-				android:id="@+id/action_force_quit"
-				android:title="@string/force_quit" />
-		</menu>
-	</item>
+
 	<item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
 	<item
 		android:id="@+id/action_edit_call_sign"
