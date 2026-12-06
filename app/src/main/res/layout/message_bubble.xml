@@ -25,7 +25,7 @@
             android:id="@+id/message_meta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="280dp"
+            android:maxWidth="320dp"
             android:textColor="@color/or_text_secondary"
             android:textSize="10sp"
             android:maxLines="1"
