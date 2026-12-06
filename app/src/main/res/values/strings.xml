@@ -17,7 +17,8 @@
 	<string name="rate_8000" translatable="false">8 kHz</string>
 	<string name="rate_16000" translatable="false">16 kHz</string>
 	<string name="rate_32000" translatable="false">32 kHz</string>
-	<string name="channel_select">Channel Select</string>
+	<string name="record_channel">Input channel</string>
+    <string name="channel_select">Channel Select</string>
 	<string name="channel_default">Default</string>
 	<string name="channel_first">First</string>
 	<string name="channel_second">Second</string>
