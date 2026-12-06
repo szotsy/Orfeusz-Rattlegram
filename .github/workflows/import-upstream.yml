@@ -16,7 +16,8 @@ jobs:
       - name: Checkout Orfeusz Rattlegram
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: main
+          fetch-depth: 0
       - name: Import upstream source
         run: |
           set -euo pipefail
@@ -36,7 +37,7 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "chore: import upstream Rattlegram source"
-            git push
+            git push origin HEAD:main
           fi
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -56,5 +57,3 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-
-# Workflow installed; subsequent push triggers the import and build.
