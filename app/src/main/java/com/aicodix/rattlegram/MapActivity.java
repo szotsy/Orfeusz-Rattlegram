@@ -79,11 +79,21 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         mapView.getMapAsync(mapLibreMap -> {
             map = mapLibreMap;
             map.setStyle(STYLE_URL, style -> {
+                boolean hasSharedPosition = getIntent().hasExtra("location_latitude")
+                        && getIntent().hasExtra("location_longitude");
+                double latitude = getIntent().getDoubleExtra("location_latitude", 46.84);
+                double longitude = getIntent().getDoubleExtra("location_longitude", 16.84);
                 map.setCameraPosition(new CameraPosition.Builder()
-                        .target(new LatLng(46.84, 16.84))
-                        .zoom(9.0)
+                        .target(new LatLng(latitude, longitude))
+                        .zoom(hasSharedPosition ? 14.0 : 9.0)
                         .build());
+                if (hasSharedPosition) {
+                    map.addMarker(new MarkerOptions()
+                            .position(new LatLng(latitude, longitude))
+                            .title(getString(R.string.location_shared)));
+                }
                 showLastKnownLocation();
+                if (getIntent().getBooleanExtra("open_map_download", false)) showDownloadWarning();
             });
         });
 
