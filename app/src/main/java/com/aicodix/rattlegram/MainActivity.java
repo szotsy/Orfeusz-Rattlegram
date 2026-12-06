@@ -905,6 +905,10 @@ public class MainActivity extends AppCompatActivity {
 			startActivity(mapIntent);
 			return true;
 		}
+		if (id == R.id.action_force_quit) {
+			forcedQuit();
+			return true;
+		}
 		if (id == R.id.action_vibration_settings) {
 			showVibrationSettings();
 			return true;
