@@ -1,27 +1,14 @@
 <resources>
-	<!-- Base application theme. -->
-	<style name="Theme.Rattlegram" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-		<!-- Primary brand color. -->
-		<item name="colorPrimary">@color/black</item>
-		<item name="colorPrimaryVariant">@color/gray</item>
-		<item name="colorOnPrimary">@color/white</item>
-		<!-- Secondary brand color. -->
-		<item name="colorSecondary">@color/gray</item>
-		<item name="colorSecondaryVariant">@color/black</item>
-		<item name="colorOnSecondary">@color/white</item>
-		<!-- Status bar color. -->
-		<item name="android:statusBarColor">@color/black</item>
-		<!-- Customize your theme here. -->
-		<item name="android:navigationBarColor">@color/dark</item>
-	</style>
-	<style name="Theme.AlertDialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
-		<!-- Primary brand color. -->
-		<item name="colorPrimary">@color/white</item>
-		<item name="colorPrimaryVariant">@color/gray</item>
-		<item name="colorOnPrimary">@color/white</item>
-		<!-- Secondary brand color. -->
-		<item name="colorSecondary">@color/gray</item>
-		<item name="colorSecondaryVariant">@color/black</item>
-		<item name="colorOnSecondary">@color/white</item>
-	</style>
+    <style name="Theme.Orfeusz" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/or_surface</item><item name="colorPrimaryVariant">@color/dark</item>
+        <item name="colorOnPrimary">@color/white</item><item name="colorSecondary">@color/or_green</item>
+        <item name="colorSecondaryVariant">@color/or_green</item><item name="colorOnSecondary">@color/black</item>
+        <item name="colorControlActivated">@color/or_green</item><item name="android:statusBarColor">@color/dark</item>
+        <item name="android:navigationBarColor">@color/dark</item><item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/dark</item><item name="android:fontFamily">sans</item>
+    </style>
+    <style name="Theme.AlertDialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="colorPrimary">@color/or_green</item><item name="colorSecondary">@color/or_green</item>
+        <item name="colorOnPrimary">@color/black</item><item name="colorOnSecondary">@color/black</item>
+    </style>
 </resources>
