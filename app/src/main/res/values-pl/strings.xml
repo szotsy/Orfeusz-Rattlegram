@@ -1,6 +1,4 @@
 <resources>
-	<string name="decoder_settings">Ustawienia dekodera</string>
-	<string name="encoder_settings">Ustawienia enkodera</string>
 	<string name="delete">Usuń</string>
 	<string name="delete_messages">Usuń wiadomości</string>
 	<string name="danger_zone">Strefa zagrożenia</string>
@@ -28,26 +26,15 @@
 	<string name="half_minute">Pół minuty</string>
 	<string name="one_minute">Jedna minuta</string>
 	<string name="two_minutes">Dwie minuty</string>
-	<string name="fancy_header">Rozbudowany nagłówek</string>
-	<string name="repeater_mode">Tryb papugi</string>
-	<string name="delay">Opóźnienie</string>
-	<string name="no_delay">Brak opóźnienia</string>
-	<string name="debounce">Odbijanie</string>
-	<string name="allow_bouncing">Zezwól na odbijanie</string>
 	<string name="night_mode">Tryb nocny</string>
 	<string name="enable">Włącz</string>
 	<string name="disable">Wyłącz</string>
 	<string name="force_quit">Wymuś zamknięcie</string>
-	<string name="enable_ultrasonic">Włącz ultradźwięki</string>
 	<string name="quit">Wyjdź</string>
 	<string name="close">Zamknij</string>
 	<string name="okay">OK</string>
 	<string name="cancel">Anuluj</string>
-	<string name="draft">Szkic</string>
-	<string name="discard">Odrzuć</string>
 	<string name="transmit">Nadaj</string>
-	<string name="compose">Utwórz</string>
-	<string name="compose_message">Nowa wiadomość</string>
 	<string name="call_sign">Znak wywoławczy</string>
 	<string name="call_hint">Twój znak wywoławczy</string>
 	<string name="message_hint">Treść wiadomości</string>
@@ -59,10 +46,6 @@
 	<string name="listening">Nasłuchiwanie</string>
 	<string name="transmitting">Nadawanie</string>
 	<string name="ignoring">Ignorowanie</string>
-	<string name="spectrum_analyzer">Analizator widma</string>
-	<string name="spectrum_description">Widmo sygnału audio</string>
-	<string name="spectrogram_description">Spektrogram sygnału audio</string>
-	<string name="from_status">Od %1$s - Tryb %2$d - CFO %3$.2f Hz</string>
 	<plurals name="strong_bytes_left">
 		<item quantity="one">Pozostał %d bajt dla silnej ochrony</item>
 		<item quantity="other">Pozostało %d bajtów dla silnej ochrony</item>
@@ -85,7 +68,6 @@
 	</plurals>
 	<string name="received">Odebrano</string>
 	<string name="transmitted">Wysłano</string>
-	<string name="repeated">Powtórzono</string>
 	<string name="preamble_fail">Błąd preambuły</string>
 	<string name="preamble_nope">Tryb %1$d nieobsługiwany</string>
 	<string name="preamble_ping">Odebrano ping</string>
@@ -95,9 +77,6 @@
 	<string name="payload_unknown">Nieznany ładunek danych</string>
 	<string name="force_quit_prompt">Czy na pewno wymusić zamknięcie aplikacji?</string>
 	<string name="delete_messages_prompt">Czy na pewno trwale usunąć wszystkie wiadomości?</string>
-	<string name="enable_ultrasonic_prompt">Czy na pewno włączyć nadawanie na częstotliwościach ultradźwiękowych?
-\n\nOSTRZEŻENIE:\nWyższe częstotliwości próbkowania (44,1 i 48 kHz) umożliwiają stosowanie częstotliwości nośnych powyżej 16 kHz do transmisji ultradźwiękowych. Długotrwałe narażenie na dźwięki o wysokim tonie może uszkodzić słuch, nawet jeśli ich nie słyszysz.
-	</string>
 	<string name="privacy_policy">Polityka prywatności</string>
 	<string name="privacy_policy_text">Aby dekodować wiadomości tekstowe zakodowane w COFDMTV, Rattlegram potrzebuje dostępu do mikrofonu.
 Dostęp do mikrofonu jest uznawany za wrażliwe uprawnienie i masz prawo wiedzieć, co Rattlegram robi z tym dostępem:
