@@ -170,8 +170,9 @@ public class MainActivity extends AppCompatActivity {
 		private final android.graphics.RectF meterBounds = new android.graphics.RectF();
 		private float displayedLevel;
 		private android.graphics.LinearGradient meterGradient;
+		private int meterGradientWidth;
 
-		ReceiveLevelView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+		ReceiveLevelView(Context context) { super(context); }
 
 		void setLevel(float level) {
 			displayedLevel = Math.max(Math.max(0f, Math.min(1f, level)), displayedLevel * 0.78f);
@@ -189,10 +190,11 @@ public class MainActivity extends AppCompatActivity {
 			canvas.drawRoundRect(meterBounds, radius, radius, meterPaint);
 			float fill = w * displayedLevel;
 			if (fill <= 0f) return;
-			if (meterGradient == null || meterGradient.getLocalMatrix(null)) {
+			if (meterGradient == null || meterGradientWidth != (int) w) {
 				meterGradient = new android.graphics.LinearGradient(0f, 0f, w, 0f,
 						new int[]{0xff69f02e, 0xff69f02e, 0xffffa000, 0xfff44336},
 						new float[]{0f, 0.68f, 0.88f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+				meterGradientWidth = (int) w;
 			}
 			meterPaint.setShader(meterGradient);
 			meterBounds.set(0f, 0f, fill, h);
