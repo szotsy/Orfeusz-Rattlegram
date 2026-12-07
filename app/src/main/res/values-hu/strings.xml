@@ -111,4 +111,5 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
     <string name="location_sending">Helyzet meghatározása…</string>
     <string name="location_unavailable">Nem sikerült meghatározni a pozíciót. Ellenőrizd a GPS-t.</string>
     <string name="location_permission">A pozíció küldéséhez helyhozzáférés szükséges.</string>
+    <string name="radar_title">Radar</string>
 </resources>
