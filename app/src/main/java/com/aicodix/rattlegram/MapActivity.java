@@ -17,6 +17,10 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -49,7 +53,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class MapActivity extends AppCompatActivity implements LocationListener {
+public class MapActivity extends AppCompatActivity implements LocationListener, SensorEventListener {
     private static final int LOCATION_PERMISSION_REQUEST = 41;
     private static final String STYLE_URL = "asset://styles/orfeusz_outdoor.json";
     private static final String LOCATION_MARKER = "[[OR_LOC:";
@@ -76,6 +80,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private final Map<String, Operator> operators = new HashMap<>();
     private String selectedCallsign;
     private boolean centeredOnLocation;
+    private SensorManager sensorManager;
+    private Sensor rotationSensor;
+    private float compassAzimuth = Float.NaN;
+    private TextView compassInfo;
 
     private static class Operator {
         String callsign;
@@ -114,6 +122,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         connectionInfo.setPadding(dp(12), dp(7), dp(12), dp(7));
         connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
         connectionInfo.setVisibility(View.GONE);
+        compassInfo = new TextView(this);
+        compassInfo.setTextColor(Color.WHITE); compassInfo.setTextSize(13); compassInfo.setGravity(Gravity.CENTER);
+        compassInfo.setPadding(dp(10), dp(6), dp(10), dp(6)); compassInfo.setBackgroundColor(Color.rgb(25,35,40));
+        compassInfo.setText("Iránytű: —");
         TextView attribution = new TextView(this);
         attribution.setText(R.string.map_attribution);
         attribution.setTextColor(Color.WHITE);
@@ -123,6 +135,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
         root.addView(actions);
         root.addView(connectionInfo);
+        root.addView(compassInfo);
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
@@ -131,6 +144,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         setContentView(root);
         mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) { rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR); if (rotationSensor == null) rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ORIENTATION); }
         connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         updateNetworkMode();
         networkCallback = new ConnectivityManager.NetworkCallback() {
@@ -514,13 +529,13 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
             }
             for(Operator op:operators.values()){
                 float[] q=xy(op.latitude,op.longitude,midLat,midLon,cos,fit,cx,cy);
-                if(own!=null){paint.setColor(0xff78d8a0);paint.setStrokeWidth(dp(2));canvas.drawLine(own[0],own[1],q[0],q[1],paint);}
+                if(own!=null){paint.setColor(0xff78d8a0);paint.setStrokeWidth(dp(2));canvas.drawLine(own[0],own[1],q[0],q[1],paint);float[] meters=new float[1];Location.distanceBetween(ownLocation.getLatitude(),ownLocation.getLongitude(),op.latitude,op.longitude,meters);String dist=meters[0]>=1000f?String.format(Locale.getDefault(),"%.1f km",meters[0]/1000f):String.format(Locale.getDefault(),"%.0f m",meters[0]);float mx=(own[0]+q[0])/2f,my=(own[1]+q[1])/2f;paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));paint.setColor(0xff0d301d);paint.setStrokeWidth(dp(4));paint.setStyle(Paint.Style.STROKE);canvas.drawText(dist,mx,my-dp(5),paint);paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);canvas.drawText(dist,mx,my-dp(5),paint);}
                 paint.setColor(op.color);canvas.drawCircle(q[0],q[1],dp(9),paint);
                 paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.STROKE);canvas.drawCircle(q[0],q[1],dp(9),paint);paint.setStyle(Paint.Style.FILL);
                 paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(12));canvas.drawText(op.callsign,q[0],q[1]-dp(16),paint);
             }
             paint.setTextAlign(Paint.Align.LEFT);paint.setColor(0xffd5e8d8);paint.setTextSize(dp(11));
-            canvas.drawText("OFFLINE GPS  •  "+points.size()+" pozíció",dp(12),dp(24),paint);
+            canvas.drawText("OFFLINE GPS  •  "+points.size()+" pozíció",dp(12),dp(24),paint);if(!Float.isNaN(compassAzimuth)){paint.setTextSize(dp(12));canvas.drawText(String.format(Locale.getDefault(),"IRÁNYTŰ  %.0f°",compassAzimuth),dp(12),dp(44),paint);}
             paint.setTextSize(dp(10));canvas.drawText(String.format(Locale.getDefault(),"%.5f, %.5f",midLat,midLon),dp(12),h-dp(14),paint);
         }
         private float[] xy(double lat,double lon,double midLat,double midLon,double cos,double fit,float cx,float cy){
@@ -533,9 +548,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         }
     }
 
+    @Override public void onSensorChanged(SensorEvent event) {
+        if(event.sensor.getType()==Sensor.TYPE_ROTATION_VECTOR){float[] r=new float[9];float[] o=new float[3];SensorManager.getRotationMatrixFromVector(r,event.values);SensorManager.getOrientation(r,o);compassAzimuth=(float)((Math.toDegrees(o[0])+360.0)%360.0);}
+        else if(event.sensor.getType()==Sensor.TYPE_ORIENTATION) compassAzimuth=(event.values[0]+360f)%360f;
+        if(compassInfo!=null)compassInfo.setText(rotationSensor==null?"Iránytű: nem érhető el":String.format(Locale.getDefault(),"Iránytű  %.0f°",compassAzimuth));
+        if(offlineView!=null)offlineView.invalidate();
+        if(map!=null&&!Float.isNaN(compassAzimuth))try{map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.bearingTo(compassAzimuth));}catch(Exception ignored){}
+    }
+    @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
-    @Override protected void onResume() { super.onResume(); mapView.onResume(); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
-    @Override protected void onPause() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); mapView.onResume(); if(sensorManager!=null&&rotationSensor!=null)sensorManager.registerListener(this,rotationSensor,SensorManager.SENSOR_DELAY_UI); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
+    @Override protected void onPause() { if(sensorManager!=null)sensorManager.unregisterListener(this); if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
     @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
     @Override protected void onDestroy() { if (connectivityManager != null && networkCallback != null) try { connectivityManager.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { } if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
