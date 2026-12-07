@@ -1120,8 +1120,10 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_map) {
-			startActivity(new Intent(this, MapActivity.class));
+		if (id == R.id.action_map || id == R.id.action_radar) {
+			Intent mapIntent = new Intent(this, MapActivity.class);
+			mapIntent.putExtra("open_radar", id == R.id.action_radar);
+			startActivity(mapIntent);
 			return true;
 		}
 		if (id == R.id.action_force_quit) {
