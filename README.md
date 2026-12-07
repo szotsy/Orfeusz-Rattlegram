@@ -1,52 +1,100 @@
 # Orfeusz Rattlegram
 
-An independent Android radio-messaging project based on the Rattlegram audio modem.
+**Rádiós szöveges üzenetküldés és GPS-pozíció-megosztás Androidra.**
 
-## Project status
+Az Orfeusz Rattlegram (OR) az eredeti [Rattlegram](https://github.com/aicodix/rattlegram) hangmodemre épülő, önálló Android-alkalmazás. A cél, hogy a hagyományos Rattlegram szöveges rádiós adatátvitelét praktikus rádiós kezelőfelülettel, háttérvétellel és helyzetmegosztással egészítse ki.
 
-**Foundation imported; first Orfeusz-branded interface is implemented and its debug build is being validated.** No public release is available yet.
+> **Állapot:** nyilvános alfa kiadás. A jelenlegi kiadás: `0.1.0-alpha7.5.3`. Az alkalmazás aktív fejlesztés alatt áll; az alfa funkciói és stabilitása változhat.
 
-Current baseline:
-- Upstream Rattlegram Android/C++ source imported.
-- Orfeusz application identity, dark green visual theme, launcher icon and first home screen added.
-- Debug build workflow configured in GitHub Actions.
+## Mit ad hozzá az eredeti Rattlegramhoz?
 
-Planned application features:
-- Background message reception with silent Android notifications and configurable vibration.
-- Addressed messages, acknowledgements and message history.
-- Two-way GPS position sharing and manual position requests.
-- Offline maps and terrain-aware radio coverage estimation.
+Az eredeti Rattlegram biztosítja a hangfrekvenciás modemes átvitelt. Az Orfeusz erre építve az alábbi alkalmazásszintű funkciókat adja hozzá:
 
-The Rattlegram audio modem remains the underlying transport. New application and protocol features will be developed separately.
+- **Háttérben történő vétel:** előtérben futó Android-szolgáltatás tartja aktívan a vételt akkor is, amikor az alkalmazás nincs a képernyőn. A működéshez állandó Android-értesítés és mikrofonengedély szükséges; a készülék energiatakarékossági beállításai befolyásolhatják.
+- **Üzenetnapló:** a vett és elküldött üzenetek, a feladó hívójele és az időpont áttekinthető, buborékos felületen jelenik meg.
+- **Ping:** rövid rádiós tesztüzenet küldése és a beérkező pingek jelzése.
+- **GPS-pozíció küldése:** a saját aktuális koordináták kézzel, rádiós adatként továbbíthatók.
+- **Beérkező pozíciók kezelése:** a vett koordináták hívójel szerint elmentődnek, és később is megjeleníthetők a térképen.
+- **Online térkép:** saját és vett pozíciók, kiválasztott állomás, távolság és összekötő vonal megjelenítése.
+- **Offline radar:** hálózati kapcsolat nélkül is használható, saját pozíció köré rendezett radaros nézet a vett állomásokkal.
+- **Iránytű:** északi vagy menetirány szerinti tájolás a térképen és a radarnézetben.
+- **Állomáskezelés:** a vett állomások külön jelölést kapnak; kiválasztható, melyik állomás távolságát és kapcsolatát szeretnéd követni.
+- **Rugalmas hangbeállítások:** bemeneti hangforrás, vételi és adási csatorna, mintavételi frekvencia, vivőfrekvencia és adási mód beállítása.
+- **Vételi szintjelző:** vizuális visszajelzés a beérkező hang jelszintjéről.
+- **Rezgéses értesítés:** a beérkező üzenetekhez állítható rezgésjelzés.
+- **Többnyelvű felület:** magyar, angol, német és orosz nyelvi erőforrások.
 
-## Product identity and UI
+## Orfeusz és az eredeti Rattlegram
 
-- **Name:** Orfeusz Rattlegram
-- **Short name:** OR
-- **Application ID:** `hu.orfeusz.rattlegram`
-- **Relationship:** independent application and repository; not a module of Orfeusz Gateway (OG).
-- **Interface:** follow OG's visual language: dark surfaces, clear status hierarchy, consistent panels, typography, spacing and controls.
-- **Accent:** Rattlegram-inspired bright green.
-- **Launcher icon:** OG-inspired frame with OR monogram in green.
+| Funkció | Eredeti Rattlegram | Orfeusz Rattlegram |
+|---|---|---|
+| Rattlegram hangmodem | Igen | Igen, az eredeti modemre épül |
+| Szöveges rádiós üzenet | Igen | Igen |
+| Ping | Igen | Igen |
+| Üzenetnapló és áttekinthető buborékok | Alapfelület | Bővített kezelőfelület |
+| Háttérvételi szolgáltatás | Nem része az eredeti alkalmazásnak | Igen |
+| GPS-pozíció küldése/fogadása | Nem | Igen |
+| Online térképes állomásnézet | Nem | Igen |
+| Offline radar | Nem | Igen |
+| Távolság és iránytű | Nem | Igen |
+| Állomásonkénti jelölés | Nem | Igen |
+| Részletes hang- és rezgésbeállítások | Alap modembeállítások | Kibővített beállítások |
 
-The complete UI, settings, notifications and in-app help are planned in Hungarian, English, German and Russian. On first launch, use the device language when supported; allow manual selection in settings. New features must include all four translations.
+A két alkalmazás közötti különbség az alkalmazásfunkciókban van: az OR nem állítja, hogy az eredeti Rattlegram modeménél nagyobb hatótávot, jobb érzékenységet vagy eltérő rádiós teljesítményt biztosítana.
 
-See [docs/OR-DESIGN.md](docs/OR-DESIGN.md) for the UI and identity specification.
+## Fontos korlátozások
 
-## Licensing
+- A GPS-pozíció küldése jelenleg **kézi művelet**; automatikus, időzített pozícióküldés nincs.
+- A helyzetmegosztás rádiós adatként működik, nem internetes helymeghatározó szolgáltatás.
+- Az offline radar nem letölthető offline térképcsomag: pozíciókat, irányokat és távolságokat jelenít meg.
+- A háttérvételhez mikrofonengedély és az Android által megkövetelt előtér-szolgáltatás szükséges. Egyes gyártói energiatakarékossági korlátozások megszakíthatják.
+- Az eredeti Rattlegrammal közös hangmodem nem jelenti azt, hogy az OR saját GPS-adatformátumát a módosítatlan alkalmazások is értelmezni tudják.
 
-The Orfeusz Rattlegram project and original contributions are intended to be licensed under **GNU GPL-3.0-only**. Third-party code retains its original license and notices. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Letöltés
 
-## Upstream
+A legfrissebb alfa APK és a kiadási megjegyzések a [GitHub Releases](https://github.com/szotsy/Orfeusz-Rattlegram/releases) oldalon találhatók.
 
-The upstream Rattlegram project is maintained by Ahmet Inan:
-https://github.com/aicodix/rattlegram
+## Követelmények
 
-The upstream Android/C++ source is the technical baseline. Preserve its license and notices, record the exact imported commit, and keep local modifications identifiable. See [UPSTREAM.md](UPSTREAM.md).
+- Android 6.0 (API 23) vagy újabb.
+- Mikrofonengedély a rádiós vételhez.
+- Helymeghatározási engedély a GPS-funkciókhoz.
+- Internetkapcsolat az online térképhez; az offline radar internet nélkül is használható.
 
-## Development principles
+## Fordítás és build
 
-1. Preserve the upstream modem functionality and its license notices.
-2. Do not claim background operation or any other capability until it is implemented and tested.
-3. Keep the interface responsive on phones and tablets.
-4. Keep connection, receive, transmit and error states distinct and grounded in actual app state.
+A projekt Gradle Wrapperrel építhető. Android SDK 36, Android NDK `28.2.13676358` és CMake `3.22.1` szükséges.
+
+Debug APK készítése:
+
+```bash
+./gradlew assembleDebug
+```
+
+A GitHub Actions munkafolyamat automatikusan készít debug buildet. A kiadási build aláírásához a repository titkai között beállított Android aláírókulcs szükséges.
+
+## Eredeti projekt és licenc
+
+Az Orfeusz Rattlegram az [Ahmet Inan által készített Rattlegram](https://github.com/aicodix/rattlegram) Android/C++ forrására épül.
+
+- Eredeti projekt: [aicodix/rattlegram](https://github.com/aicodix/rattlegram)
+- Beemelt upstream verzió: **1.19**
+- Beemelt commit: `c850991f74970b382790d87565388adadb3ea95a`
+- Az eredeti Rattlegram licenc: **0BSD**
+- Az Orfeusz saját, eredeti kiegészítéseinek licencelése: **GNU GPL-3.0-only**
+
+A GPL-3.0 licenc nem írja felül az eredeti Rattlegram 0BSD licencét vagy más külső összetevők saját licencét. A szerzői jogi és licencmegjelöléseket meg kell őrizni. Részletek:
+
+- [LICENSE](LICENSE) – a GPL-3.0 teljes szövege
+- [LICENSES.md](LICENSES.md) – a licencek hatóköre
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) – külső összetevők és attribúciók
+- [UPSTREAM.md](UPSTREAM.md) – az eredeti forrás pontos verziója és beemelése
+- [UPSTREAM_README.md](UPSTREAM_README.md) – az eredeti projekt README-je
+
+## Adatvédelem
+
+A mikrofon hangját az alkalmazás a Rattlegram dekódolásához használja. A vételhez ideiglenes memóriapuffert alkalmaz; a mikrofonhangot nem hangfelvételként menti. A dekódolt üzenetek és a megosztott koordináták helyben, az alkalmazás működéséhez szükséges módon tárolódnak.
+
+## Közreműködés
+
+Hibát vagy fejlesztési javaslatot a [GitHub Issues](https://github.com/szotsy/Orfeusz-Rattlegram/issues) oldalon lehet jelezni.
