@@ -657,7 +657,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(),
                         op.latitude, op.longitude, distanceBearing);
                 float bearing = (float)Math.toRadians(distanceBearing[1]);
-                float radius = Math.min(distanceBearing[0] * pxPerMeter, maxRadius - dp(18));
+                float radius = distanceBearing[0] * pxPerMeter;
+                if (radius > maxRadius) radius = maxRadius - dp(18);
                 float dx = (float)Math.sin(bearing) * radius;
                 float dy = -(float)Math.cos(bearing) * radius;
                 float screenX = cx + dx * cos - dy * sin;
