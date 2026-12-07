@@ -152,18 +152,26 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-        // Keep each header row as a direct root child. This avoids nested
-        // header measurement/clipping on compact phone displays.
-        actions.setVisibility(View.VISIBLE);
-        actions.setAlpha(1f);
-        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
-        connectionInfo.setVisibility(View.VISIBLE);
-        root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
-        compassInfo.setVisibility(View.VISIBLE);
-        root.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
+        // Map controls are an always-on overlay above BOTH map renderers.
+        // Adding this last guarantees it stays visible over the offline radar.
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout mapOverlay = new LinearLayout(this);
+        mapOverlay.setOrientation(LinearLayout.VERTICAL);
+        mapOverlay.setGravity(Gravity.TOP);
+        mapOverlay.setBackgroundColor(Color.TRANSPARENT);
+        actions.setVisibility(View.VISIBLE);
+        actions.setAlpha(1f);
+        mapOverlay.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
+        connectionInfo.setVisibility(View.VISIBLE);
+        connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
+        mapOverlay.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
+        compassInfo.setVisibility(View.VISIBLE);
+        compassInfo.setBackgroundColor(Color.rgb(25, 35, 40));
+        mapOverlay.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
+        FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        mapContainer.addView(mapOverlay, overlayParams);
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
