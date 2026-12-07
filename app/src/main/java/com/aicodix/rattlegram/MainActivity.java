@@ -504,6 +504,14 @@ public class MainActivity extends AppCompatActivity {
 			messages.remove(messages.getItem(0));
 		messages.add((outgoing ? OUTGOING_MARKER : "") + str);
 		storeSettings();
+		// Always bring the newest message into view, including messages received while
+		// the list was previously scrolled up or the activity was in the background.
+		if (binding != null && binding.messages != null) {
+			binding.messages.post(() -> {
+				int lastPosition = messages.getCount() - 1;
+				if (lastPosition >= 0) binding.messages.setSelection(lastPosition);
+			});
+		}
 	}
 
 	private void startListening() {
