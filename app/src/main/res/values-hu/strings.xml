@@ -18,7 +18,7 @@
     <string name="output_mono">Mono (egy csatorna)</string>
     <string name="output_left">Bal csatorna</string>
     <string name="output_right">Jobb csatorna</string>
-    <string name="output_analytic">Analitikus sztereó (I/Q)</string>
+    <string name="output_analytic">Kétcsatornás speciális jel (I/Q)</string>
     <string name="delete">Törlés</string>
     <string name="delete_messages">Üzenetek törlése</string>
     <string name="sample_rate">Mintavételi frekvencia</string>
