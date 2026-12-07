@@ -1013,7 +1013,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void showInputSettingsMenu() {
-		String[] rows = {getString(R.string.audio_source), getString(R.string.input_channel)};
+		String[] rows = {getString(R.string.audio_source), getString(R.string.channel)};
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 				.setTitle(R.string.input)
 				.setItems(rows, (dialog, which) -> {
@@ -1023,7 +1023,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void showOutputSettingsMenu() {
-		String[] rows = {getString(R.string.output_channel), getString(R.string.carrier_frequency),
+		String[] rows = {getString(R.string.channel), getString(R.string.carrier_frequency),
 				getString(R.string.vox_opening_time)};
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 				.setTitle(R.string.output)
@@ -1041,7 +1041,7 @@ public class MainActivity extends AppCompatActivity {
 				getString(R.string.channel_second), getString(R.string.channel_summation),
 				getString(R.string.channel_analytic)};
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-				.setTitle(R.string.input_channel)
+				.setTitle(R.string.input)
 				.setSingleChoiceItems(options, recordChannel, (dialog, which) -> {
 					recordChannel = which;
 					storeSettings();
@@ -1058,7 +1058,7 @@ public class MainActivity extends AppCompatActivity {
 		int checked = 0;
 		for (int i = 0; i < values.length; i++) if (outputChannel == values[i]) checked = i;
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-				.setTitle(R.string.output_channel)
+				.setTitle(R.string.output)
 				.setSingleChoiceItems(options, checked, (dialog, which) -> {
 					outputChannel = values[which];
 					initAudioTrack();
