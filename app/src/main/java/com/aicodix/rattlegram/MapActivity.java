@@ -140,6 +140,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         };
         try { connectivityManager.registerDefaultNetworkCallback(networkCallback); } catch (Exception ignored) { }
         operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
+        loadOperatorPositions();
         locate.setOnClickListener(v -> requestAndShowLocation());
         download.setOnClickListener(v -> showDownloadWarning());
         mapView.getMapAsync(mapLibreMap -> {
@@ -265,13 +266,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 } catch (NumberFormatException ignored) { }
             }
         }
-        for (Operator operator : operators.values()) {
-            operator.marker = map.addMarker(new MarkerOptions()
-                    .position(new LatLng(operator.latitude, operator.longitude))
-                    .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color, operator.updatedAt)))
-                    .title(operator.callsign));
-            operatorMarkers.put(operator.marker, operator);
+        operatorMarkers.clear();
+        if (map != null) {
+            for (Operator operator : operators.values()) {
+                operator.marker = map.addMarker(new MarkerOptions()
+                        .position(new LatLng(operator.latitude, operator.longitude))
+                        .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color, operator.updatedAt)))
+                        .title(operator.callsign));
+                operatorMarkers.put(operator.marker, operator);
+            }
         }
+        if (offlineView != null) offlineView.invalidate();
     }
 
     private void loadOperatorPositionsFrom(SharedPreferences prefs, String ownCall) {
@@ -439,8 +444,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     }
 
     @Override public void onLocationChanged(@NonNull Location location) {
-        if (map == null) return;
         ownLocation = new Location(location);
+        if (offlineView != null) offlineView.invalidate();
+        if (map == null) return;
         LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
         if (ownMarker != null) map.removeMarker(ownMarker);
         ownMarker = map.addMarker(new MarkerOptions().position(position)
