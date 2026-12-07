@@ -41,8 +41,9 @@
     <string name="night_mode">Sötét mód</string>
     <string name="enable">Bekapcsolás</string>
     <string name="disable">Ki</string>
-    <string name="force_quit">Kényszerített kilépés</string>
+    <string name="force_quit">Kilépés</string>
     <string name="quit">Kilépés</string>
+    <string name="quit_prompt">Biztosan kilépsz? A háttérben futó rádióvétel is leáll.</string>
     <string name="close">Bezárás</string>
     <string name="okay">Rendben</string>
     <string name="cancel">Mégse</string>
@@ -66,7 +67,7 @@
     <string name="sent_ping">Ping elküldve</string>
     <string name="heap_error">Nincs elegendő memória</string>
     <string name="decoding_failed">Dekódolás sikertelen</string>
-    <string name="force_quit_prompt">Biztosan kényszeríted az alkalmazás bezárását?</string>
+    <string name="force_quit_prompt">Biztosan kilépsz? A háttérben futó rádióvétel is leáll.</string>
     <string name="delete_messages_prompt">Biztosan törölni szeretnéd az összes üzenetet?</string>
     <string name="privacy_policy">Adatvédelmi tájékoztató</string>
     <string name="privacy_policy_text">Az Orfeusz Rattlegram COFDMTV kódolású szöveges üzenetek fogadásához mikrofon-hozzáférést igényel.
