@@ -1,5 +1,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" tools:context="com.aicodix.rattlegram.MainActivity">
     <item android:id="@+id/action_map" android:title="@string/map_title" />
+    <item android:id="@+id/action_radar" android:title="@string/radar_title" />
     <item android:id="@+id/action_audio_settings" android:title="@string/audio_settings" />
     <item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
     <item android:id="@+id/action_privacy_policy" android:title="@string/privacy_policy" />
