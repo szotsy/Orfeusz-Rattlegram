@@ -16,7 +16,7 @@
 	<string name="output_mono">Mono</string>
 	<string name="output_left">Left channel</string>
 	<string name="output_right">Right channel</string>
-	<string name="output_analytic">Analytic stereo (I/Q)</string>
+	<string name="output_analytic">Special two-channel signal (I/Q)</string>
 	
 	<string name="delete">Delete</string>
 	<string name="delete_messages">Delete Messages</string>
