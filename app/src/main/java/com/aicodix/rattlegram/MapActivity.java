@@ -149,12 +149,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(54)));
         root.addView(connectionInfo);
         root.addView(compassInfo);
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
+        // Keep the three map controls attached to the map itself. This avoids
+        // their row being clipped or measured away on narrow phone layouts.
+        FrameLayout.LayoutParams actionParams = new FrameLayout.LayoutParams(-1, dp(54), Gravity.TOP);
+        actions.setElevation(dp(8));
+        mapContainer.addView(actions, actionParams);
+        actions.bringToFront();
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
