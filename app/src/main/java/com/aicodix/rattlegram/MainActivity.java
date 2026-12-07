@@ -210,6 +210,7 @@ public class MainActivity extends AppCompatActivity {
 	private int outputRate;
 	private int recordChannel;
 	private int outputChannel;
+	private int initializedOutputChannel = -1;
 	private int audioSource;
 	private int carrierFrequency;
 	private int recordCount;
@@ -259,7 +260,7 @@ public class MainActivity extends AppCompatActivity {
 		if (audioTrack != null) {
 			boolean rateChanged = audioTrack.getSampleRate() != outputRate;
 			boolean channelChanged = audioTrack.getChannelCount() != (outputChannel == 0 ? 1 : 2);
-			if (!rateChanged && !channelChanged)
+			if (!rateChanged && !channelChanged && initializedOutputChannel == outputChannel)
 				return;
 			audioTrack.stop();
 			audioTrack.release();
@@ -275,6 +276,7 @@ public class MainActivity extends AppCompatActivity {
 		int extendedLength = symbolLength + guardLength;
 		int bufferSize = 5 * extendedLength * sampleSize * channelCount;
 		audioTrack = new AudioTrack(AudioManager.STREAM_MUSIC, outputRate, channelConfig, audioFormat, bufferSize, AudioTrack.MODE_STREAM);
+		initializedOutputChannel = outputChannel;
 		outputBuffer = new short[extendedLength * channelCount];
 		audioTrack.setPlaybackPositionUpdateListener(outputListener);
 		audioTrack.setPositionNotificationPeriod(extendedLength);
