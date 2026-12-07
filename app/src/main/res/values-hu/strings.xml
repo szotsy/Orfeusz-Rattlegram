@@ -29,7 +29,7 @@
     <string name="channel_second">Jobb csatorna</string>
     <string name="channel_summation">Összevont csatornák</string>
     <string name="channel_analytic">Analitikus sztereó (I/Q)</string>
-    <string name="audio_source">Bemeneti hangforrás</string>
+    <string name="audio_source">Hangforrás</string>
     <string name="source_default">Alapértelmezett</string>
     <string name="source_microphone">Mikrofon</string>
     <string name="source_camcorder">Kameramikrofon</string>
