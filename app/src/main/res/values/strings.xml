@@ -44,8 +44,9 @@
 	<string name="night_mode">Night Mode</string>
 	<string name="enable">Enable</string>
 	<string name="disable">Off</string>
-	<string name="force_quit">Force Quit</string>
+	<string name="force_quit">Quit</string>
 	<string name="quit">Quit</string>
+	<string name="quit_prompt">Are you sure you want to quit the app? Background radio reception will also stop.</string>
 	<string name="close">Close</string>
 	<string name="okay">Okay</string>
 	<string name="cancel">Cancel</string>
@@ -103,7 +104,7 @@
 	<string name="heap_error">Not enough memory</string>
 	<string name="decoding_failed">Decoding failed</string>
 	<string name="payload_unknown">Payload unknown</string>
-	<string name="force_quit_prompt">Are you sure you want to force quit the app?</string>
+	<string name="force_quit_prompt">Are you sure you want to quit the app? Background radio reception will also stop.</string>
 	<string name="delete_messages_prompt">Are you sure you want to permanently delete all of the messages?</string>
 	<string name="privacy_policy">Privacy Policy</string>
 	<string name="privacy_policy_text">To be able to decode COFDMTV encoded text messages, Rattlegram needs access to the microphone.
