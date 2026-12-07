@@ -84,6 +84,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private Sensor rotationSensor;
     private float compassAzimuth = Float.NaN;
     private TextView compassInfo;
+    private Button onlineButton, offlineButton;
+    private boolean offlineMode;
+    private float offlineZoom = 1f, pinchStart = 0f, pinchZoomStart = 1f;
 
     private static class Operator {
         String callsign;
@@ -108,9 +111,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         Button locate = new Button(this);
         locate.setText(R.string.map_my_location);
         actions.addView(locate, new LinearLayout.LayoutParams(0, dp(48), 1f));
-        Button download = new Button(this);
-        download.setText(R.string.map_download);
-        actions.addView(download, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        onlineButton = new Button(this); onlineButton.setText("ONLINE TÉRKÉP");
+        actions.addView(onlineButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        offlineButton = new Button(this); offlineButton.setText("OFFLINE RADAR");
+        actions.addView(offlineButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
         mapView = new MapView(this);
         offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
@@ -157,7 +161,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
         loadOperatorPositions();
         locate.setOnClickListener(v -> requestAndShowLocation());
-        download.setOnClickListener(v -> showDownloadWarning());
+        onlineButton.setOnClickListener(v -> setMapMode(false));
+        offlineButton.setOnClickListener(v -> setMapMode(true));
         mapView.getMapAsync(mapLibreMap -> {
             map = mapLibreMap;
             map.setStyle(STYLE_URL, style -> {
@@ -207,31 +212,32 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                     Operator operator = operatorMarkers.get(marker);
                     if (operator != null) {
                         selectedCallsign = operator.callsign;
+                        if (offlineView != null) offlineView.invalidate();
                         drawConnection(operator);
                         return true;
                     }
                     return false;
                 });
-                if (getIntent().getBooleanExtra("open_map_download", false)) showDownloadWarning();
+                
             });
         });
     }
 
     private void updateNetworkMode() {
-        if (offlineView == null || mapView == null) return;
-        boolean online = false;
-        try {
-            Network active = connectivityManager == null ? null : connectivityManager.getActiveNetwork();
-            NetworkCapabilities caps = active == null ? null : connectivityManager.getNetworkCapabilities(active);
-            online = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-        } catch (Exception ignored) { }
-        offlineView.setVisibility(online ? View.GONE : View.VISIBLE);
-        mapView.setVisibility(online ? View.VISIBLE : View.GONE);
-        offlineView.invalidate();
-        if (online && map == null) {
-            // MapLibre will initialize when its style is available; reopening the activity retries.
-        }
+        if (offlineMode || !hasValidatedInternet()) setMapMode(true);
+        else setMapMode(false);
+    }
+    private boolean hasValidatedInternet() {
+        try { Network n=connectivityManager==null?null:connectivityManager.getActiveNetwork(); NetworkCapabilities caps=n==null?null:connectivityManager.getNetworkCapabilities(n); return caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED); }
+        catch(Exception ignored){return false;}
+    }
+    private void setMapMode(boolean offline) {
+        offlineMode=offline;
+        if(offlineView!=null)offlineView.setVisibility(offline?View.VISIBLE:View.GONE);
+        if(mapView!=null)mapView.setVisibility(offline?View.GONE:View.VISIBLE);
+        if(onlineButton!=null)onlineButton.setEnabled(!offline&&hasValidatedInternet());
+        if(offlineButton!=null)offlineButton.setEnabled(offline);
+        if(offlineView!=null)offlineView.invalidate();
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
@@ -519,11 +525,15 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             for(double[] q:points){minLat=Math.min(minLat,q[0]);maxLat=Math.max(maxLat,q[0]);minLon=Math.min(minLon,q[1]);maxLon=Math.max(maxLon,q[1]);}
             double midLat=(minLat+maxLat)/2,midLon=(minLon+maxLon)/2,cos=Math.max(.15,Math.cos(Math.toRadians(midLat)));
             double spanX=Math.max(.00015,(maxLon-minLon)*cos),spanY=Math.max(.00015,maxLat-minLat);
-            double fit=Math.min((w-dp(90))/spanX,(h-dp(130))/spanY)*.65;
+            double fit=Math.min((w-dp(90))/spanX,(h-dp(130))/spanY)*.65*offlineZoom;
             float cx=w/2+panX,cy=h/2+panY;
+            canvas.save(); canvas.rotate(Float.isNaN(compassAzimuth)?0f:-compassAzimuth,w/2f,h/2f);
             float[] own=ownLocation==null?null:xy(ownLocation.getLatitude(),ownLocation.getLongitude(),midLat,midLon,cos,fit,cx,cy);
             if(own!=null){
-                paint.setColor(0xff69f02e);canvas.drawCircle(own[0],own[1],dp(10),paint);
+                double pxPerMeter=fit/111320.0; float maxRadius=Math.min(w,h)*0.46f;
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1));paint.setColor(0x8878d8a0);
+                for(int ring=500;ring*pxPerMeter<=maxRadius;ring+=500){float rr=(float)(ring*pxPerMeter);canvas.drawCircle(own[0],own[1],rr,paint);paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.LEFT);paint.setTextSize(dp(10));paint.setColor(0xffd5e8d8);canvas.drawText(String.format(Locale.getDefault(),"%.1f",ring/1000f),own[0]+rr+dp(3),own[1]-dp(3),paint);paint.setStyle(Paint.Style.STROKE);paint.setColor(0x8878d8a0);}
+                paint.setStyle(Paint.Style.FILL); paint.setColor(0xff69f02e);canvas.drawCircle(own[0],own[1],dp(10),paint);
                 paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));canvas.drawCircle(own[0],own[1],dp(17),paint);paint.setStyle(Paint.Style.FILL);
                 paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(12));canvas.drawText("SAJÁT",own[0],own[1]-dp(23),paint);
             }
@@ -537,13 +547,19 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             paint.setTextAlign(Paint.Align.LEFT);paint.setColor(0xffd5e8d8);paint.setTextSize(dp(11));
             canvas.drawText("OFFLINE GPS  •  "+points.size()+" pozíció",dp(12),dp(24),paint);if(!Float.isNaN(compassAzimuth)){paint.setTextSize(dp(12));canvas.drawText(String.format(Locale.getDefault(),"IRÁNYTŰ  %.0f°",compassAzimuth),dp(12),dp(44),paint);}
             paint.setTextSize(dp(10));canvas.drawText(String.format(Locale.getDefault(),"%.5f, %.5f",midLat,midLon),dp(12),h-dp(14),paint);
+            if(selectedCallsign!=null&&ownLocation!=null){Operator target=operators.get(selectedCallsign);if(target!=null){Location dest=new Location("target");dest.setLatitude(target.latitude);dest.setLongitude(target.longitude);float bearing=ownLocation.bearingTo(dest);float rel=(float)Math.toRadians(bearing-(Float.isNaN(compassAzimuth)?0f:compassAzimuth));float ex=w/2f+(float)Math.sin(rel)*(w/2f-dp(24));float ey=h/2f-(float)Math.cos(rel)*(h/2f-dp(24));paint.setColor(target.color);Path arrow=new Path();arrow.moveTo(ex,ey-dp(13));arrow.lineTo(ex-dp(10),ey+dp(9));arrow.lineTo(ex,ey+dp(4));arrow.lineTo(ex+dp(10),ey+dp(9));arrow.close();canvas.drawPath(arrow,paint);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));canvas.drawText(target.callsign,ex,ey+dp(25),paint);}}
+            canvas.restore();
         }
         private float[] xy(double lat,double lon,double midLat,double midLon,double cos,double fit,float cx,float cy){
             return new float[]{cx+(float)((lon-midLon)*cos*fit),cy-(float)((lat-midLat)*fit)};
         }
         @Override public boolean onTouchEvent(MotionEvent event){
-            if(event.getAction()==MotionEvent.ACTION_DOWN){startX=event.getX()-panX;startY=event.getY()-panY;return true;}
-            if(event.getAction()==MotionEvent.ACTION_MOVE){panX=event.getX()-startX;panY=event.getY()-startY;invalidate();return true;}
+            if(event.getPointerCount()>=2){float dx=event.getX(0)-event.getX(1),dy=event.getY(0)-event.getY(1);float span=(float)Math.hypot(dx,dy);
+                if(event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN){pinchStart=span;pinchZoomStart=offlineZoom;return true;}
+                if(event.getActionMasked()==MotionEvent.ACTION_MOVE&&pinchStart>0f){offlineZoom=Math.max(0.5f,Math.min(12f,pinchZoomStart*span/pinchStart));invalidate();return true;}}
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN){startX=event.getX()-panX;startY=event.getY()-panY;return true;}
+            if(event.getActionMasked()==MotionEvent.ACTION_MOVE&&event.getPointerCount()==1){panX=event.getX()-startX;panY=event.getY()-startY;invalidate();return true;}
+            if(event.getActionMasked()==MotionEvent.ACTION_POINTER_UP||event.getActionMasked()==MotionEvent.ACTION_UP)pinchStart=0f;
             return true;
         }
     }
