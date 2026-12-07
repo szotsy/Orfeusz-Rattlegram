@@ -2,6 +2,9 @@ package com.aicodix.rattlegram;
 
 import android.Manifest;
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -15,8 +18,10 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -51,6 +56,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     private static final String OUTGOING_MARKER = "[[OR_OUT]]";
     private static final int OR_GREEN = Color.rgb(105, 240, 46);
     private MapView mapView;
+    private OfflinePositionView offlineView;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private FrameLayout mapContainer;
     private MapLibreMap map;
     private LocationManager locationManager;
     private Marker ownMarker;
@@ -95,6 +104,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         download.setText(R.string.map_download);
         actions.addView(download, new LinearLayout.LayoutParams(0, dp(48), 1f));
         mapView = new MapView(this);
+        offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
         connectionInfo.setTextColor(Color.WHITE);
         connectionInfo.setTextSize(13);
@@ -113,11 +123,22 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
         root.addView(actions);
         root.addView(connectionInfo);
-        root.addView(mapView, new LinearLayout.LayoutParams(-1, 0, 1f));
+        mapContainer = new FrameLayout(this);
+        mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
+        mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
         mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        updateNetworkMode();
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { runOnUiThread(() -> updateNetworkMode()); }
+            @Override public void onLost(Network network) { runOnUiThread(() -> updateNetworkMode()); }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { runOnUiThread(() -> updateNetworkMode()); }
+        };
+        try { connectivityManager.registerDefaultNetworkCallback(networkCallback); } catch (Exception ignored) { }
         operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
         locate.setOnClickListener(v -> requestAndShowLocation());
         download.setOnClickListener(v -> showDownloadWarning());
@@ -178,6 +199,23 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
                 if (getIntent().getBooleanExtra("open_map_download", false)) showDownloadWarning();
             });
         });
+    }
+
+    private void updateNetworkMode() {
+        if (offlineView == null || mapView == null) return;
+        boolean online = false;
+        try {
+            Network active = connectivityManager == null ? null : connectivityManager.getActiveNetwork();
+            NetworkCapabilities caps = active == null ? null : connectivityManager.getNetworkCapabilities(active);
+            online = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Exception ignored) { }
+        offlineView.setVisibility(online ? View.GONE : View.VISIBLE);
+        mapView.setVisibility(online ? View.VISIBLE : View.GONE);
+        offlineView.invalidate();
+        if (online && map == null) {
+            // MapLibre will initialize when its style is available; reopening the activity retries.
+        }
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
@@ -258,7 +296,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     }
 
     private void refreshOperatorFromPreferences(String callsign) {
-        if (map == null || operatorPreferences == null) return;
+        if (operatorPreferences == null) return;
+        if (map == null) { offlineView.invalidate(); return; }
         String id = callsign.trim().toUpperCase(Locale.ROOT);
         String own = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
                 .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
@@ -436,10 +475,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
     }
 
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
-    @Override protected void onResume() { super.onResume(); mapView.onResume(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
+    @Override protected void onResume() { super.onResume(); mapView.onResume(); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
     @Override protected void onPause() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
     @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
-    @Override protected void onDestroy() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (connectivityManager != null && networkCallback != null) try { connectivityManager.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { } if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState); }
 }
