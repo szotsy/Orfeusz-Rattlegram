@@ -58,6 +58,7 @@
 	<string name="quit">Quit</string>
 	<string name="quit_prompt">Are you sure you want to quit the app? Background radio reception will also stop.</string>
 	<string name="close">Close</string>
+    <string name="back">Back</string>
 	<string name="okay">Okay</string>
 	<string name="cancel">Cancel</string>
 	<string name="transmit">Transmit</string>
