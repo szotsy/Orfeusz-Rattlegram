@@ -161,6 +161,46 @@ public class MainActivity extends AppCompatActivity {
 	private final int permissionID = 1;
 	private final int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
 	private final int sampleSize = 2;
+
+	private ReceiveLevelView receiveLevelView;
+	private long lastReceiveMeterUpdateMs;
+
+	private class ReceiveLevelView extends View {
+		private final android.graphics.Paint meterPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+		private final android.graphics.RectF meterBounds = new android.graphics.RectF();
+		private float displayedLevel;
+		private android.graphics.LinearGradient meterGradient;
+
+		ReceiveLevelView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+
+		void setLevel(float level) {
+			displayedLevel = Math.max(Math.max(0f, Math.min(1f, level)), displayedLevel * 0.78f);
+			invalidate();
+		}
+
+		@Override protected void onDraw(android.graphics.Canvas canvas) {
+			super.onDraw(canvas);
+			float w = getWidth(), h = getHeight();
+			if (w <= 0f || h <= 0f) return;
+			float radius = h / 2f;
+			meterBounds.set(0f, 0f, w, h);
+			meterPaint.setShader(null);
+			meterPaint.setColor(0xff263238);
+			canvas.drawRoundRect(meterBounds, radius, radius, meterPaint);
+			float fill = w * displayedLevel;
+			if (fill <= 0f) return;
+			if (meterGradient == null || meterGradient.getLocalMatrix(null)) {
+				meterGradient = new android.graphics.LinearGradient(0f, 0f, w, 0f,
+						new int[]{0xff69f02e, 0xff69f02e, 0xffffa000, 0xfff44336},
+						new float[]{0f, 0.68f, 0.88f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+			}
+			meterPaint.setShader(meterGradient);
+			meterBounds.set(0f, 0f, fill, h);
+			canvas.drawRoundRect(meterBounds, radius, radius, meterPaint);
+			meterPaint.setShader(null);
+		}
+	}
+
 	private AudioRecord audioRecord;
 	private AudioTrack audioTrack;
 	private int noiseSymbols;
@@ -260,6 +300,7 @@ public class MainActivity extends AppCompatActivity {
 		@Override
 		public void onPeriodicNotification(AudioRecord source) {
 			source.read(recordBuffer, 0, recordBuffer.length);
+			updateReceiveLevel(recordBuffer);
 			if (!feedDecoder(recordBuffer, recordCount, recordChannel))
 				return;
 			int status = processDecoder();
@@ -316,6 +357,23 @@ public class MainActivity extends AppCompatActivity {
 			}
 		}
 	};
+
+	private void updateReceiveLevel(short[] samples) {
+		if (samples == null || samples.length == 0) return;
+		int peak = 0;
+		for (short sample : samples) {
+			int amplitude = Math.abs((int) sample);
+			if (amplitude > peak) peak = amplitude;
+		}
+		float level = peak / 32768f;
+		long now = android.os.SystemClock.uptimeMillis();
+		if (now - lastReceiveMeterUpdateMs < 80L) return;
+		lastReceiveMeterUpdateMs = now;
+		Handler uiHandler = handler;
+		if (uiHandler != null) uiHandler.post(() -> {
+			if (receiveLevelView != null) receiveLevelView.setLevel(level);
+		});
+	}
 
 	private void setStatus(String str, boolean tmp) { }
 
@@ -655,6 +713,12 @@ public class MainActivity extends AppCompatActivity {
 		binding = ActivityMainBinding.inflate(getLayoutInflater());
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
+		receiveLevelView = new ReceiveLevelView(this);
+		LinearLayout.LayoutParams meterParams = new LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, (int)(8 * getResources().getDisplayMetrics().density));
+			meterParams.topMargin = (int)(3 * getResources().getDisplayMetrics().density);
+			meterParams.bottomMargin = (int)(8 * getResources().getDisplayMetrics().density);
+		((LinearLayout) binding.getRoot()).addView(receiveLevelView, 0, meterParams);
 		if (getSupportActionBar() != null) {
 			ActionBar bar = getSupportActionBar();
 			LinearLayout header = new LinearLayout(this);
