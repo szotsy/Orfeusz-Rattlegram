@@ -235,7 +235,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         offlineMode=offline;
         if(offlineView!=null)offlineView.setVisibility(offline?View.VISIBLE:View.GONE);
         if(mapView!=null)mapView.setVisibility(offline?View.GONE:View.VISIBLE);
-        if(onlineButton!=null)onlineButton.setEnabled(!offline&&hasValidatedInternet());
+        if(onlineButton!=null)onlineButton.setEnabled(hasValidatedInternet());
         if(offlineButton!=null)offlineButton.setEnabled(offline);
         if(offlineView!=null)offlineView.invalidate();
     }
@@ -547,7 +547,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             paint.setTextAlign(Paint.Align.LEFT);paint.setColor(0xffd5e8d8);paint.setTextSize(dp(11));
             canvas.drawText("OFFLINE GPS  •  "+points.size()+" pozíció",dp(12),dp(24),paint);if(!Float.isNaN(compassAzimuth)){paint.setTextSize(dp(12));canvas.drawText(String.format(Locale.getDefault(),"IRÁNYTŰ  %.0f°",compassAzimuth),dp(12),dp(44),paint);}
             paint.setTextSize(dp(10));canvas.drawText(String.format(Locale.getDefault(),"%.5f, %.5f",midLat,midLon),dp(12),h-dp(14),paint);
-            if(selectedCallsign!=null&&ownLocation!=null){Operator target=operators.get(selectedCallsign);if(target!=null){Location dest=new Location("target");dest.setLatitude(target.latitude);dest.setLongitude(target.longitude);float bearing=ownLocation.bearingTo(dest);float rel=(float)Math.toRadians(bearing-(Float.isNaN(compassAzimuth)?0f:compassAzimuth));float ex=w/2f+(float)Math.sin(rel)*(w/2f-dp(24));float ey=h/2f-(float)Math.cos(rel)*(h/2f-dp(24));paint.setColor(target.color);Path arrow=new Path();arrow.moveTo(ex,ey-dp(13));arrow.lineTo(ex-dp(10),ey+dp(9));arrow.lineTo(ex,ey+dp(4));arrow.lineTo(ex+dp(10),ey+dp(9));arrow.close();canvas.drawPath(arrow,paint);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));canvas.drawText(target.callsign,ex,ey+dp(25),paint);}}
+            if(selectedCallsign!=null&&ownLocation!=null){Operator target=operators.get(selectedCallsign);if(target!=null){Location dest=new Location("target");dest.setLatitude(target.latitude);dest.setLongitude(target.longitude);float bearing=ownLocation.bearingTo(dest);float rel=(float)Math.toRadians(bearing);float ex=w/2f+(float)Math.sin(rel)*(w/2f-dp(24));float ey=h/2f-(float)Math.cos(rel)*(h/2f-dp(24));paint.setColor(target.color);Path arrow=new Path();arrow.moveTo(ex,ey-dp(13));arrow.lineTo(ex-dp(10),ey+dp(9));arrow.lineTo(ex,ey+dp(4));arrow.lineTo(ex+dp(10),ey+dp(9));arrow.close();canvas.drawPath(arrow,paint);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));canvas.drawText(target.callsign,ex,ey+dp(25),paint);}}
             canvas.restore();
         }
         private float[] xy(double lat,double lon,double midLat,double midLon,double cos,double fit,float cx,float cy){
