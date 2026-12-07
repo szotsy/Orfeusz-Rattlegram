@@ -906,7 +906,7 @@ public class MainActivity extends AppCompatActivity {
 			return true;
 		}
 		if (id == R.id.action_force_quit) {
-			forcedQuit();
+			confirmExit();
 			return true;
 		}
 		if (id == R.id.action_vibration_settings) {
@@ -983,14 +983,37 @@ public class MainActivity extends AppCompatActivity {
 			.show();
 	}
 
-	private void forcedQuit() {
-		AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.Theme_AlertDialog);
-		builder.setTitle(R.string.force_quit)
-			.setMessage(R.string.force_quit_prompt)
-			.setPositiveButton(R.string.quit, (dialog, which) -> {
-				storeSettings();
-				System.exit(0);
-			})
+	private boolean exitCleanupDone;
+
+	private void exitNormally() {
+		storeSettings();
+		exitCleanupDone = true;
+		stopListening();
+		if (audioRecord != null) {
+			try {
+				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) audioRecord.stop();
+			} catch (IllegalStateException ignored) { }
+			audioRecord.release();
+			audioRecord = null;
+		}
+		if (audioTrack != null) {
+			try {
+				if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) audioTrack.stop();
+			} catch (IllegalStateException ignored) { }
+			audioTrack.release();
+			audioTrack = null;
+		}
+		destroyEncoder();
+		destroyDecoder();
+		stopService(new Intent(this, BackgroundReceptionService.class));
+		finishAndRemoveTask();
+	}
+
+	private void confirmExit() {
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle(R.string.quit)
+			.setMessage(R.string.quit_prompt)
+			.setPositiveButton(R.string.quit, (dialog, which) -> exitNormally())
 			.setNegativeButton(R.string.cancel, null)
 			.show();
 	}
@@ -1209,7 +1232,7 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
-		if (!BackgroundReceptionService.isRunning()) {
+		if (!exitCleanupDone && !BackgroundReceptionService.isRunning()) {
 			if (audioRecord != null) {
 				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
 					audioRecord.stop();
