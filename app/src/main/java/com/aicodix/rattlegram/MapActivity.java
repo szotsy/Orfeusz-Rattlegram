@@ -152,15 +152,15 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-        // Fixed header: controls, selected-station distance and compass are
-        // measured together above the map on phones and tablets alike.
-        LinearLayout mapHeader = new LinearLayout(this);
-        mapHeader.setOrientation(LinearLayout.VERTICAL);
-        mapHeader.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-        mapHeader.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
-        mapHeader.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
-        mapHeader.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
-        root.addView(mapHeader, new LinearLayout.LayoutParams(-1, -2));
+        // Keep each header row as a direct root child. This avoids nested
+        // header measurement/clipping on compact phone displays.
+        actions.setVisibility(View.VISIBLE);
+        actions.setAlpha(1f);
+        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
+        connectionInfo.setVisibility(View.VISIBLE);
+        root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
+        compassInfo.setVisibility(View.VISIBLE);
+        root.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
