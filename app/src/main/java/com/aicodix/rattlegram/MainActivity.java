@@ -55,6 +55,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ImageView;
 import android.widget.NumberPicker;
 import android.widget.TextView;
@@ -1357,7 +1358,7 @@ public class MainActivity extends AppCompatActivity {
 		builder.setNegativeButton(R.string.cancel, null);
 		builder.setPositiveButton(R.string.okay, (dialogInterface, i) -> {
 			carrierFrequency = picker.getValue() * 50 + minCarrierFrequency;
-			handler.postDelayed(() -> openOptionsMenu(), 120);
+			storeSettings();
 		});
 		builder.show();
 	}
