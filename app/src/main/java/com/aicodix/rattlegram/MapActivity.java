@@ -125,8 +125,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         });
         LinearLayout.LayoutParams compassParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         compassParams.gravity = Gravity.CENTER_VERTICAL;
-        toolbar.addView(compassToggle, compassParams);
-
         mapView = new MapView(this, MapLibreMapOptions.createFromAttributes(this, null).textureMode(true));
         offlineView = new OfflinePositionView(this);
 
@@ -148,11 +146,14 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
 
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
         root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams compassOverlayParams = new FrameLayout.LayoutParams(
+                dp(48), dp(48), Gravity.TOP | Gravity.END);
+        compassOverlayParams.setMargins(0, dp(12), dp(12), 0);
+        mapContainer.addView(compassToggle, compassOverlayParams);
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
