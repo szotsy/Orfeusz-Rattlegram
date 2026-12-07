@@ -427,7 +427,8 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void notifyForMessage() {
-		playRadioNotification();
+		// Keep notification playback off the live receive path: on some Samsung
+		// devices speaker playback can disturb the microphone input route.
 		vibrateForMessage();
 	}
 
@@ -997,10 +998,8 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_map || id == R.id.action_map_download) {
-			Intent mapIntent = new Intent(this, MapActivity.class);
-			mapIntent.putExtra("open_map_download", id == R.id.action_map_download);
-			startActivity(mapIntent);
+		if (id == R.id.action_map) {
+			startActivity(new Intent(this, MapActivity.class));
 			return true;
 		}
 		if (id == R.id.action_force_quit) {
