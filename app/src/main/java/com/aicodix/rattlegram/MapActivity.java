@@ -47,6 +47,7 @@ import org.maplibre.android.camera.CameraPosition;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.geometry.LatLngBounds;
 import org.maplibre.android.maps.MapView;
+import org.maplibre.android.maps.MapLibreMapOptions;
 import org.maplibre.android.maps.MapLibreMap;
 
 import java.util.ArrayList;
@@ -129,7 +130,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         }
         actions.setMinimumHeight(dp(controlHeightDp + 4));
         actions.setFocusable(false);
-        mapView = new MapView(this);
+        MapLibreMapOptions mapOptions = MapLibreMapOptions.createFromAttributes(this, null);
+        mapOptions.textureMode(true);
+        mapView = new MapView(this, mapOptions);
         offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
         connectionInfo.setTextColor(Color.WHITE);
@@ -152,36 +155,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-        // Map controls are an always-on overlay above BOTH map renderers.
-        // Adding this last guarantees it stays visible over the offline radar.
+        // Fixed header lives OUTSIDE the MapLibre rendering surface.
+        // It therefore keeps its own measured height on compact screens.
+        actions.setVisibility(View.VISIBLE);
+        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
+        connectionInfo.setVisibility(View.VISIBLE);
+        root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
+        compassInfo.setVisibility(View.VISIBLE);
+        root.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout mapOverlay = new LinearLayout(this);
-        mapOverlay.setOrientation(LinearLayout.VERTICAL);
-        mapOverlay.setGravity(Gravity.TOP);
-        mapOverlay.setBackgroundColor(Color.TRANSPARENT);
-        actions.setVisibility(View.VISIBLE);
-        actions.setAlpha(1f);
-        mapOverlay.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
-        connectionInfo.setVisibility(View.VISIBLE);
-        connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
-        mapOverlay.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
-        compassInfo.setVisibility(View.VISIBLE);
-        compassInfo.setBackgroundColor(Color.rgb(25, 35, 40));
-        mapOverlay.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
-        FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        mapOverlay.setVisibility(View.VISIBLE);
-        mapOverlay.setAlpha(1f);
-        mapOverlay.setElevation(dp(24));
-        mapOverlay.setTranslationZ(dp(24));
-        mapOverlay.setClipChildren(false);
-        mapOverlay.setClipToPadding(false);
-        actions.setElevation(dp(25));
-        connectionInfo.setElevation(dp(25));
-        compassInfo.setElevation(dp(25));
-        mapContainer.addView(mapOverlay, overlayParams);
-        mapOverlay.bringToFront();
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
