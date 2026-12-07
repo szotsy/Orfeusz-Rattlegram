@@ -46,7 +46,7 @@ import java.util.Map;
 
 public class MapActivity extends AppCompatActivity implements LocationListener {
     private static final int LOCATION_PERMISSION_REQUEST = 41;
-    private static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+    private static final String STYLE_URL = "asset://styles/orfeusz_outdoor.json";
     private static final String LOCATION_MARKER = "[[OR_LOC:";
     private static final String OUTGOING_MARKER = "[[OR_OUT]]";
     private static final int OR_GREEN = Color.rgb(105, 240, 46);
