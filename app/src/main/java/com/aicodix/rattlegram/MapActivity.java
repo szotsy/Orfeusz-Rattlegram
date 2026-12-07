@@ -179,7 +179,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 double lon = getIntent().getDoubleExtra("location_longitude", 16.84);
                 map.setCameraPosition(new CameraPosition.Builder().target(new LatLng(lat, lon))
                         .zoom(shared ? 14.0 : 9.0).bearing(0.0).build());
-                map.getUiSettings().setScrollGesturesEnabled(false);
+                map.getUiSettings().setScrollGesturesEnabled(true);
                 map.getUiSettings().setRotateGesturesEnabled(false);
                 map.getUiSettings().setTiltGesturesEnabled(false);
                 map.getUiSettings().setZoomGesturesEnabled(true);
@@ -589,7 +589,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 paint.setColor(0x8878d8a0); canvas.drawCircle(cx,cy,rr,paint);
                 paint.setStyle(Paint.Style.FILL); paint.setTextAlign(Paint.Align.LEFT);
                 paint.setTextSize(dp(10)); paint.setColor(0xffd5e8d8);
+                canvas.save();
+                if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
                 canvas.drawText(String.format(Locale.getDefault(),"%.1f",ring/1000f),cx+rr+dp(3),cy-dp(3),paint);
+                canvas.restore();
                 paint.setStyle(Paint.Style.STROKE);
             }
             paint.setStyle(Paint.Style.FILL);
@@ -603,19 +606,36 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                     paint.setColor(0xff78d8a0); paint.setStrokeWidth(dp(2)); canvas.drawLine(cx,cy,qx,qy,paint);
                     paint.setColor(op.color); canvas.drawCircle(qx,qy,dp(9),paint);
                     paint.setColor(Color.WHITE); paint.setStyle(Paint.Style.STROKE); canvas.drawCircle(qx,qy,dp(9),paint); paint.setStyle(Paint.Style.FILL);
-                    paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12)); canvas.drawText(op.callsign,qx,qy-dp(16),paint);
+                    paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
+                    canvas.save();
+                    if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
+                    canvas.drawText(op.callsign,qx,qy-dp(16),paint);
+                    canvas.restore();
                 } else {
                     float edge=maxRadius-dp(18), ex=cx+(float)Math.sin(bearing)*edge, ey=cy-(float)Math.cos(bearing)*edge;
                     paint.setColor(op.color); Path arrow=new Path(); arrow.moveTo(ex,ey-dp(11)); arrow.lineTo(ex-dp(8),ey+dp(7)); arrow.lineTo(ex,ey+dp(3)); arrow.lineTo(ex+dp(8),ey+dp(7)); arrow.close(); canvas.drawPath(arrow,paint);
-                    if(op.callsign.equals(selectedCallsign)){paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));canvas.drawText(op.callsign,ex,ey+dp(20),paint);}
+                    if(op.callsign.equals(selectedCallsign)){
+                        paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));
+                        canvas.save();
+                        if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
+                        canvas.drawText(op.callsign,ex,ey+dp(20),paint);
+                        canvas.restore();
+                    }
                 }
             }
             paint.setColor(0xff69f02e); canvas.drawCircle(cx,cy,dp(10),paint);
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(2)); canvas.drawCircle(cx,cy,dp(17),paint); paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12)); canvas.drawText("SAJÁT",cx,cy-dp(23),paint);
+            paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
+            canvas.save();
+            if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
+            canvas.drawText("SAJÁT",cx,cy-dp(23),paint);
+            canvas.restore();
             paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xffd5e8d8); paint.setTextSize(dp(11));
+            canvas.save();
+            if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
             canvas.drawText(String.format(Locale.getDefault(), "OFFLINE RADAR  •  %.1f km-es skála", autoRangeMeters / 1000f),dp(12),dp(24),paint);
             canvas.drawText(headingUp?"IRÁNYBA ÁLLÍTVA":"ÉSZAK FELÉ",dp(12),dp(44),paint);
+            canvas.restore();
             canvas.restore();
         }
         @Override public boolean onTouchEvent(MotionEvent event){
