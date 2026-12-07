@@ -28,6 +28,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -87,8 +88,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private float compassAzimuth = Float.NaN;
-    private TextView compassInfo;
-    private TextView onlineButton, offlineButton;
+    private TextView viewMenuButton;
+    private CompassToggleView compassToggle;
     private boolean offlineMode;
     private boolean initialAutoFitDone;
     private float offlineZoom = 1f, pinchStart = 0f, pinchZoomStart = 1f;
@@ -109,45 +110,50 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 24, 29));
-        final int screenWidthDp = getResources().getConfiguration().screenWidthDp;
-        final int controlHeightDp = screenWidthDp < 360 ? 42 : (screenWidthDp < 420 ? 46 : 50);
-        final int controlTextSp = screenWidthDp < 360 ? 10 : (screenWidthDp < 420 ? 11 : 13);
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER);
-        actions.setPadding(dp(2), dp(2), dp(2), dp(2));
-        actions.setBackgroundColor(Color.rgb(25, 35, 40));
-        actions.setVisibility(View.VISIBLE);
-        actions.setAlpha(1f);
-        TextView compassButton = createMapControl("ÉSZAK", controlTextSp);
-        onlineButton = createMapControl("TÉRKÉP", controlTextSp);
-        offlineButton = createMapControl("RADAR", controlTextSp);
-        TextView[] controls = {compassButton, onlineButton, offlineButton};
-        for (TextView control : controls) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(controlHeightDp), 1f);
-            params.setMargins(dp(2), 0, dp(2), 0);
-            actions.addView(control, params);
-        }
-        actions.setMinimumHeight(dp(controlHeightDp + 4));
-        actions.setFocusable(false);
-        MapLibreMapOptions mapOptions = MapLibreMapOptions.createFromAttributes(this, null);
-        mapOptions.textureMode(true);
-        mapView = new MapView(this, mapOptions);
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setPadding(dp(12), dp(4), dp(8), dp(4));
+        toolbar.setBackgroundColor(Color.rgb(25, 35, 40));
+
+        viewMenuButton = new TextView(this);
+        viewMenuButton.setTextColor(Color.WHITE);
+        viewMenuButton.setTextSize(14);
+        viewMenuButton.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        viewMenuButton.setGravity(Gravity.CENTER_VERTICAL);
+        viewMenuButton.setPadding(dp(12), 0, dp(12), 0);
+        viewMenuButton.setText("RADAR  ▾");
+        GradientDrawable menuBackground = new GradientDrawable();
+        menuBackground.setColor(Color.rgb(38, 55, 61));
+        menuBackground.setCornerRadius(dp(8));
+        menuBackground.setStroke(dp(1), Color.rgb(75, 105, 110));
+        viewMenuButton.setBackground(menuBackground);
+        toolbar.addView(viewMenuButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
+
+        compassToggle = new CompassToggleView(this);
+        compassToggle.setOnClickListener(v -> {
+            headingUp = !headingUp;
+            updateCompassToggle();
+            applyMapOrientation();
+            if (offlineView != null) offlineView.invalidate();
+        });
+        LinearLayout.LayoutParams compassParams = new LinearLayout.LayoutParams(dp(52), dp(52));
+        compassParams.leftMargin = dp(8);
+        toolbar.addView(compassToggle, compassParams);
+
+        mapView = new MapView(this, MapLibreMapOptions.createFromAttributes(this, null).textureMode(true));
         offlineView = new OfflinePositionView(this);
+
         connectionInfo = new TextView(this);
         connectionInfo.setTextColor(Color.WHITE);
         connectionInfo.setTextSize(13);
-        connectionInfo.setGravity(Gravity.CENTER);
+        connectionInfo.setGravity(Gravity.CENTER_VERTICAL);
         connectionInfo.setMaxLines(2);
         connectionInfo.setMinHeight(dp(48));
-        connectionInfo.setPadding(dp(12), dp(7), dp(12), dp(7));
+        connectionInfo.setPadding(dp(14), dp(7), dp(14), dp(7));
         connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
-        connectionInfo.setVisibility(View.VISIBLE);
         connectionInfo.setText("Válassz állomást a távolság kijelzéséhez");
-        compassInfo = new TextView(this);
-        compassInfo.setTextColor(Color.WHITE); compassInfo.setTextSize(13); compassInfo.setGravity(Gravity.CENTER);
-        compassInfo.setPadding(dp(10), dp(6), dp(10), dp(6)); compassInfo.setBackgroundColor(Color.rgb(25,35,40));
-        compassInfo.setText("Iránytű: —");
+
         TextView attribution = new TextView(this);
         attribution.setText(R.string.map_attribution);
         attribution.setTextColor(Color.WHITE);
@@ -155,20 +161,18 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-        // Fixed header lives OUTSIDE the MapLibre rendering surface.
-        // It therefore keeps its own measured height on compact screens.
-        actions.setVisibility(View.VISIBLE);
-        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
-        connectionInfo.setVisibility(View.VISIBLE);
+
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(60)));
         root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
-        compassInfo.setVisibility(View.VISIBLE);
-        root.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
+
+        viewMenuButton.setOnClickListener(v -> showViewMenu());
+        updateCompassToggle();
         mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
@@ -184,16 +188,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
         loadOperatorPositions();
         updateDistanceInfo();
-        compassButton.setOnClickListener(v -> {
-            headingUp = !headingUp;
-            compassButton.setText(headingUp ? "IRÁNYBA" : "ÉSZAK");
-            updateMapControlStates(compassButton);
-            applyMapOrientation();
-            if (offlineView != null) offlineView.invalidate();
-        });
-        onlineButton.setOnClickListener(v -> setMapMode(false));
-        offlineButton.setOnClickListener(v -> setMapMode(true));
-        updateMapControlStates(compassButton);
         mapView.getMapAsync(mapLibreMap -> {
             map = mapLibreMap;
             map.setStyle(STYLE_URL, style -> {
@@ -267,54 +261,37 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         catch(Exception ignored){return false;}
     }
     private void setMapMode(boolean offline) {
-        offlineMode=offline;
-        if(offlineView!=null)offlineView.setVisibility(offline?View.VISIBLE:View.GONE);
-        if(mapView!=null)mapView.setVisibility(offline?View.GONE:View.VISIBLE);
-        if(onlineButton!=null)onlineButton.setEnabled(hasValidatedInternet());
-        if(offlineButton!=null)offlineButton.setEnabled(!offline);
-        if(offlineView!=null)offlineView.invalidate();
-        updateMapControlStates(null);
+        if (!offline && !hasValidatedInternet()) {
+            Toast.makeText(this, "A térképhez internetkapcsolat szükséges", Toast.LENGTH_SHORT).show();
+            offline = true;
+        }
+        offlineMode = offline;
+        if (offlineView != null) offlineView.setVisibility(offline ? View.VISIBLE : View.GONE);
+        if (mapView != null) mapView.setVisibility(offline ? View.GONE : View.VISIBLE);
+        if (viewMenuButton != null) viewMenuButton.setText((offline ? "RADAR" : "TÉRKÉP") + "  ▾");
+        if (offlineView != null) offlineView.invalidate();
     }
 
-    private TextView createMapControl(String label, int textSizeSp) {
-        TextView control = new TextView(this);
-        control.setText(label);
-        control.setTextColor(Color.WHITE);
-        control.setTextSize(textSizeSp);
-        control.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        control.setGravity(Gravity.CENTER);
-        control.setSingleLine(true);
-        control.setIncludeFontPadding(false);
-        control.setPadding(dp(1), 0, dp(1), 0);
-        control.setMinWidth(0);
-        control.setMinimumHeight(0);
-        control.setMaxLines(1);
-        control.setMinimumWidth(0);
-        control.setVisibility(View.VISIBLE);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.rgb(38, 55, 61));
-        background.setCornerRadius(dp(7));
-        background.setStroke(dp(1), Color.rgb(75, 105, 110));
-        control.setBackground(background);
-        control.setClickable(true);
-        control.setFocusable(true);
-        return control;
+    private void showViewMenu() {
+        PopupMenu menu = new PopupMenu(this, viewMenuButton);
+        menu.getMenu().add(0, 1, 0, "Térkép");
+        menu.getMenu().add(0, 2, 1, "Radar");
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) setMapMode(false);
+            else if (item.getItemId() == 2) setMapMode(true);
+            else return false;
+            return true;
+        });
+        menu.show();
     }
 
-    private void updateMapControlStates(TextView compassButton) {
-        setMapControlSelected(compassButton, headingUp);
-        setMapControlSelected(onlineButton, !offlineMode && hasValidatedInternet());
-        setMapControlSelected(offlineButton, offlineMode);
-    }
-
-    private void setMapControlSelected(TextView control, boolean selected) {
-        if (control == null) return;
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(selected ? Color.rgb(48, 105, 58) : Color.rgb(38, 55, 61));
-        background.setCornerRadius(dp(7));
-        background.setStroke(dp(1), selected ? OR_GREEN : Color.rgb(75, 105, 110));
-        control.setBackground(background);
-        control.setTextColor(selected ? Color.rgb(220, 255, 220) : Color.WHITE);
+    private void updateCompassToggle() {
+        if (compassToggle != null) {
+            compassToggle.setState(compassAzimuth, headingUp, rotationSensor != null);
+            compassToggle.setContentDescription(headingUp
+                    ? "Iránykövetés bekapcsolva, koppints a kikapcsoláshoz"
+                    : "Iránykövetés kikapcsolva, koppints a bekapcsoláshoz");
+        }
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
@@ -637,6 +614,61 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     }
 
 
+    private class CompassToggleView extends View {
+        private final Paint compassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float azimuth = Float.NaN;
+        private boolean active;
+        private boolean available;
+
+        CompassToggleView(Context context) {
+            super(context);
+            setClickable(true);
+            setFocusable(true);
+        }
+
+        void setState(float value, boolean enabled, boolean sensorAvailable) {
+            azimuth = value;
+            active = enabled;
+            available = sensorAvailable;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float radius = Math.min(cx, cy) - dp(4);
+            compassPaint.setStyle(Paint.Style.FILL);
+            compassPaint.setColor(active ? Color.rgb(35, 85, 45) : Color.rgb(38, 55, 61));
+            canvas.drawCircle(cx, cy, radius, compassPaint);
+            compassPaint.setStyle(Paint.Style.STROKE);
+            compassPaint.setStrokeWidth(dp(2));
+            compassPaint.setColor(active ? OR_GREEN : Color.rgb(135, 155, 160));
+            canvas.drawCircle(cx, cy, radius, compassPaint);
+
+            canvas.save();
+            canvas.rotate(Float.isNaN(azimuth) ? 0f : -azimuth, cx, cy);
+            compassPaint.setStyle(Paint.Style.FILL);
+            compassPaint.setColor(active ? OR_GREEN : Color.WHITE);
+            Path needle = new Path();
+            needle.moveTo(cx, cy - radius * 0.66f);
+            needle.lineTo(cx - radius * 0.22f, cy + radius * 0.18f);
+            needle.lineTo(cx, cy + radius * 0.06f);
+            needle.lineTo(cx + radius * 0.22f, cy + radius * 0.18f);
+            needle.close();
+            canvas.drawPath(needle, compassPaint);
+            canvas.restore();
+
+            compassPaint.setTextAlign(Paint.Align.CENTER);
+            compassPaint.setTextSize(dp(9));
+            compassPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            compassPaint.setColor(Color.WHITE);
+            String degrees = available && !Float.isNaN(azimuth)
+                    ? String.format(Locale.getDefault(), "%.0f°", azimuth) : "—";
+            canvas.drawText(degrees, cx, cy + radius * 0.72f, compassPaint);
+        }
+    }
+
     private class OfflinePositionView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float pinchStart = 0f, pinchZoomStart = 1f;
@@ -781,7 +813,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     @Override public void onSensorChanged(SensorEvent event) {
         if(event.sensor.getType()==Sensor.TYPE_ROTATION_VECTOR){float[] r=new float[9];float[] o=new float[3];SensorManager.getRotationMatrixFromVector(r,event.values);SensorManager.getOrientation(r,o);compassAzimuth=(float)((Math.toDegrees(o[0])+360.0)%360.0);}
         else if(event.sensor.getType()==Sensor.TYPE_ORIENTATION) compassAzimuth=(event.values[0]+360f)%360f;
-        if(compassInfo!=null)compassInfo.setText(rotationSensor==null?"Iránytű: nem érhető el":String.format(Locale.getDefault(),"Iránytű  %.0f°",compassAzimuth));
+        updateCompassToggle();
         if(offlineView!=null)offlineView.invalidate();
         applyMapOrientation();
     }
