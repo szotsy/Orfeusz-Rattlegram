@@ -44,6 +44,7 @@ import org.maplibre.android.annotations.PolylineOptions;
 import org.maplibre.android.annotations.IconFactory;
 import org.maplibre.android.camera.CameraPosition;
 import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.geometry.LatLngBounds;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.MapLibreMap;
 
@@ -87,6 +88,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private TextView compassInfo;
     private Button onlineButton, offlineButton;
     private boolean offlineMode;
+    private boolean initialAutoFitDone;
     private float offlineZoom = 1f, pinchStart = 0f, pinchZoomStart = 1f;
 
     private static class Operator {
@@ -212,6 +214,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                     }
                 }
                 showLastKnownLocation();
+                fitAllPositions();
                 // When opened from a received location message, immediately
                 // connect that operator to the saved/current own GPS position.
                 if (selectedCallsign != null) {
@@ -361,9 +364,41 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             }
             op.lastAgeMinute = System.currentTimeMillis() / 60000L;
             refreshOperatorMarker(op);
+            offlineZoom = 1f;
+            fitAllPositions();
             if (offlineView != null) offlineView.invalidate();
             if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id) && map != null) drawConnection(op);
         } catch (NumberFormatException ignored) { }
+    }
+
+    // Fit the initial view and every newly received remote position. Later manual zooms remain untouched.
+    private void fitAllPositions() {
+        if (ownLocation == null && operators.isEmpty()) return;
+        if (offlineView != null) {
+            offlineView.fitRangeToAllPositions();
+            offlineView.invalidate();
+        }
+        if (map == null) return;
+        try {
+            LatLngBounds.Builder bounds = new LatLngBounds.Builder();
+            boolean hasPoint = false;
+            if (ownLocation != null) {
+                bounds.include(new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude()));
+                hasPoint = true;
+            }
+            for (Operator op : operators.values()) {
+                bounds.include(new LatLng(op.latitude, op.longitude));
+                hasPoint = true;
+            }
+            if (!hasPoint) return;
+            if (ownLocation != null && operators.isEmpty()) {
+                map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
+                        new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude()), 14.0));
+            } else {
+                map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngBounds(bounds.build(), dp(64)));
+            }
+            initialAutoFitDone = true;
+        } catch (Exception ignored) { }
     }
 
     private void refreshOperatorMarker(Operator op) {
@@ -476,6 +511,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     @Override public void onLocationChanged(@NonNull Location location) {
         ownLocation = new Location(location);
         if (offlineView != null) offlineView.invalidate();
+        if (!initialAutoFitDone && !operators.isEmpty()) fitAllPositions();
         if (map == null) return;
         LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
         if (ownMarker != null) map.removeMarker(ownMarker);
@@ -517,6 +553,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private class OfflinePositionView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float pinchStart = 0f, pinchZoomStart = 1f;
+        private float autoRangeMeters = 2000f;
+        void fitRangeToAllPositions() {
+            if (ownLocation == null) return;
+            float maxDistance = 0f;
+            for (Operator op : operators.values()) {
+                float[] result = new float[1];
+                Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(), op.latitude, op.longitude, result);
+                maxDistance = Math.max(maxDistance, result[0]);
+            }
+            autoRangeMeters = Math.max(2000f, (float)(Math.ceil((maxDistance * 1.15f) / 500f) * 500f));
+        }
         OfflinePositionView(Context context) { super(context); setBackgroundColor(Color.rgb(13, 48, 29)); }
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
@@ -533,9 +580,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             canvas.save();
             if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(-compassAzimuth,cx,cy);
             float maxRadius=Math.min(w,h)*0.44f;
-            float pxPerMeter=maxRadius/2000f*offlineZoom;
+            float pxPerMeter=maxRadius/autoRangeMeters*offlineZoom;
+            int ringStep = Math.max(500, (int)(Math.ceil(autoRangeMeters / 4f / 500f) * 500f));
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(1));
-            for(int ring=500;ring<=8000;ring+=500){
+            for(int ring=ringStep;ring<=autoRangeMeters;ring+=ringStep){
                 float rr=ring*pxPerMeter;
                 if(rr>maxRadius*1.02f) break;
                 paint.setColor(0x8878d8a0); canvas.drawCircle(cx,cy,rr,paint);
@@ -566,7 +614,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(2)); canvas.drawCircle(cx,cy,dp(17),paint); paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12)); canvas.drawText("SAJÁT",cx,cy-dp(23),paint);
             paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xffd5e8d8); paint.setTextSize(dp(11));
-            canvas.drawText("OFFLINE RADAR  •  500 m-es gyűrűk",dp(12),dp(24),paint);
+            canvas.drawText(String.format(Locale.getDefault(), "OFFLINE RADAR  •  %.1f km-es skála", autoRangeMeters / 1000f),dp(12),dp(24),paint);
             canvas.drawText(headingUp?"IRÁNYBA ÁLLÍTVA":"ÉSZAK FELÉ",dp(12),dp(44),paint);
             canvas.restore();
         }
