@@ -151,9 +151,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams controlsOverlay = new FrameLayout.LayoutParams(-1, dp(compactControls ? 54 : 58), Gravity.TOP);
-        mapContainer.addView(actions, controlsOverlay);
-        actions.setElevation(dp(10));
+        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(compactControls ? 54 : 58)));
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
