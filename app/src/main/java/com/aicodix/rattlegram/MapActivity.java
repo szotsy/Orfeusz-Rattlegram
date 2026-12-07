@@ -177,8 +177,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) { rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR); if (rotationSensor == null) rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ORIENTATION); }
+        updateCompassToggle();
         connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-        updateNetworkMode();
+        // Both map renderers start visible by default; explicitly select exactly one.
+        setMapMode(!hasValidatedInternet());
         networkCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) { runOnUiThread(() -> updateNetworkMode()); }
             @Override public void onLost(Network network) { runOnUiThread(() -> updateNetworkMode()); }
