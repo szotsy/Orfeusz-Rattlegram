@@ -12,6 +12,11 @@ permissions:
   contents: write
   actions: write
 
+# Only one build may run for this branch. A newer commit supersedes an older run.
+concurrency:
+  group: orfeusz-main-build
+  cancel-in-progress: true
+
 jobs:
   import-and-build:
     runs-on: ubuntu-latest
