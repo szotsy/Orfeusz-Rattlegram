@@ -112,18 +112,18 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         boolean compactControls = getResources().getConfiguration().screenWidthDp < 600;
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.setPadding(dp(4), dp(5), dp(4), dp(5));
+        actions.setPadding(dp(4), dp(4), dp(4), dp(4));
         actions.setBackgroundColor(Color.rgb(25, 35, 40));
         TextView compassButton = createMapControl(compactControls ? "ÉSZAK" : "ÉSZAK FELÉ", compactControls);
         onlineButton = createMapControl(compactControls ? "ONLINE" : "ONLINE TÉRKÉP", compactControls);
         offlineButton = createMapControl(compactControls ? "RADAR" : "OFFLINE RADAR", compactControls);
         TextView[] controlButtons = { compassButton, onlineButton, offlineButton };
         for (TextView button : controlButtons) {
-            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, dp(compactControls ? 46 : 50), 1f);
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, -1, 1f);
             buttonParams.setMargins(dp(3), 0, dp(3), 0);
             actions.addView(button, buttonParams);
         }
-        actions.setMinimumHeight(dp(compactControls ? 56 : 60));
+        actions.setMinimumHeight(dp(compactControls ? 54 : 58));
         mapView = new MapView(this);
         offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
@@ -146,12 +146,14 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-        root.addView(actions);
         root.addView(connectionInfo);
         root.addView(compassInfo);
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams controlsOverlay = new FrameLayout.LayoutParams(-1, dp(compactControls ? 54 : 58), Gravity.TOP);
+        mapContainer.addView(actions, controlsOverlay);
+        actions.setElevation(dp(10));
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
