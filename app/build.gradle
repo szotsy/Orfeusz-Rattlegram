@@ -62,3 +62,5 @@ dependencies {
 // Rebuild using the exact supplied OR icon image and selectable shared-location marker.
 
 // Rebuild persisted operator color and exact launcher artwork.
+
+// Trigger signed 1.0.0 release build.
