@@ -216,7 +216,6 @@ public class MainActivity extends AppCompatActivity {
 	private int recordCount;
 	private short[] recordBuffer;
 	private short[] outputBuffer;
-	private Menu menu;
 	private Handler handler;
 			private byte[] payload;
 	private ArrayAdapter<String> messages;
@@ -986,6 +985,40 @@ public class MainActivity extends AppCompatActivity {
 		dialog.show();
 	}
 
+	private void showAudioSettingsMenu() {
+		String[] rows = {
+				getString(R.string.input),
+				getString(R.string.audio_source),
+				getString(R.string.input_channel),
+				getString(R.string.output),
+				getString(R.string.output_channel),
+				getString(R.string.carrier_frequency),
+				getString(R.string.vox_settings),
+				getString(R.string.vox_opening_time)
+		};
+		ListView list = new ListView(this);
+		list.setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows) {
+			@Override public boolean isEnabled(int position) {
+				return position != 0 && position != 3 && position != 6;
+			}
+		});
+		AlertDialog dialog = new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.audio_settings)
+				.setView(list)
+				.setNegativeButton(R.string.close, null)
+				.create();
+		list.setOnItemClickListener((parent, view, position, id) -> {
+			switch (position) {
+				case 1: showAudioSourceSettings(); break;
+				case 2: showInputChannelSettings(); break;
+				case 4: showOutputChannelSettings(); break;
+				case 5: setCarrierFrequency(); break;
+				case 7: showNoiseSettings(); break;
+			}
+		});
+		dialog.show();
+	}
+
 	private void showInputChannelSettings() {
 		String[] options = {getString(R.string.channel_default), getString(R.string.channel_first),
 				getString(R.string.channel_second), getString(R.string.channel_summation),
@@ -1035,44 +1068,26 @@ public class MainActivity extends AppCompatActivity {
 				}).setNegativeButton(R.string.cancel, null).show();
 	}
 
+	private void showNoiseSettings() {
+		String[] labels = {getString(R.string.disable), getString(R.string.quarter_second),
+				getString(R.string.half_second), getString(R.string.one_second),
+				getString(R.string.two_seconds), getString(R.string.four_seconds)};
+		int[] values = {0, 1, 3, 6, 11, 22};
+		int checked = 0;
+		for (int i = 0; i < values.length; i++) if (noiseSymbols == values[i]) checked = i;
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.vox_opening_time)
+				.setSingleChoiceItems(labels, checked, (dialog, which) -> {
+					setNoiseSymbols(values[which]);
+					dialog.dismiss();
+				}).setNegativeButton(R.string.cancel, null).show();
+	}
+
 	private void setNoiseSymbols(int newNoiseSymbols) {
-		if (noiseSymbols != newNoiseSymbols) {
-			noiseSymbols = newNoiseSymbols;
-			updateNoiseSymbolsMenu();
-		}
-		handler.postDelayed(() -> openOptionsMenu(), 120);
+		noiseSymbols = newNoiseSymbols;
+		storeSettings();
 	}
 
-	private void updateNoiseSymbolsMenu() {
-		switch (noiseSymbols) {
-			case 0:
-				menu.findItem(R.id.action_disable_noise).setChecked(true);
-				break;
-			case 1:
-				menu.findItem(R.id.action_set_noise_quarter_second).setChecked(true);
-				break;
-			case 3:
-				menu.findItem(R.id.action_set_noise_half_second).setChecked(true);
-				break;
-			case 6:
-				menu.findItem(R.id.action_set_noise_one_second).setChecked(true);
-				break;
-			case 11:
-				menu.findItem(R.id.action_set_noise_two_seconds).setChecked(true);
-				break;
-			case 22:
-				menu.findItem(R.id.action_set_noise_four_seconds).setChecked(true);
-				break;
-		}
-	}
-
-	@Override
-	public boolean onCreateOptionsMenu(Menu menu) {
-		getMenuInflater().inflate(R.menu.menu_main, menu);
-		this.menu = menu;
-		updateNoiseSymbolsMenu();
-		return true;
-	}
 
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
@@ -1085,48 +1100,12 @@ public class MainActivity extends AppCompatActivity {
 			confirmExit();
 			return true;
 		}
+		if (id == R.id.action_audio_settings) {
+			showAudioSettingsMenu();
+			return true;
+		}
 		if (id == R.id.action_vibration_settings) {
 			showVibrationSettings();
-			return true;
-		}
-		if (id == R.id.action_set_carrier_frequency) {
-			setCarrierFrequency();
-			return true;
-		}
-		if (id == R.id.action_input_source) {
-			showAudioSourceSettings();
-			return true;
-		}
-		if (id == R.id.action_input_channel) {
-			showInputChannelSettings();
-			return true;
-		}
-		if (id == R.id.action_output_channel) {
-			showOutputChannelSettings();
-			return true;
-		}
-		if (id == R.id.action_disable_noise) {
-			setNoiseSymbols(0);
-			return true;
-		}
-		if (id == R.id.action_set_noise_quarter_second) {
-			setNoiseSymbols(1);
-			return true;
-		}
-		if (id == R.id.action_set_noise_half_second) {
-			setNoiseSymbols(3);
-			return true;
-		}
-		if (id == R.id.action_set_noise_one_second) {
-			setNoiseSymbols(6);
-			return true;
-		}
-		if (id == R.id.action_set_noise_two_seconds) {
-			setNoiseSymbols(11);
-			return true;
-		}
-		if (id == R.id.action_set_noise_four_seconds) {
-			setNoiseSymbols(22);
 			return true;
 		}
 		if (id == R.id.action_privacy_policy) {
