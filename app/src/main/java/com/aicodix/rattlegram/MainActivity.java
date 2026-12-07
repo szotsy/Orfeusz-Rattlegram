@@ -302,10 +302,12 @@ public class MainActivity extends AppCompatActivity {
 		@Override
 		public void onPeriodicNotification(AudioRecord source) {
 			source.read(recordBuffer, 0, recordBuffer.length);
-			updateReceiveLevel(recordBuffer);
-			if (!feedDecoder(recordBuffer, recordCount, recordChannel))
+			if (!feedDecoder(recordBuffer, recordCount, recordChannel)) {
+				updateReceiveLevel(recordBuffer);
 				return;
+			}
 			int status = processDecoder();
+			updateReceiveLevel(recordBuffer);
 			final int STATUS_OKAY = 0;
 			final int STATUS_FAIL = 1;
 			final int STATUS_SYNC = 2;
