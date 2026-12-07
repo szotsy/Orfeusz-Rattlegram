@@ -480,6 +480,59 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
         }
     }
 
+
+    private class OfflinePositionView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float panX, panY, startX, startY;
+        OfflinePositionView(Context context) { super(context); setBackgroundColor(Color.rgb(13, 48, 29)); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w=getWidth(), h=getHeight();
+            canvas.drawColor(Color.rgb(13,48,29));
+            paint.setColor(Color.rgb(31,75,47)); paint.setStrokeWidth(dp(1));
+            for(float x=0;x<w;x+=dp(36)) canvas.drawLine(x,0,x,h,paint);
+            for(float y=0;y<h;y+=dp(36)) canvas.drawLine(0,y,w,y,paint);
+            List<double[]> points=new ArrayList<>();
+            if(ownLocation!=null) points.add(new double[]{ownLocation.getLatitude(),ownLocation.getLongitude()});
+            for(Operator op:operators.values()) points.add(new double[]{op.latitude,op.longitude});
+            if(points.isEmpty()){
+                paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(16));
+                canvas.drawText("Várakozás GPS-koordinátákra",w/2,h/2,paint);
+                return;
+            }
+            double minLat=90,maxLat=-90,minLon=180,maxLon=-180;
+            for(double[] q:points){minLat=Math.min(minLat,q[0]);maxLat=Math.max(maxLat,q[0]);minLon=Math.min(minLon,q[1]);maxLon=Math.max(maxLon,q[1]);}
+            double midLat=(minLat+maxLat)/2,midLon=(minLon+maxLon)/2,cos=Math.max(.15,Math.cos(Math.toRadians(midLat)));
+            double spanX=Math.max(.00015,(maxLon-minLon)*cos),spanY=Math.max(.00015,maxLat-minLat);
+            double fit=Math.min((w-dp(90))/spanX,(h-dp(130))/spanY)*.65;
+            float cx=w/2+panX,cy=h/2+panY;
+            float[] own=ownLocation==null?null:xy(ownLocation.getLatitude(),ownLocation.getLongitude(),midLat,midLon,cos,fit,cx,cy);
+            if(own!=null){
+                paint.setColor(0xff69f02e);canvas.drawCircle(own[0],own[1],dp(10),paint);
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));canvas.drawCircle(own[0],own[1],dp(17),paint);paint.setStyle(Paint.Style.FILL);
+                paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(12));canvas.drawText("SAJÁT",own[0],own[1]-dp(23),paint);
+            }
+            for(Operator op:operators.values()){
+                float[] q=xy(op.latitude,op.longitude,midLat,midLon,cos,fit,cx,cy);
+                if(own!=null){paint.setColor(0xff78d8a0);paint.setStrokeWidth(dp(2));canvas.drawLine(own[0],own[1],q[0],q[1],paint);}
+                paint.setColor(op.color);canvas.drawCircle(q[0],q[1],dp(9),paint);
+                paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.STROKE);canvas.drawCircle(q[0],q[1],dp(9),paint);paint.setStyle(Paint.Style.FILL);
+                paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(12));canvas.drawText(op.callsign,q[0],q[1]-dp(16),paint);
+            }
+            paint.setTextAlign(Paint.Align.LEFT);paint.setColor(0xffd5e8d8);paint.setTextSize(dp(11));
+            canvas.drawText("OFFLINE GPS  •  "+points.size()+" pozíció",dp(12),dp(24),paint);
+            paint.setTextSize(dp(10));canvas.drawText(String.format(Locale.getDefault(),"%.5f, %.5f",midLat,midLon),dp(12),h-dp(14),paint);
+        }
+        private float[] xy(double lat,double lon,double midLat,double midLon,double cos,double fit,float cx,float cy){
+            return new float[]{cx+(float)((lon-midLon)*cos*fit),cy-(float)((lat-midLat)*fit)};
+        }
+        @Override public boolean onTouchEvent(MotionEvent event){
+            if(event.getAction()==MotionEvent.ACTION_DOWN){startX=event.getX()-panX;startY=event.getY()-panY;return true;}
+            if(event.getAction()==MotionEvent.ACTION_MOVE){panX=event.getX()-startX;panY=event.getY()-startY;invalidate();return true;}
+            return true;
+        }
+    }
+
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
     @Override protected void onResume() { super.onResume(); mapView.onResume(); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
     @Override protected void onPause() { if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
