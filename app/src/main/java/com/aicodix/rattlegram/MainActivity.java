@@ -672,8 +672,9 @@ public class MainActivity extends AppCompatActivity {
 			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
 			outputRate = defaultSampleRate;
 			recordRate = outputRate;
-			outputChannel = 0;
-			recordChannel = 0;
+			outputChannel = pref.getInt("outputChannel", 0);
+			recordChannel = pref.getInt("recordChannel", 0);
+			audioSource = pref.getInt("audioSource", MediaRecorder.AudioSource.DEFAULT);
 			carrierFrequency = pref.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = pref.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = pref.getString("callSign", defaultCallSign);
@@ -695,9 +696,9 @@ public class MainActivity extends AppCompatActivity {
 			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
 			outputRate = defaultSampleRate;
 			recordRate = outputRate;
-			outputChannel = 0;
-			recordChannel = 0;
-			audioSource = MediaRecorder.AudioSource.DEFAULT;
+			outputChannel = state.getInt("outputChannel", 0);
+			recordChannel = state.getInt("recordChannel", 0);
+			audioSource = state.getInt("audioSource", MediaRecorder.AudioSource.DEFAULT);
 			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = state.getString("callSign", defaultCallSign);
@@ -983,6 +984,55 @@ public class MainActivity extends AppCompatActivity {
 		dialog.show();
 	}
 
+	private void showInputChannelSettings() {
+		String[] options = {getString(R.string.channel_default), getString(R.string.channel_first),
+				getString(R.string.channel_second), getString(R.string.channel_summation),
+				getString(R.string.channel_analytic)};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.input_channel)
+				.setSingleChoiceItems(options, recordChannel, (dialog, which) -> {
+					recordChannel = which;
+					storeSettings();
+					initAudioRecord(true);
+					dialog.dismiss();
+				}).setNegativeButton(R.string.cancel, null).show();
+	}
+
+	private void showOutputChannelSettings() {
+		String[] options = {getString(R.string.output_mono), getString(R.string.output_left),
+				getString(R.string.output_right), getString(R.string.output_analytic)};
+		int[] values = {0, 1, 2, 4};
+		int checked = 0;
+		for (int i = 0; i < values.length; i++) if (outputChannel == values[i]) checked = i;
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.output_channel)
+				.setSingleChoiceItems(options, checked, (dialog, which) -> {
+					outputChannel = values[which];
+					initAudioTrack();
+					storeSettings();
+					dialog.dismiss();
+				}).setNegativeButton(R.string.cancel, null).show();
+	}
+
+	private void showAudioSourceSettings() {
+		String[] labels = {getString(R.string.source_default), getString(R.string.source_microphone),
+				getString(R.string.source_camcorder), getString(R.string.source_voice_recognition),
+				getString(R.string.source_unprocessed)};
+		int[] values = {MediaRecorder.AudioSource.DEFAULT, MediaRecorder.AudioSource.MIC,
+				MediaRecorder.AudioSource.CAMCORDER, MediaRecorder.AudioSource.VOICE_RECOGNITION,
+				MediaRecorder.AudioSource.UNPROCESSED};
+		int checked = 0;
+		for (int i = 0; i < values.length; i++) if (audioSource == values[i]) checked = i;
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.audio_source)
+				.setSingleChoiceItems(labels, checked, (dialog, which) -> {
+					audioSource = values[which];
+					storeSettings();
+					initAudioRecord(true);
+					dialog.dismiss();
+				}).setNegativeButton(R.string.cancel, null).show();
+	}
+
 	private void setNoiseSymbols(int newNoiseSymbols) {
 		if (noiseSymbols != newNoiseSymbols) {
 			noiseSymbols = newNoiseSymbols;
@@ -1039,6 +1089,18 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (id == R.id.action_set_carrier_frequency) {
 			setCarrierFrequency();
+			return true;
+		}
+		if (id == R.id.action_input_source) {
+			showAudioSourceSettings();
+			return true;
+		}
+		if (id == R.id.action_input_channel) {
+			showInputChannelSettings();
+			return true;
+		}
+		if (id == R.id.action_output_channel) {
+			showOutputChannelSettings();
 			return true;
 		}
 		if (id == R.id.action_disable_noise) {
