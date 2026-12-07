@@ -39,6 +39,8 @@
 	<string name="source_voice_recognition">Voice Recognition</string>
 	<string name="source_unprocessed">Unprocessed</string>
 	<string name="leading_noise">VOX opening</string>
+	<string name="vox_settings">VOX settings</string>
+	<string name="vox_opening_time">VOX opening time</string>
 	<string name="quarter_second">1/4 sec.</string>
 	<string name="half_second">1/2 sec.</string>
 	<string name="one_second">1 sec.</string>
