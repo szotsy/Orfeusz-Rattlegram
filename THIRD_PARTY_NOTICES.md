@@ -1,21 +1,40 @@
 # Third-party notices
 
-## Rattlegram
+Orfeusz Rattlegram includes or uses third-party software and map data. Their original copyright and license terms remain in effect. These terms are separate from the GNU GPL-3.0-only license used for original Orfeusz-specific contributions.
 
-This project incorporates source code from **Rattlegram**, by Ahmet Inan.
+## Rattlegram — 0BSD
 
-Upstream repository: https://github.com/aicodix/rattlegram
+- Author: Ahmet Inan
+- Upstream: https://github.com/aicodix/rattlegram
+- Imported version: 1.19
+- Imported commit: `c850991f74970b382790d87565388adadb3ea95a`
+- License text: [THIRD_PARTY_LICENSES/RATTLEGRAM-0BSD.txt](THIRD_PARTY_LICENSES/RATTLEGRAM-0BSD.txt)
 
-- Imported revision: `c850991f74970b382790d87565388adadb3ea95a`
-- Upstream version: 1.19
-- License: 0BSD
+The original copyright and 0BSD license notice must be retained with the relevant source files and distributions.
 
-The upstream copyright and license notice must be retained with the relevant source files and distributions.
+## MapLibre Native Android — BSD 2-Clause
 
-Copyright (C) 2022 by Ahmet Inan <inan@aicodix.de>
+- Component: `org.maplibre.gl:android-sdk:13.6.1`
+- Upstream: https://github.com/maplibre/maplibre-native
+- License text: [THIRD_PARTY_LICENSES/MAPLIBRE-BSD-2-CLAUSE.txt](THIRD_PARTY_LICENSES/MAPLIBRE-BSD-2-CLAUSE.txt)
 
-Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+MapLibre's Android SDK also uses additional third-party libraries. Their notices and licenses are documented by the upstream MapLibre project.
 
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+## AndroidX and Material Components — Apache License 2.0
 
-Review all other third-party dependencies and assets individually before distribution.
+Direct Android dependencies include AndroidX AppCompat and ConstraintLayout, and Google's Material Components for Android. These projects are distributed under the Apache License 2.0.
+
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+- AndroidX: https://developer.android.com/jetpack/androidx
+- Material Components: https://github.com/material-components/material-components-android
+
+MapLibre's transitive dependencies also include components under Apache License 2.0 and other permissive licenses. Refer to the relevant upstream license notices for the complete dependency inventory.
+
+## Map data and style attribution
+
+The map view displays attribution for OpenStreetMap contributors and OpenFreeMap. Map data and map styles are separate from the application source code and remain subject to their own terms.
+
+- OpenStreetMap copyright and ODbL attribution: https://www.openstreetmap.org/copyright
+- OpenFreeMap: https://openfreemap.org/
+
+Before redistributing an APK, retain all applicable third-party notices and verify the licenses of the exact dependency versions included in that build.
