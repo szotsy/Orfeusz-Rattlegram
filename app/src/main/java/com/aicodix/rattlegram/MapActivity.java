@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.location.Location;
@@ -86,7 +87,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private Sensor rotationSensor;
     private float compassAzimuth = Float.NaN;
     private TextView compassInfo;
-    private Button onlineButton, offlineButton;
+    private TextView onlineButton, offlineButton;
     private boolean offlineMode;
     private boolean initialAutoFitDone;
     private float offlineZoom = 1f, pinchStart = 0f, pinchZoomStart = 1f;
@@ -111,26 +112,18 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         boolean compactControls = getResources().getConfiguration().screenWidthDp < 600;
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.setPadding(compactControls ? dp(4) : dp(12), dp(4), compactControls ? dp(4) : dp(12), dp(4));
+        actions.setPadding(dp(4), dp(5), dp(4), dp(5));
         actions.setBackgroundColor(Color.rgb(25, 35, 40));
-        Button compassButton = new Button(this);
-        compassButton.setText("ÉSZAK ↑");
-        compassButton.setMinWidth(0);
-        onlineButton = new Button(this); onlineButton.setText(compactControls ? "ONLINE" : "ONLINE TÉRKÉP");
-        offlineButton = new Button(this); offlineButton.setText(compactControls ? "RADAR" : "OFFLINE RADAR");
-        onlineButton.setMinWidth(0);
-        offlineButton.setMinWidth(0);
-        Button[] controlButtons = { compassButton, onlineButton, offlineButton };
-        for (Button button : controlButtons) {
-            button.setMinWidth(0);
-            button.setMinimumWidth(0);
-            button.setMinimumHeight(0);
-            button.setIncludeFontPadding(false);
-            button.setSingleLine(true);
-            button.setPadding(compactControls ? dp(2) : dp(8), 0, compactControls ? dp(2) : dp(8), 0);
-            button.setTextSize(compactControls ? 10 : 12);
-            actions.addView(button, new LinearLayout.LayoutParams(0, dp(compactControls ? 40 : 48), 1f));
+        TextView compassButton = createMapControl(compactControls ? "ÉSZAK" : "ÉSZAK FELÉ", compactControls);
+        onlineButton = createMapControl(compactControls ? "ONLINE" : "ONLINE TÉRKÉP", compactControls);
+        offlineButton = createMapControl(compactControls ? "RADAR" : "OFFLINE RADAR", compactControls);
+        TextView[] controlButtons = { compassButton, onlineButton, offlineButton };
+        for (TextView button : controlButtons) {
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, dp(compactControls ? 46 : 50), 1f);
+            buttonParams.setMargins(dp(3), 0, dp(3), 0);
+            actions.addView(button, buttonParams);
         }
+        actions.setMinimumHeight(dp(compactControls ? 56 : 60));
         mapView = new MapView(this);
         offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
@@ -178,7 +171,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         loadOperatorPositions();
         compassButton.setOnClickListener(v -> {
             headingUp = !headingUp;
-            compassButton.setText(headingUp ? "IRÁNYBA ↑" : "ÉSZAK ↑");
+            compassButton.setText(headingUp ? (compactControls ? "IRÁNYBA" : "IRÁNYBA ÁLLÍTÁS") : (compactControls ? "ÉSZAK" : "ÉSZAK FELÉ"));
             applyMapOrientation();
             if (offlineView != null) offlineView.invalidate();
         });
@@ -263,6 +256,25 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         if(onlineButton!=null)onlineButton.setEnabled(hasValidatedInternet());
         if(offlineButton!=null)offlineButton.setEnabled(!offline);
         if(offlineView!=null)offlineView.invalidate();
+    }
+
+    private TextView createMapControl(String label, boolean compact) {
+        TextView control = new TextView(this);
+        control.setText(label);
+        control.setTextColor(Color.WHITE);
+        control.setTextSize(compact ? 11 : 13);
+        control.setGravity(Gravity.CENTER);
+        control.setSingleLine(true);
+        control.setIncludeFontPadding(false);
+        control.setPadding(dp(2), 0, dp(2), 0);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.rgb(38, 55, 61));
+        background.setCornerRadius(dp(7));
+        background.setStroke(dp(1), Color.rgb(75, 105, 110));
+        control.setBackground(background);
+        control.setClickable(true);
+        control.setFocusable(true);
+        return control;
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
