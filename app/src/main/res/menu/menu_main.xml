@@ -1,7 +1,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" tools:context="com.aicodix.rattlegram.MainActivity">
     <item android:id="@+id/action_map" android:title="@string/map_title" />
     <item android:id="@+id/action_map_download" android:title="@string/map_download" />
-    <item android:id="@+id/action_force_quit" android:title="@string/force_quit" />
+    <item android:id="@+id/action_force_quit" android:title="@string/quit" />
     <item android:title="@string/audio_settings"><menu>
         <item android:title="@string/leading_noise"><menu><group android:checkableBehavior="single">
             <item android:id="@+id/action_disable_noise" android:title="@string/disable" />
