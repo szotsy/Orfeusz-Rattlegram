@@ -150,7 +150,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         connectionInfo.setMinHeight(dp(48));
         connectionInfo.setPadding(dp(12), dp(7), dp(12), dp(7));
         connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
-        connectionInfo.setVisibility(View.GONE);
+        connectionInfo.setVisibility(View.VISIBLE);
+        connectionInfo.setText("Válassz állomást a távolság kijelzéséhez");
         compassInfo = new TextView(this);
         compassInfo.setTextColor(Color.WHITE); compassInfo.setTextSize(13); compassInfo.setGravity(Gravity.CENTER);
         compassInfo.setPadding(dp(10), dp(6), dp(10), dp(6)); compassInfo.setBackgroundColor(Color.rgb(25,35,40));
@@ -185,6 +186,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         try { connectivityManager.registerDefaultNetworkCallback(networkCallback); } catch (Exception ignored) { }
         operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
         loadOperatorPositions();
+        updateDistanceInfo();
         compassButton.setOnClickListener(v -> {
             headingUp = !headingUp;
             compassButton.setText(headingUp ? (compactControls ? "IRÁNYBA" : "IRÁNYBA ÁLLÍTÁS") : (compactControls ? "ÉSZAK" : "ÉSZAK FELÉ"));
@@ -405,6 +407,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             }
             op.lastAgeMinute = System.currentTimeMillis() / 60000L;
             refreshOperatorMarker(op);
+            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id))
+                drawConnection(op);
             offlineZoom = 1f;
             fitAllPositions();
             if (offlineView != null) offlineView.invalidate();
@@ -492,18 +496,24 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         return bitmap;
     }
 
-    private void drawConnection(Operator operator) {
-        if (connectionLine != null) map.removePolyline(connectionLine);
-        if (ownLocation == null) {
-            connectionInfo.setText(getString(R.string.map_location_permission));
+    private void updateDistanceInfo() {
+        if (connectionInfo == null) return;
+        if (selectedCallsign == null || !operators.containsKey(selectedCallsign)) {
+            connectionInfo.setText(ownLocation == null
+                    ? "GPS-helyzetre várakozás"
+                    : "Válassz állomást a távolság kijelzéséhez");
             connectionInfo.setVisibility(View.VISIBLE);
             return;
         }
-        LatLng from = new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude());
-        LatLng to = new LatLng(operator.latitude, operator.longitude);
-        connectionLine = map.addPolyline(new PolylineOptions().add(from, to).color(OR_GREEN).width(3));
+        Operator operator = operators.get(selectedCallsign);
+        if (ownLocation == null) {
+            connectionInfo.setText(operator.callsign + "\nSaját GPS-helyzetre várakozás");
+            connectionInfo.setVisibility(View.VISIBLE);
+            return;
+        }
         float[] result = new float[1];
-        Location.distanceBetween(from.getLatitude(), from.getLongitude(), to.getLatitude(), to.getLongitude(), result);
+        Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(),
+                operator.latitude, operator.longitude, result);
         Location destination = new Location("operator");
         destination.setLatitude(operator.latitude);
         destination.setLongitude(operator.longitude);
@@ -514,6 +524,18 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 : String.format(Locale.getDefault(), "%.0f m", result[0]);
         connectionInfo.setText(operator.callsign + "\n" + distance + "  •  " + direction);
         connectionInfo.setVisibility(View.VISIBLE);
+    }
+
+    private void drawConnection(Operator operator) {
+        if (connectionLine != null && map != null) {
+            map.removePolyline(connectionLine);
+            connectionLine = null;
+        }
+        updateDistanceInfo();
+        if (ownLocation == null || map == null) return;
+        LatLng from = new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude());
+        LatLng to = new LatLng(operator.latitude, operator.longitude);
+        connectionLine = map.addPolyline(new PolylineOptions().add(from, to).color(OR_GREEN).width(3));
     }
 
     private void requestAndShowLocation() {
@@ -568,6 +590,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         centeredOnLocation = true;
         if (selectedCallsign != null && operators.containsKey(selectedCallsign))
             drawConnection(operators.get(selectedCallsign));
+        else
+            updateDistanceInfo();
     }
 
     private void showDownloadWarning() {
@@ -712,7 +736,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             }
             if (nearest != null) {
                 selectedCallsign = nearest.callsign;
-                if (map != null) drawConnection(nearest);
+                drawConnection(nearest);
                 invalidate();
             }
         }
