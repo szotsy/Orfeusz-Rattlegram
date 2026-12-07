@@ -541,11 +541,21 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (requestCode != permissionID)
 			return;
-		for (int i = 0; i < permissions.length; ++i)
-			if (permissions[i].equals(Manifest.permission.RECORD_AUDIO) && grantResults[i] == PackageManager.PERMISSION_GRANTED) {
-				initAudioRecord(false);
-				startBackgroundReception();
-			}
+		boolean audioGranted = false;
+		boolean locationGranted = false;
+		for (int i = 0; i < permissions.length; ++i) {
+			if (grantResults[i] != PackageManager.PERMISSION_GRANTED) continue;
+			if (permissions[i].equals(Manifest.permission.RECORD_AUDIO)) audioGranted = true;
+			if (permissions[i].equals(Manifest.permission.ACCESS_FINE_LOCATION)
+					|| permissions[i].equals(Manifest.permission.ACCESS_COARSE_LOCATION)) locationGranted = true;
+		}
+		if (audioGranted) {
+			initAudioRecord(false);
+			startBackgroundReception();
+		}
+		if (locationGranted && locationManager == null) {
+			// Permission is ready; location is requested when the map or sharing feature needs it.
+		}
 	}
 
 	@Override
@@ -768,6 +778,11 @@ public class MainActivity extends AppCompatActivity {
 			initAudioRecord(false);
 			startBackgroundReception();
 		}
+		if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+				&& ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+			permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+			permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+		}
 		if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
 			permissions.add(Manifest.permission.POST_NOTIFICATIONS);
 		if (!permissions.isEmpty())
@@ -776,6 +791,8 @@ public class MainActivity extends AppCompatActivity {
 		String message = extractIntent(getIntent());
 		if (message != null)
 			binding.messageInput.setText(message);
+		if (callSign == null || callSign.trim().isEmpty())
+			showStartupCallSignDialog();
 	}
 
 	private void handleInsets() {
@@ -861,6 +878,41 @@ public class MainActivity extends AppCompatActivity {
 		binding.callsignLayout.setError(getString(R.string.callsign_required));
 		binding.callsignInput.requestFocus();
 		return false;
+	}
+
+	private void showStartupCallSignDialog() {
+		EditText input = new EditText(this);
+		input.setSingleLine(true);
+		input.setHint(R.string.call_hint);
+		input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+		input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(9)});
+		input.setText(callSign == null ? "" : callSign);
+		input.setSelection(input.length());
+		LinearLayout container = new LinearLayout(this);
+		container.setOrientation(LinearLayout.VERTICAL);
+		int padding = (int) (24 * getResources().getDisplayMetrics().density);
+		container.setPadding(padding, 0, padding, 0);
+		container.addView(input);
+		AlertDialog dialog = new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.call_sign)
+				.setMessage(R.string.callsign_required)
+				.setView(container)
+				.setCancelable(false)
+				.setPositiveButton(R.string.okay, null)
+				.create();
+		dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+			String normalized = input.getText().toString().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9/]", "");
+			if (normalized.isEmpty()) {
+				input.setError(getString(R.string.callsign_required));
+				return;
+			}
+			callSign = normalized;
+			binding.callsignInput.setText(normalized);
+			binding.callsignLayout.setError(null);
+			storeSettings();
+			dialog.dismiss();
+		}));
+		dialog.show();
 	}
 
 	private void setNoiseSymbols(int newNoiseSymbols) {
