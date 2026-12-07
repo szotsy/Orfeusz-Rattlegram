@@ -26,4 +26,106 @@
 Звук с микрофона используется исключительно декодером COFDMTV для приёма текстовых сообщений.
 Приложение использует небольшой временный буфер в оперативной памяти, который постоянно перезаписывается новыми данными с микрофона.
 Единственные данные, сохраняемые в постоянной памяти устройства, — это принятые текстовые сообщения.</string>
+    <string name="audio_settings">Настройки звука</string>
+    <string name="input">Вход</string>
+    <string name="output">Выход</string>
+    <string name="input_channel">Канал приёма</string>
+    <string name="output_channel">Канал передачи</string>
+    <string name="output_mono">Моно</string>
+    <string name="output_left">Левый канал</string>
+    <string name="output_right">Правый канал</string>
+    <string name="output_analytic">Специальный двухканальный сигнал (I/Q)</string>
+    <string name="danger_zone">Опасная зона</string>
+    <string name="sample_rate">Частота дискретизации</string>
+    <string name="record_channel">Канал приёма</string>
+    <string name="channel_select">Выбор канала</string>
+    <string name="channel_default">По умолчанию (моно)</string>
+    <string name="channel_first">Левый канал</string>
+    <string name="channel_second">Правый канал</string>
+    <string name="channel_summation">Объединённые каналы</string>
+    <string name="channel_analytic">Аналитическое стерео (I/Q)</string>
+    <string name="audio_source">Источник звука</string>
+    <string name="channel">Канал</string>
+    <string name="source_default">По умолчанию</string>
+    <string name="source_microphone">Микрофон</string>
+    <string name="source_camcorder">Видеокамера</string>
+    <string name="source_voice_recognition">Распознавание речи</string>
+    <string name="source_unprocessed">Без обработки</string>
+    <string name="vox_settings">Настройки VOX</string>
+    <string name="vox_opening_time">Время открытия VOX</string>
+    <string name="eight_seconds">Восемь секунд</string>
+    <string name="quarter_minute">Четверть минуты</string>
+    <string name="half_minute">Половина минуты</string>
+    <string name="one_minute">Одна минута</string>
+    <string name="two_minutes">Две минуты</string>
+    <string name="night_mode">Ночной режим</string>
+    <string name="enable">Включить</string>
+    <string name="force_quit">Принудительный выход</string>
+    <string name="quit">Выход</string>
+    <string name="quit_prompt">Вы действительно хотите закрыть приложение? Приём радио в фоновом режиме также остановится.</string>
+    <string name="close">Закрыть</string>
+    <string name="back">Назад</string>
+    <string name="okay">ОК</string>
+    <string name="cancel">Отмена</string>
+    <string name="transmit">Передать</string>
+    <string name="ping">Ping</string>
+    <string name="call_sign">Позывной</string>
+    <string name="location_sent">📍 Местоположение отправлено</string>
+    <string name="map_shared_location">Общее местоположение</string>
+    <string name="map_own_short">МОЁ</string>
+    <string name="call_hint">Ваш позывной</string>
+    <string name="message_hint">Сообщение</string>
+    <string name="send">Отправить</string>
+    <string name="callsign_required">Перед отправкой укажите свой позывной.</string>
+    <string name="message_forwarded">Сообщение переслано</string>
+    <string name="bytes_remaining">Осталось байт: %1$d</string>
+    <string name="carrier_frequency">Несущая частота</string>
+    <string name="audio_init_failed">Не удалось инициализировать звук. Попробуйте другие настройки. Также может помочь принудительное закрытие и повторный запуск приложения.</string>
+    <string name="audio_setup_failed">Не удалось настроить звук. Попробуйте другие настройки.</string>
+    <string name="audio_permission_denied">Доступ к микрофону запрещён. Проверьте разрешения.</string>
+    <string name="audio_recording_error">Не удалось записать звук. Проверьте, не заблокирован ли доступ. При необходимости перезагрузите устройство.</string>
+    <string name="background_notification">Приём радио продолжается при выключенном экране или переключении на другое приложение.</string>
+    <string name="background_notification_channel">Фоновый радиоприём</string>
+    <string name="background_reception_unavailable">Не удалось запустить фоновый приём. Проверьте разрешение на использование микрофона.</string>
+    <string name="transmitting">Передача</string>
+    <string name="ignoring">Игнорируется</string>
+    <string name="received">Получено</string>
+    <string name="transmitted">Отправлено</string>
+    <string name="preamble_fail">Ошибка преамбулы</string>
+    <string name="preamble_nope">Режим %1$d не поддерживается</string>
+    <string name="preamble_ping">Получен ping</string>
+    <string name="sent_ping">Ping отправлен</string>
+    <string name="heap_error">Недостаточно памяти</string>
+    <string name="decoding_failed">Ошибка декодирования</string>
+    <string name="payload_unknown">Неизвестные данные</string>
+    <string name="force_quit_prompt">Вы действительно хотите закрыть приложение? Приём радио в фоновом режиме также остановится.</string>
+    <string name="about">О приложении Orfeusz Rattlegram</string>
+    <string name="about_text">Orfeusz Rattlegram %1$s
+\n\nПриложение для обмена текстовыми радиосообщениями. Отправляет короткие текстовые сообщения и ping с помощью аудиомодема.
+\n\nПриложение основано на проекте Rattlegram с открытым исходным кодом. Исходные компоненты модема и обработки сигнала:
+\n\nOFDM-модем: https://github.com/aicodix/modem
+\nПолярное декодирование: https://github.com/aicodix/code
+\nЦифровая обработка сигналов: https://github.com/aicodix/dsp
+\n\nOrfeusz Rattlegram создан с использованием перечисленных выше компонентов.</string>
+    <string name="base37_characters">(пробел, 0–9, A–Z)</string>
+    <string name="map_title">Карта</string>
+    <string name="map_download">Скачать карты</string>
+    <string name="map_data_warning_title">Использование мобильных данных</string>
+    <string name="map_data_warning">Загрузка карт может потребовать большого объёма мобильного трафика и памяти. По возможности используйте Wi-Fi. Пакеты офлайн-карт пока недоступны.</string>
+    <string name="map_download_unavailable">Пакеты офлайн-карт готовятся. Пока можно пользоваться онлайн-картой.</string>
+    <string name="map_my_location">Моё местоположение</string>
+    <string name="map_location_permission">Для отображения вашего положения требуется разрешение на доступ к геоданным.</string>
+    <string name="map_location_unavailable">Текущее местоположение недоступно. Проверьте, включены ли службы геолокации.</string>
+    <string name="map_attribution">© Участники OpenStreetMap · OpenFreeMap</string>
+    <string name="send_location">Поделиться местоположением</string>
+    <string name="location_shared">📍 Поделился местоположением — нажмите, чтобы открыть карту</string>
+    <string name="location_sending">Определение местоположения…</string>
+    <string name="location_unavailable">Не удалось определить местоположение. Проверьте GPS.</string>
+    <string name="location_permission">Для отправки координат требуется доступ к геоданным.</string>
+    <string name="radar_title">Радар</string>
+    <plurals name="strong_bytes_left"><item quantity="one">Остался %d байт для надёжной защиты</item><item quantity="few">Осталось %d байта для надёжной защиты</item><item quantity="many">Осталось %d байтов для надёжной защиты</item><item quantity="other">Осталось %d байта для надёжной защиты</item></plurals>
+    <plurals name="medium_bytes_left"><item quantity="one">Остался %d байт для средней защиты</item><item quantity="few">Осталось %d байта для средней защиты</item><item quantity="many">Осталось %d байтов для средней защиты</item><item quantity="other">Осталось %d байта для средней защиты</item></plurals>
+    <plurals name="normal_bytes_left"><item quantity="one">Остался %d байт для обычной защиты</item><item quantity="few">Осталось %d байта для обычной защиты</item><item quantity="many">Осталось %d байтов для обычной защиты</item><item quantity="other">Осталось %d байта для обычной защиты</item></plurals>
+    <plurals name="over_capacity"><item quantity="one">Превышение ёмкости на %d байт</item><item quantity="few">Превышение ёмкости на %d байта</item><item quantity="many">Превышение ёмкости на %d байтов</item><item quantity="other">Превышение ёмкости на %d байта</item></plurals>
+    <plurals name="bits_flipped"><item quantity="one">Исправлена %d битовая ошибка</item><item quantity="few">Исправлены %d битовые ошибки</item><item quantity="many">Исправлено %d битовых ошибок</item><item quantity="other">Исправлено %d битовых ошибки</item></plurals>
 </resources>

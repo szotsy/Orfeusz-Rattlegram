@@ -27,4 +27,105 @@ Der Mikrofonzugriff ist eine sensible Berechtigung. Du hast das Recht zu erfahre
 Der vom Mikrofon aufgenommene Ton wird ausschließlich vom COFDMTV-Decoder zum Empfang von Textnachrichten verwendet.
 Die App nutzt einen kleinen temporären Puffer im Arbeitsspeicher, der fortlaufend mit neuen Mikrofondaten überschrieben wird.
 Nur die decodierten Textnachrichten werden dauerhaft auf deinem Gerät gespeichert.</string>
+    <string name="audio_settings">Audioeinstellungen</string>
+    <string name="input">Eingang</string>
+    <string name="output">Ausgang</string>
+    <string name="input_channel">Eingangskanal</string>
+    <string name="output_channel">Ausgangskanal</string>
+    <string name="output_mono">Mono</string>
+    <string name="output_left">Linker Kanal</string>
+    <string name="output_right">Rechter Kanal</string>
+    <string name="output_analytic">Spezielles Zweikanalsignal (I/Q)</string>
+    <string name="danger_zone">Gefahrenbereich</string>
+    <string name="sample_rate">Abtastrate</string>
+    <string name="record_channel">Eingangskanal</string>
+    <string name="channel_select">Kanalauswahl</string>
+    <string name="channel_default">Standard (Mono)</string>
+    <string name="channel_first">Linker Kanal</string>
+    <string name="channel_second">Rechter Kanal</string>
+    <string name="channel_summation">Zusammengeführte Kanäle</string>
+    <string name="channel_analytic">Analytisches Stereo (I/Q)</string>
+    <string name="audio_source">Audioquelle</string>
+    <string name="channel">Kanal</string>
+    <string name="source_default">Standard</string>
+    <string name="source_microphone">Mikrofon</string>
+    <string name="source_camcorder">Camcorder</string>
+    <string name="source_voice_recognition">Spracherkennung</string>
+    <string name="source_unprocessed">Unverarbeitet</string>
+    <string name="vox_settings">VOX-Einstellungen</string>
+    <string name="vox_opening_time">VOX-Öffnungszeit</string>
+    <string name="eight_seconds">Acht Sekunden</string>
+    <string name="quarter_minute">Eine Viertelminute</string>
+    <string name="half_minute">Eine halbe Minute</string>
+    <string name="one_minute">Eine Minute</string>
+    <string name="two_minutes">Zwei Minuten</string>
+    <string name="night_mode">Nachtmodus</string>
+    <string name="enable">Aktivieren</string>
+    <string name="force_quit">Beenden erzwingen</string>
+    <string name="quit">Beenden</string>
+    <string name="quit_prompt">Möchtest du die App wirklich beenden? Der Funkempfang im Hintergrund wird ebenfalls gestoppt.</string>
+    <string name="close">Schließen</string>
+    <string name="back">Zurück</string>
+    <string name="okay">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="transmit">Senden</string>
+    <string name="call_sign">Rufzeichen</string>
+    <string name="location_sent">📍 Standort gesendet</string>
+    <string name="map_shared_location">Geteilter Standort</string>
+    <string name="map_own_short">EIGEN</string>
+    <string name="call_hint">Dein Rufzeichen</string>
+    <string name="message_hint">Nachricht</string>
+    <string name="send">Senden</string>
+    <string name="callsign_required">Gib vor dem Senden dein Rufzeichen ein.</string>
+    <string name="message_forwarded">Nachricht weitergeleitet</string>
+    <string name="bytes_remaining">%1$d Bytes verbleibend</string>
+    <string name="carrier_frequency">Trägerfrequenz</string>
+    <string name="audio_init_failed">Audioinitialisierung fehlgeschlagen. Versuche andere Einstellungen. Ein erzwungenes Beenden und ein Neustart können ebenfalls helfen.</string>
+    <string name="audio_setup_failed">Audioeinrichtung fehlgeschlagen. Versuche andere Einstellungen.</string>
+    <string name="audio_permission_denied">Mikrofonzugriff verweigert. Überprüfe die Berechtigungen.</string>
+    <string name="audio_recording_error">Audioaufnahme fehlgeschlagen. Prüfe, ob der Zugriff blockiert ist. Starte das Gerät bei Bedarf neu.</string>
+    <string name="background_notification">Der Funkempfang bleibt aktiv, wenn der Bildschirm ausgeschaltet ist oder du zu einer anderen App wechselst.</string>
+    <string name="background_notification_channel">Funkempfang im Hintergrund</string>
+    <string name="background_reception_unavailable">Der Hintergrundempfang konnte nicht gestartet werden. Überprüfe die Mikrofonberechtigung.</string>
+    <string name="transmitting">Sendet</string>
+    <string name="ignoring">Ignoriert</string>
+    <string name="received">Empfangen</string>
+    <string name="transmitted">Gesendet</string>
+    <string name="preamble_fail">Präambelfehler</string>
+    <string name="preamble_nope">Modus %1$d wird nicht unterstützt</string>
+    <string name="preamble_ping">Ping empfangen</string>
+    <string name="sent_ping">Ping gesendet</string>
+    <string name="heap_error">Nicht genügend Speicher</string>
+    <string name="decoding_failed">Dekodierung fehlgeschlagen</string>
+    <string name="payload_unknown">Unbekannte Nutzdaten</string>
+    <string name="force_quit_prompt">Möchtest du die App wirklich beenden? Der Funkempfang im Hintergrund wird ebenfalls gestoppt.</string>
+    <string name="about">Über Orfeusz Rattlegram</string>
+    <string name="about_text">Orfeusz Rattlegram %1$s
+\n\nEine Funk-Textnachrichten-App. Sendet kurze Textnachrichten und Pings über ein Audiomodem.
+\n\nDiese App basiert auf dem Open-Source-Projekt Rattlegram. Originale Modem- und Signalverarbeitungskomponenten:
+\n\nOFDM-Modem: https://github.com/aicodix/modem
+\nPolardekodierung: https://github.com/aicodix/code
+\nDigitale Signalverarbeitung: https://github.com/aicodix/dsp
+\n\nOrfeusz Rattlegram wurde mit den oben aufgeführten Komponenten erstellt.</string>
+    <string name="base37_characters">(Leerzeichen, 0–9, A–Z)</string>
+    <string name="map_title">Karte</string>
+    <string name="map_download">Karten herunterladen</string>
+    <string name="map_data_warning_title">Nutzung mobiler Daten</string>
+    <string name="map_data_warning">Kartendownloads können viele mobile Daten und Speicherplatz verbrauchen. Verwende möglichst WLAN. Offline-Kartenpakete sind noch nicht verfügbar.</string>
+    <string name="map_download_unavailable">Offline-Kartenpakete werden vorbereitet. Bis dahin kannst du die Onlinekarte verwenden.</string>
+    <string name="map_my_location">Mein Standort</string>
+    <string name="map_location_permission">Zum Anzeigen deiner Position ist eine Standortberechtigung erforderlich.</string>
+    <string name="map_location_unavailable">Der aktuelle Standort ist nicht verfügbar. Prüfe, ob die Standortdienste aktiviert sind.</string>
+    <string name="map_attribution">© OpenStreetMap-Mitwirkende · OpenFreeMap</string>
+    <string name="send_location">Standort teilen</string>
+    <string name="location_shared">📍 Hat den Standort geteilt – tippen, um die Karte zu öffnen</string>
+    <string name="location_sending">Standort wird ermittelt…</string>
+    <string name="location_unavailable">Standort konnte nicht ermittelt werden. Überprüfe GPS.</string>
+    <string name="location_permission">Zum Teilen deiner Position ist Standortzugriff erforderlich.</string>
+    <string name="radar_title">Radar</string>
+    <plurals name="strong_bytes_left"><item quantity="one">%d Byte für starken Schutz übrig</item><item quantity="other">%d Bytes für starken Schutz übrig</item></plurals>
+    <plurals name="medium_bytes_left"><item quantity="one">%d Byte für mittleren Schutz übrig</item><item quantity="other">%d Bytes für mittleren Schutz übrig</item></plurals>
+    <plurals name="normal_bytes_left"><item quantity="one">%d Byte für normalen Schutz übrig</item><item quantity="other">%d Bytes für normalen Schutz übrig</item></plurals>
+    <plurals name="over_capacity"><item quantity="one">%d Byte über der Kapazität</item><item quantity="other">%d Bytes über der Kapazität</item></plurals>
+    <plurals name="bits_flipped"><item quantity="one">%d Bitfehler korrigiert</item><item quantity="other">%d Bitfehler korrigiert</item></plurals>
 </resources>
