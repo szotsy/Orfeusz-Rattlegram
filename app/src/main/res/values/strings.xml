@@ -9,6 +9,14 @@
 	<string name="vibration_pause">Pause: %1$d ms</string>
 	<string name="vibration_repeats">Repeats: %1$d</string>
 	<string name="audio_settings">Audio settings</string>
+	<string name="input">Input</string>
+	<string name="output">Output</string>
+	<string name="input_channel">Input channel</string>
+	<string name="output_channel">Output channel</string>
+	<string name="output_mono">Mono</string>
+	<string name="output_left">Left channel</string>
+	<string name="output_right">Right channel</string>
+	<string name="output_analytic">Analytic stereo (I/Q)</string>
 	
 	<string name="delete">Delete</string>
 	<string name="delete_messages">Delete Messages</string>
@@ -19,11 +27,11 @@
 	<string name="rate_32000" translatable="false">32 kHz</string>
 	<string name="record_channel">Input channel</string>
     <string name="channel_select">Channel Select</string>
-	<string name="channel_default">Default</string>
-	<string name="channel_first">First</string>
-	<string name="channel_second">Second</string>
-	<string name="channel_summation">Summation</string>
-	<string name="channel_analytic">Analytic</string>
+	<string name="channel_default">Default (mono)</string>
+	<string name="channel_first">Left channel</string>
+	<string name="channel_second">Right channel</string>
+	<string name="channel_summation">Combined channels</string>
+	<string name="channel_analytic">Analytic stereo (I/Q)</string>
 	<string name="audio_source">Audio Source</string>
 	<string name="source_default">Default</string>
 	<string name="source_microphone">Microphone</string>
