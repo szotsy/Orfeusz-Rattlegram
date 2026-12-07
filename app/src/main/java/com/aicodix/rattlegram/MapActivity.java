@@ -108,24 +108,27 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 24, 29));
-        boolean compactControls = getResources().getConfiguration().screenWidthDp < 420;
+        final int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+        final int controlHeightDp = screenWidthDp < 360 ? 42 : (screenWidthDp < 420 ? 46 : 50);
+        final int controlTextSp = screenWidthDp < 360 ? 10 : (screenWidthDp < 420 ? 11 : 13);
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER);
-        actions.setPadding(dp(3), dp(3), dp(3), dp(3));
+        actions.setPadding(dp(2), dp(2), dp(2), dp(2));
         actions.setBackgroundColor(Color.rgb(25, 35, 40));
         actions.setVisibility(View.VISIBLE);
         actions.setAlpha(1f);
-        TextView compassButton = createMapControl("ÉSZAK");
-        onlineButton = createMapControl("TÉRKÉP");
-        offlineButton = createMapControl("RADAR");
+        TextView compassButton = createMapControl("ÉSZAK", controlTextSp);
+        onlineButton = createMapControl("TÉRKÉP", controlTextSp);
+        offlineButton = createMapControl("RADAR", controlTextSp);
         TextView[] controls = {compassButton, onlineButton, offlineButton};
         for (TextView control : controls) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1f);
-            params.setMargins(dp(3), 0, dp(3), 0);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(controlHeightDp), 1f);
+            params.setMargins(dp(2), 0, dp(2), 0);
             actions.addView(control, params);
         }
-        actions.setMinimumHeight(dp(54));
+        actions.setMinimumHeight(dp(controlHeightDp + 4));
+        actions.setFocusable(false);
         mapView = new MapView(this);
         offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
@@ -154,7 +157,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         LinearLayout mapHeader = new LinearLayout(this);
         mapHeader.setOrientation(LinearLayout.VERTICAL);
         mapHeader.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-        mapHeader.addView(actions, new LinearLayout.LayoutParams(-1, dp(54)));
+        mapHeader.addView(actions, new LinearLayout.LayoutParams(-1, dp(controlHeightDp + 4)));
         mapHeader.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
         mapHeader.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
         root.addView(mapHeader, new LinearLayout.LayoutParams(-1, -2));
@@ -271,17 +274,19 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         updateMapControlStates(null);
     }
 
-    private TextView createMapControl(String label) {
+    private TextView createMapControl(String label, int textSizeSp) {
         TextView control = new TextView(this);
         control.setText(label);
         control.setTextColor(Color.WHITE);
-        control.setTextSize(12);
+        control.setTextSize(textSizeSp);
         control.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         control.setGravity(Gravity.CENTER);
         control.setSingleLine(true);
         control.setIncludeFontPadding(false);
-        control.setPadding(dp(2), 0, dp(2), 0);
+        control.setPadding(dp(1), 0, dp(1), 0);
         control.setMinWidth(0);
+        control.setMinimumHeight(0);
+        control.setMaxLines(1);
         control.setMinimumWidth(0);
         control.setVisibility(View.VISIBLE);
         GradientDrawable background = new GradientDrawable();
