@@ -36,6 +36,8 @@
     <string name="source_voice_recognition">Beszédfelismerési hangforrás</string>
     <string name="source_unprocessed">Nyers hang</string>
     <string name="leading_noise">VOX nyitás</string>
+    <string name="vox_settings">VOX beállítások</string>
+    <string name="vox_opening_time">VOX nyitási idő</string>
     <string name="quarter_second">1/4 mp</string>
     <string name="half_second">1/2 mp</string>
     <string name="one_second">1 mp</string>
