@@ -525,8 +525,26 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void stopListening() {
-		if (audioRecord != null)
-			audioRecord.stop();
+		if (audioRecord != null) {
+			try {
+				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
+					audioRecord.stop();
+			} catch (IllegalStateException ignored) { }
+		}
+	}
+
+	private void releaseAudioRecord() {
+		AudioRecord recorder = audioRecord;
+		audioRecord = null;
+		if (recorder == null) return;
+		try {
+			recorder.setRecordPositionUpdateListener(null);
+			if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
+				recorder.stop();
+		} catch (IllegalStateException ignored) {
+		} finally {
+			recorder.release();
+		}
 	}
 
 	private void initAudioRecord(boolean restart) {
@@ -536,9 +554,7 @@ public class MainActivity extends AppCompatActivity {
 			boolean sourceChanged = audioRecord.getAudioSource() != audioSource;
 			if (!rateChanged && !channelChanged && !sourceChanged)
 				return;
-			stopListening();
-			audioRecord.release();
-			audioRecord = null;
+			releaseAudioRecord();
 		}
 		int channelConfig = AudioFormat.CHANNEL_IN_MONO;
 		int channelCount = 1;
@@ -1162,14 +1178,7 @@ public class MainActivity extends AppCompatActivity {
 	private void exitNormally() {
 		storeSettings();
 		exitCleanupDone = true;
-		stopListening();
-		if (audioRecord != null) {
-			try {
-				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) audioRecord.stop();
-			} catch (IllegalStateException ignored) { }
-			audioRecord.release();
-			audioRecord = null;
-		}
+		releaseAudioRecord();
 		if (audioTrack != null) {
 			try {
 				if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) audioTrack.stop();
@@ -1408,12 +1417,7 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	protected void onDestroy() {
 		if (!exitCleanupDone && !BackgroundReceptionService.isRunning()) {
-			if (audioRecord != null) {
-				if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING)
-					audioRecord.stop();
-				audioRecord.release();
-				audioRecord = null;
-			}
+			releaseAudioRecord();
 			if (audioTrack != null) {
 				if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING)
 					audioTrack.stop();
