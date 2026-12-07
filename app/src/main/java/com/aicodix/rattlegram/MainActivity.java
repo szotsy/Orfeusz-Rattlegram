@@ -30,8 +30,6 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.media.AudioFormat;
-import android.media.AudioAttributes;
-import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
@@ -188,7 +186,6 @@ public class MainActivity extends AppCompatActivity {
 	private int vibrationDuration = 180;
 	private int vibrationPause = 120;
 	private int vibrationRepeats = 2;
-	private AudioTrack notificationTrack;
 
 	private native boolean createEncoder(int sampleRate);
 
@@ -334,96 +331,6 @@ public class MainActivity extends AppCompatActivity {
 
 	private String currentTime() {
 		return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
-	}
-
-	private void playRadioNotification() {
-		// Play the Orfeusz alert directly through the built-in speaker, even when a headset is connected.
-		try {
-			if (notificationTrack != null) {
-				try { notificationTrack.stop(); } catch (IllegalStateException ignored) { }
-				notificationTrack.release();
-				notificationTrack = null;
-			}
-			final int rate = 44100;
-			final java.util.ArrayList<Short> pcm = new java.util.ArrayList<>();
-			appendAlertTone(pcm, rate, 520, 160, 0.88f, false);
-			appendAlertSilence(pcm, rate, 28);
-			appendAlertTone(pcm, rate, 1040, 135, 0.84f, false);
-			appendAlertSilence(pcm, rate, 28);
-			appendAlertTone(pcm, rate, 0, 65, 0.30f, true);
-			appendAlertTone(pcm, rate, 1560, 170, 0.90f, false);
-			short[] samples = new short[pcm.size()];
-			for (int i = 0; i < samples.length; i++) samples[i] = pcm.get(i);
-			AudioAttributes attributes = new AudioAttributes.Builder()
-					.setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-					.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-					.build();
-			AudioFormat format = new AudioFormat.Builder()
-					.setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-					.setSampleRate(rate)
-					.setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-					.build();
-				int minBuffer = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-				int bufferBytes = Math.max(samples.length * 2, minBuffer);
-				notificationTrack = new AudioTrack.Builder()
-					.setAudioAttributes(attributes)
-					.setAudioFormat(format)
-					.setBufferSizeInBytes(bufferBytes)
-					.setTransferMode(AudioTrack.MODE_STATIC)
-					.build();
-			AudioManager manager = (AudioManager) getSystemService(AUDIO_SERVICE);
-			if (manager != null) {
-				for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-					if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-						notificationTrack.setPreferredDevice(device);
-						break;
-					}
-				}
-			}
-			if (notificationTrack.getState() == AudioTrack.STATE_INITIALIZED) {
-				notificationTrack.write(samples, 0, samples.length);
-				notificationTrack.setVolume(1.0f);
-				notificationTrack.play();
-				final AudioTrack playing = notificationTrack;
-				handler.postDelayed(() -> {
-					try { playing.stop(); } catch (IllegalStateException ignored) { }
-					playing.release();
-					if (notificationTrack == playing) notificationTrack = null;
-				}, samples.length * 1000L / rate + 250L);
-			} else {
-				notificationTrack.release();
-				notificationTrack = null;
-			}
-		} catch (Exception ignored) {
-			if (notificationTrack != null) {
-				try { notificationTrack.release(); } catch (Exception ignoredAgain) { }
-				notificationTrack = null;
-			}
-		}
-	}
-
-	private void appendAlertSilence(java.util.ArrayList<Short> pcm, int rate, int durationMs) {
-		int count = rate * durationMs / 1000;
-		for (int i = 0; i < count; i++) pcm.add((short) 0);
-	}
-
-	private void appendAlertTone(java.util.ArrayList<Short> pcm, int rate, int frequency, int durationMs, float amplitude, boolean noise) {
-		int count = rate * durationMs / 1000;
-		Random random = new Random(17);
-		float filteredNoise = 0f;
-		for (int i = 0; i < count; i++) {
-			float envelope = Math.min(1f, Math.min(i / (rate * 0.003f), (count - 1 - i) / (rate * (noise ? 0.012f : 0.018f))));
-			float value;
-			if (noise) {
-				filteredNoise = 0.62f * filteredNoise + 0.38f * (random.nextFloat() * 2f - 1f);
-				value = filteredNoise;
-			} else {
-				float phase = (float) (2.0 * Math.PI * frequency * i / rate);
-				value = 0.82f * (float) Math.sin(phase) + 0.18f * (float) Math.sin(phase * 2.0);
-			}
-			float shaped = (float) Math.tanh(1.8f * value * amplitude) / (float) Math.tanh(1.8f);
-			pcm.add((short) (32767f * 0.96f * shaped * Math.max(0f, envelope)));
-		}
 	}
 
 	private void notifyForMessage() {
