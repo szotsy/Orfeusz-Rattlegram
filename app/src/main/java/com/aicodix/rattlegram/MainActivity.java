@@ -1003,37 +1003,37 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void showAudioSettingsMenu() {
-		String[] rows = {
-				getString(R.string.input),
-				getString(R.string.audio_source),
-				getString(R.string.input_channel),
-				getString(R.string.output),
-				getString(R.string.output_channel),
-				getString(R.string.carrier_frequency),
-				getString(R.string.vox_settings),
-				getString(R.string.vox_opening_time)
-		};
-		ListView list = new ListView(this);
-		list.setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows) {
-			@Override public boolean isEnabled(int position) {
-				return position != 0 && position != 3 && position != 6;
-			}
-		});
-		AlertDialog dialog = new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+		String[] rows = {getString(R.string.input), getString(R.string.output)};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 				.setTitle(R.string.audio_settings)
-				.setView(list)
-				.setNegativeButton(R.string.close, null)
-				.create();
-		list.setOnItemClickListener((parent, view, position, id) -> {
-			switch (position) {
-				case 1: showAudioSourceSettings(); break;
-				case 2: showInputChannelSettings(); break;
-				case 4: showOutputChannelSettings(); break;
-				case 5: setCarrierFrequency(); break;
-				case 7: showNoiseSettings(); break;
-			}
-		});
-		dialog.show();
+				.setItems(rows, (dialog, which) -> {
+					if (which == 0) showInputSettingsMenu();
+					else showOutputSettingsMenu();
+				}).setNegativeButton(R.string.close, null).show();
+	}
+
+	private void showInputSettingsMenu() {
+		String[] rows = {getString(R.string.audio_source), getString(R.string.input_channel)};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.input)
+				.setItems(rows, (dialog, which) -> {
+					if (which == 0) showAudioSourceSettings();
+					else showInputChannelSettings();
+				}).setNegativeButton(R.string.back, (dialog, which) -> showAudioSettingsMenu()).show();
+	}
+
+	private void showOutputSettingsMenu() {
+		String[] rows = {getString(R.string.output_channel), getString(R.string.carrier_frequency),
+				getString(R.string.vox_opening_time)};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(R.string.output)
+				.setItems(rows, (dialog, which) -> {
+					switch (which) {
+						case 0: showOutputChannelSettings(); break;
+						case 1: setCarrierFrequency(); break;
+						case 2: showNoiseSettings(); break;
+					}
+				}).setNegativeButton(R.string.back, (dialog, which) -> showAudioSettingsMenu()).show();
 	}
 
 	private void showInputChannelSettings() {
@@ -1047,7 +1047,7 @@ public class MainActivity extends AppCompatActivity {
 					storeSettings();
 					initAudioRecord(true);
 					dialog.dismiss();
-				}).setNegativeButton(R.string.cancel, null).show();
+				}).setNegativeButton(R.string.back, (dialog, which) -> showInputSettingsMenu()).show();
 	}
 
 	private void showOutputChannelSettings() {
@@ -1063,7 +1063,7 @@ public class MainActivity extends AppCompatActivity {
 					initAudioTrack();
 					storeSettings();
 					dialog.dismiss();
-				}).setNegativeButton(R.string.cancel, null).show();
+				}).setNegativeButton(R.string.back, (dialog, which) -> showOutputSettingsMenu()).show();
 	}
 
 	private void showAudioSourceSettings() {
@@ -1082,7 +1082,7 @@ public class MainActivity extends AppCompatActivity {
 					storeSettings();
 					initAudioRecord(true);
 					dialog.dismiss();
-				}).setNegativeButton(R.string.cancel, null).show();
+				}).setNegativeButton(R.string.back, (dialog, which) -> showInputSettingsMenu()).show();
 	}
 
 	private void showNoiseSettings() {
@@ -1097,8 +1097,9 @@ public class MainActivity extends AppCompatActivity {
 				.setSingleChoiceItems(labels, checked, (dialog, which) -> {
 					setNoiseSymbols(values[which]);
 					dialog.dismiss();
-				}).setNegativeButton(R.string.cancel, null).show();
+				}).setNegativeButton(R.string.back, (dialog, which) -> showOutputSettingsMenu()).show();
 	}
+
 
 	private void setNoiseSymbols(int newNoiseSymbols) {
 		noiseSymbols = newNoiseSymbols;
