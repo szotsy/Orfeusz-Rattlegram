@@ -603,24 +603,28 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 float radius=distanceBearing[0]*pxPerMeter;
                 float qx=cx+(float)Math.sin(bearing)*radius, qy=cy-(float)Math.cos(bearing)*radius;
                 if(radius<=maxRadius){
-                    paint.setColor(0xff78d8a0); paint.setStrokeWidth(dp(2)); canvas.drawLine(cx,cy,qx,qy,paint);
+                    if(op.callsign.equals(selectedCallsign)){
+                        paint.setColor(0xff78d8a0); paint.setStrokeWidth(dp(2)); canvas.drawLine(cx,cy,qx,qy,paint);
+                    }
                     paint.setColor(op.color); canvas.drawCircle(qx,qy,dp(9),paint);
                     paint.setColor(Color.WHITE); paint.setStyle(Paint.Style.STROKE); canvas.drawCircle(qx,qy,dp(9),paint); paint.setStyle(Paint.Style.FILL);
                     paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
+                    paint.setShadowLayer(dp(3), 0f, 0f, Color.BLACK);
                     canvas.save();
-                    if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
+                    if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,qx,qy);
                     canvas.drawText(op.callsign,qx,qy-dp(16),paint);
                     canvas.restore();
+                    paint.clearShadowLayer();
                 } else {
                     float edge=maxRadius-dp(18), ex=cx+(float)Math.sin(bearing)*edge, ey=cy-(float)Math.cos(bearing)*edge;
                     paint.setColor(op.color); Path arrow=new Path(); arrow.moveTo(ex,ey-dp(11)); arrow.lineTo(ex-dp(8),ey+dp(7)); arrow.lineTo(ex,ey+dp(3)); arrow.lineTo(ex+dp(8),ey+dp(7)); arrow.close(); canvas.drawPath(arrow,paint);
-                    if(op.callsign.equals(selectedCallsign)){
-                        paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));
-                        canvas.save();
-                        if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
-                        canvas.drawText(op.callsign,ex,ey+dp(20),paint);
-                        canvas.restore();
-                    }
+                    paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));
+                    paint.setShadowLayer(dp(3), 0f, 0f, Color.BLACK);
+                    canvas.save();
+                    if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,ex,ey);
+                    canvas.drawText(op.callsign,ex,ey+dp(20),paint);
+                    canvas.restore();
+                    paint.clearShadowLayer();
                 }
             }
             paint.setColor(0xff69f02e); canvas.drawCircle(cx,cy,dp(10),paint);
@@ -638,11 +642,48 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             canvas.restore();
             canvas.restore();
         }
+        private void selectOperatorAt(float touchX, float touchY) {
+            if (ownLocation == null) return;
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float maxRadius = Math.min(getWidth(), getHeight()) * 0.44f;
+            float pxPerMeter = maxRadius / autoRangeMeters * offlineZoom;
+            float rotation = headingUp && !Float.isNaN(compassAzimuth)
+                    ? (float)Math.toRadians(-compassAzimuth) : 0f;
+            float cos = (float)Math.cos(rotation), sin = (float)Math.sin(rotation);
+            Operator nearest = null;
+            float nearestDistance = dp(26);
+            for (Operator op : operators.values()) {
+                float[] distanceBearing = new float[2];
+                Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(),
+                        op.latitude, op.longitude, distanceBearing);
+                float bearing = (float)Math.toRadians(distanceBearing[1]);
+                float radius = Math.min(distanceBearing[0] * pxPerMeter, maxRadius - dp(18));
+                float dx = (float)Math.sin(bearing) * radius;
+                float dy = -(float)Math.cos(bearing) * radius;
+                float screenX = cx + dx * cos - dy * sin;
+                float screenY = cy + dx * sin + dy * cos;
+                float hitDistance = (float)Math.hypot(touchX - screenX, touchY - screenY);
+                if (hitDistance <= nearestDistance) {
+                    nearestDistance = hitDistance;
+                    nearest = op;
+                }
+            }
+            if (nearest != null) {
+                selectedCallsign = nearest.callsign;
+                if (map != null) drawConnection(nearest);
+                invalidate();
+            }
+        }
+
         @Override public boolean onTouchEvent(MotionEvent event){
             if(event.getPointerCount()>=2){
                 float dx=event.getX(0)-event.getX(1),dy=event.getY(0)-event.getY(1),span=(float)Math.hypot(dx,dy);
                 if(event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN){pinchStart=span;pinchZoomStart=offlineZoom;return true;}
                 if(event.getActionMasked()==MotionEvent.ACTION_MOVE&&pinchStart>0f){offlineZoom=Math.max(0.5f,Math.min(12f,pinchZoomStart*span/pinchStart));invalidate();return true;}
+            }
+            if(event.getActionMasked()==MotionEvent.ACTION_UP && pinchStart==0f){
+                selectOperatorAt(event.getX(), event.getY());
+                return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_POINTER_UP||event.getActionMasked()==MotionEvent.ACTION_UP)pinchStart=0f;
             return true;
