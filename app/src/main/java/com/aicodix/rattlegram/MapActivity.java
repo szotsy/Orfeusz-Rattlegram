@@ -109,32 +109,27 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         root.setBackgroundColor(Color.rgb(17, 24, 29));
         LinearLayout actions = new LinearLayout(this);
         boolean compactControls = getResources().getConfiguration().screenWidthDp < 600;
-        actions.setOrientation(compactControls ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.setPadding(dp(12), dp(8), dp(12), dp(8));
+        actions.setPadding(compactControls ? dp(4) : dp(12), dp(4), compactControls ? dp(4) : dp(12), dp(4));
         actions.setBackgroundColor(Color.rgb(25, 35, 40));
         Button compassButton = new Button(this);
         compassButton.setText("ÉSZAK ↑");
         compassButton.setMinWidth(0);
-        onlineButton = new Button(this); onlineButton.setText("ONLINE TÉRKÉP");
-        offlineButton = new Button(this); offlineButton.setText("OFFLINE RADAR");
+        onlineButton = new Button(this); onlineButton.setText(compactControls ? "ONLINE" : "ONLINE TÉRKÉP");
+        offlineButton = new Button(this); offlineButton.setText(compactControls ? "RADAR" : "OFFLINE RADAR");
         onlineButton.setMinWidth(0);
         offlineButton.setMinWidth(0);
-        if (compactControls) {
-            compassButton.setTextSize(12);
-            onlineButton.setTextSize(12);
-            offlineButton.setTextSize(12);
-            actions.addView(compassButton, new LinearLayout.LayoutParams(-1, dp(44)));
-            LinearLayout mapModeActions = new LinearLayout(this);
-            mapModeActions.setOrientation(LinearLayout.HORIZONTAL);
-            mapModeActions.setGravity(Gravity.CENTER_VERTICAL);
-            mapModeActions.addView(onlineButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
-            mapModeActions.addView(offlineButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
-            actions.addView(mapModeActions, new LinearLayout.LayoutParams(-1, dp(44)));
-        } else {
-            actions.addView(compassButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
-            actions.addView(onlineButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
-            actions.addView(offlineButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        Button[] controlButtons = { compassButton, onlineButton, offlineButton };
+        for (Button button : controlButtons) {
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setMinimumHeight(0);
+            button.setIncludeFontPadding(false);
+            button.setSingleLine(true);
+            button.setPadding(compactControls ? dp(2) : dp(8), 0, compactControls ? dp(2) : dp(8), 0);
+            button.setTextSize(compactControls ? 10 : 12);
+            actions.addView(button, new LinearLayout.LayoutParams(0, dp(compactControls ? 40 : 48), 1f));
         }
         mapView = new MapView(this);
         offlineView = new OfflinePositionView(this);
