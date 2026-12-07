@@ -55,6 +55,7 @@
     <string name="quit">Kilépés</string>
     <string name="quit_prompt">Biztosan kilépsz? A háttérben futó rádióvétel is leáll.</string>
     <string name="close">Bezárás</string>
+    <string name="back">Vissza</string>
     <string name="okay">Rendben</string>
     <string name="cancel">Mégse</string>
     <string name="transmit">Adás indítása</string>
