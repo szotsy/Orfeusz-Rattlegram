@@ -9,15 +9,24 @@ android {
         applicationId "hu.orfeusz.rattlegram"
         minSdk 23
         targetSdk 36
-        versionCode 16
-        versionName "0.1.0-alpha7.5.3"
+        versionCode 17
+        versionName "1.0.0"
         externalNativeBuild {
             cmake { cppFlags '-std=c++17 -O3 -ffast-math -fno-exceptions -fno-rtti' }
         }
     }
     dependenciesInfo { includeInApk = false }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "orfeusz-release.jks")
+            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             crunchPngs false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
