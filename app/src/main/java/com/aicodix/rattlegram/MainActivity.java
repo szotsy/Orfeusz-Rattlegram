@@ -426,8 +426,12 @@ public class MainActivity extends AppCompatActivity {
 		}
 	}
 
-	private void vibrateForMessage() {
+	private void notifyForMessage() {
 		playRadioNotification();
+		vibrateForMessage();
+	}
+
+	private void vibrateForMessage() {
 		if (!vibrationEnabled) return;
 		try {
 			Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
@@ -510,12 +514,12 @@ public class MainActivity extends AppCompatActivity {
 
 	private void addLine(String call, String info) {
 		addString(getString(R.string.title_line, currentTime(), call, info), isOutgoingInfo(info));
-		if (!isOutgoingInfo(info) && (info.equals(getString(R.string.preamble_ping)) || info.equals(getString(R.string.received)))) vibrateForMessage();
+		if (!isOutgoingInfo(info) && (info.equals(getString(R.string.preamble_ping)) || info.equals(getString(R.string.received)))) notifyForMessage();
 	}
 
 	private void addMessage(String call, String info, String mesg) {
 		addString(getString(R.string.title_message, currentTime(), call, info, mesg), isOutgoingInfo(info));
-		if (!isOutgoingInfo(info)) vibrateForMessage();
+		if (!isOutgoingInfo(info)) notifyForMessage();
 	}
 
 	private void addString(String str) {
@@ -1147,6 +1151,7 @@ public class MainActivity extends AppCompatActivity {
 					.putInt(SENDER_COLOR_PREFIX + normalizedSender, senderColor)
 					.apply();
 			addLocationMessage(sender, getString(R.string.received), latitude, longitude, false);
+			notifyForMessage();
 		} catch (NumberFormatException ignored) { }
 	}
 
