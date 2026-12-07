@@ -88,7 +88,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private float compassAzimuth = Float.NaN;
-    private TextView viewMenuButton;
     private CompassToggleView compassToggle;
     private boolean offlineMode;
     private boolean initialAutoFitDone;
@@ -107,28 +106,15 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     @Override protected void onCreate(Bundle savedInstanceState) {
         MapLibre.getInstance(this);
         super.onCreate(savedInstanceState);
+        if (getSupportActionBar() != null) getSupportActionBar().hide();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 24, 29));
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(12), dp(4), dp(8), dp(4));
+        toolbar.setPadding(dp(8), dp(3), dp(8), dp(3));
         toolbar.setBackgroundColor(Color.rgb(25, 35, 40));
-
-        viewMenuButton = new TextView(this);
-        viewMenuButton.setTextColor(Color.WHITE);
-        viewMenuButton.setTextSize(14);
-        viewMenuButton.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        viewMenuButton.setGravity(Gravity.CENTER_VERTICAL);
-        viewMenuButton.setPadding(dp(12), 0, dp(12), 0);
-        viewMenuButton.setText("RADAR  ▾");
-        GradientDrawable menuBackground = new GradientDrawable();
-        menuBackground.setColor(Color.rgb(38, 55, 61));
-        menuBackground.setCornerRadius(dp(8));
-        menuBackground.setStroke(dp(1), Color.rgb(75, 105, 110));
-        viewMenuButton.setBackground(menuBackground);
-        toolbar.addView(viewMenuButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
 
         compassToggle = new CompassToggleView(this);
         compassToggle.setOnClickListener(v -> {
@@ -137,8 +123,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             applyMapOrientation();
             if (offlineView != null) offlineView.invalidate();
         });
-        LinearLayout.LayoutParams compassParams = new LinearLayout.LayoutParams(dp(52), dp(52));
-        compassParams.leftMargin = dp(8);
+        LinearLayout.LayoutParams compassParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        compassParams.gravity = Gravity.CENTER_VERTICAL;
         toolbar.addView(compassToggle, compassParams);
 
         mapView = new MapView(this, MapLibreMapOptions.createFromAttributes(this, null).textureMode(true));
@@ -162,7 +148,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
 
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(60)));
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(52)));
         root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
@@ -171,7 +157,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         root.addView(attribution);
         setContentView(root);
 
-        viewMenuButton.setOnClickListener(v -> showViewMenu());
         updateCompassToggle();
         mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
@@ -180,7 +165,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         updateCompassToggle();
         connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         // Both map renderers start visible by default; explicitly select exactly one.
-        setMapMode(!hasValidatedInternet());
+        setMapMode(getIntent().getBooleanExtra("open_radar", false) || !hasValidatedInternet());
         networkCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) { runOnUiThread(() -> updateNetworkMode()); }
             @Override public void onLost(Network network) { runOnUiThread(() -> updateNetworkMode()); }
@@ -270,21 +255,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         offlineMode = offline;
         if (offlineView != null) offlineView.setVisibility(offline ? View.VISIBLE : View.GONE);
         if (mapView != null) mapView.setVisibility(offline ? View.GONE : View.VISIBLE);
-        if (viewMenuButton != null) viewMenuButton.setText((offline ? "RADAR" : "TÉRKÉP") + "  ▾");
         if (offlineView != null) offlineView.invalidate();
-    }
-
-    private void showViewMenu() {
-        PopupMenu menu = new PopupMenu(this, viewMenuButton);
-        menu.getMenu().add(0, 1, 0, "Térkép");
-        menu.getMenu().add(0, 2, 1, "Radar");
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) setMapMode(false);
-            else if (item.getItemId() == 2) setMapMode(true);
-            else return false;
-            return true;
-        });
-        menu.show();
     }
 
     private void updateCompassToggle() {
