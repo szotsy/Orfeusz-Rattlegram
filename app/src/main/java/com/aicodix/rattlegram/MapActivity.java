@@ -108,22 +108,38 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 24, 29));
+        boolean compactControls = getResources().getConfiguration().screenWidthDp < 420;
         LinearLayout actions = new LinearLayout(this);
-        boolean compactControls = getResources().getConfiguration().screenWidthDp < 600;
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setOrientation(compactControls ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
         actions.setPadding(dp(4), dp(4), dp(4), dp(4));
         actions.setBackgroundColor(Color.rgb(25, 35, 40));
-        TextView compassButton = createMapControl(compactControls ? "ÉSZAK" : "ÉSZAK FELÉ", compactControls);
-        onlineButton = createMapControl(compactControls ? "ONLINE" : "ONLINE TÉRKÉP", compactControls);
-        offlineButton = createMapControl(compactControls ? "RADAR" : "OFFLINE RADAR", compactControls);
-        TextView[] controlButtons = { compassButton, onlineButton, offlineButton };
-        for (TextView button : controlButtons) {
-            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, -1, 1f);
-            buttonParams.setMargins(dp(3), 0, dp(3), 0);
-            actions.addView(button, buttonParams);
+        TextView compassButton = createMapControl(compactControls ? "ÉSZAK FELÉ" : "ÉSZAK FELÉ", false);
+        onlineButton = createMapControl(compactControls ? "ONLINE TÉRKÉP" : "ONLINE TÉRKÉP", false);
+        offlineButton = createMapControl(compactControls ? "OFFLINE RADAR" : "OFFLINE RADAR", false);
+        if (compactControls) {
+            LinearLayout topRow = new LinearLayout(this);
+            topRow.setOrientation(LinearLayout.HORIZONTAL);
+            topRow.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams topParams = new LinearLayout.LayoutParams(-1, dp(44));
+            LinearLayout.LayoutParams halfButton = new LinearLayout.LayoutParams(0, -1, 1f);
+            halfButton.setMargins(dp(3), 0, dp(3), 0);
+            topRow.addView(compassButton, new LinearLayout.LayoutParams(0, -1, 1f));
+            topRow.addView(onlineButton, new LinearLayout.LayoutParams(0, -1, 1f));
+            actions.addView(topRow, topParams);
+            LinearLayout.LayoutParams radarParams = new LinearLayout.LayoutParams(-1, dp(42));
+            radarParams.setMargins(dp(3), dp(3), dp(3), 0);
+            actions.addView(offlineButton, radarParams);
+            actions.setMinimumHeight(dp(94));
+        } else {
+            TextView[] controlButtons = { compassButton, onlineButton, offlineButton };
+            for (TextView button : controlButtons) {
+                LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
+                buttonParams.setMargins(dp(3), 0, dp(3), 0);
+                actions.addView(button, buttonParams);
+            }
+            actions.setMinimumHeight(dp(58));
         }
-        actions.setMinimumHeight(dp(compactControls ? 54 : 58));
         mapView = new MapView(this);
         offlineView = new OfflinePositionView(this);
         connectionInfo = new TextView(this);
@@ -146,12 +162,12 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         attribution.setGravity(Gravity.CENTER);
         attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
         attribution.setBackgroundColor(Color.rgb(25, 35, 40));
+        root.addView(actions, new LinearLayout.LayoutParams(-1, compactControls ? dp(98) : dp(58)));
         root.addView(connectionInfo);
         root.addView(compassInfo);
         mapContainer = new FrameLayout(this);
         mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
         mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
-        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(compactControls ? 54 : 58)));
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
@@ -262,7 +278,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         TextView control = new TextView(this);
         control.setText(label);
         control.setTextColor(Color.WHITE);
-        control.setTextSize(compact ? 11 : 13);
+        control.setTextSize(compact ? 12 : 13);
         control.setGravity(Gravity.CENTER);
         control.setSingleLine(true);
         control.setIncludeFontPadding(false);
