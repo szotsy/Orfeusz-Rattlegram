@@ -302,7 +302,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
 
     private void refreshOperatorFromPreferences(String callsign) {
         if (operatorPreferences == null) return;
-        if (map == null) { offlineView.invalidate(); return; }
         String id = callsign.trim().toUpperCase(Locale.ROOT);
         String own = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
                 .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
@@ -332,7 +331,8 @@ public class MapActivity extends AppCompatActivity implements LocationListener {
             }
             op.lastAgeMinute = System.currentTimeMillis() / 60000L;
             refreshOperatorMarker(op);
-            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id)) drawConnection(op);
+            if (offlineView != null) offlineView.invalidate();
+            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id) && map != null) drawConnection(op);
         } catch (NumberFormatException ignored) { }
     }
 
