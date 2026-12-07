@@ -147,4 +147,5 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
     <string name="location_sending">Getting location…</string>
     <string name="location_unavailable">Could not determine location. Check GPS.</string>
     <string name="location_permission">Location access is required to share your position.</string>
+    <string name="radar_title">Radar</string>
 </resources>
