@@ -1084,6 +1084,7 @@ public class MainActivity extends AppCompatActivity {
 					storeSettings();
 					initAudioRecord(true);
 					dialog.dismiss();
+					showInputSettingsMenu();
 				}).setNegativeButton(R.string.back, (dialog, which) -> showInputSettingsMenu()).show();
 	}
 
