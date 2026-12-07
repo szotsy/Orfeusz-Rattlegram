@@ -1047,6 +1047,7 @@ public class MainActivity extends AppCompatActivity {
 					storeSettings();
 					initAudioRecord(true);
 					dialog.dismiss();
+					showInputSettingsMenu();
 				}).setNegativeButton(R.string.back, (dialog, which) -> showInputSettingsMenu()).show();
 	}
 
@@ -1063,6 +1064,7 @@ public class MainActivity extends AppCompatActivity {
 					initAudioTrack();
 					storeSettings();
 					dialog.dismiss();
+					showOutputSettingsMenu();
 				}).setNegativeButton(R.string.back, (dialog, which) -> showOutputSettingsMenu()).show();
 	}
 
@@ -1097,6 +1099,7 @@ public class MainActivity extends AppCompatActivity {
 				.setSingleChoiceItems(labels, checked, (dialog, which) -> {
 					setNoiseSymbols(values[which]);
 					dialog.dismiss();
+					showOutputSettingsMenu();
 				}).setNegativeButton(R.string.back, (dialog, which) -> showOutputSettingsMenu()).show();
 	}
 
@@ -1376,7 +1379,9 @@ public class MainActivity extends AppCompatActivity {
 			carrierFrequency = picker.getValue() * 50 + minCarrierFrequency;
 			storeSettings();
 		});
-		builder.show();
+		AlertDialog dialog = builder.create();
+		dialog.setOnDismissListener(ignored -> showOutputSettingsMenu());
+		dialog.show();
 	}
 
 	private void editCallSign() {
