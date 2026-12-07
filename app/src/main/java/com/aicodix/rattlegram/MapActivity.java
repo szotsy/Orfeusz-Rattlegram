@@ -171,7 +171,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         compassInfo.setBackgroundColor(Color.rgb(25, 35, 40));
         mapOverlay.addView(compassInfo, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        mapOverlay.setVisibility(View.VISIBLE);
+        mapOverlay.setAlpha(1f);
+        mapOverlay.setElevation(dp(24));
+        mapOverlay.setTranslationZ(dp(24));
+        mapOverlay.setClipChildren(false);
+        mapOverlay.setClipToPadding(false);
+        actions.setElevation(dp(25));
+        connectionInfo.setElevation(dp(25));
+        compassInfo.setElevation(dp(25));
         mapContainer.addView(mapOverlay, overlayParams);
+        mapOverlay.bringToFront();
         root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(attribution);
         setContentView(root);
