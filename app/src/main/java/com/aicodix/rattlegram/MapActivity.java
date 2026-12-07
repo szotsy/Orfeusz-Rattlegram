@@ -482,9 +482,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         ownMarker = map.addMarker(new MarkerOptions().position(position)
                 .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_own_short), OR_GREEN, 0L)))
                 .title(getString(R.string.map_my_location)));
+        double followZoom = centeredOnLocation ? map.getCameraPosition().zoom : 14.0;
         map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newCameraPosition(
                 new CameraPosition.Builder().target(position)
-                        .zoom(Math.max(14.0, map.getCameraPosition().zoom))
+                        .zoom(followZoom)
                         .bearing(headingUp && !Float.isNaN(compassAzimuth) ? compassAzimuth : 0.0)
                         .build()));
         centeredOnLocation = true;
