@@ -6,6 +6,24 @@ Orfeusz Rattlegram (OR) is an independent Android application built on the audio
 
 > **Status:** public alpha release. Current release: `0.1.0-alpha7.5.3`. The application is under active development; alpha features and stability may change.
 
+## Screenshots
+
+**Messages – organized conversation view**
+
+![Organized incoming and outgoing messages](docs/Screenshot_20261208_094700_Orfeusz%20Rattlegram.jpg)
+
+**Menu – quick access to the main features**
+
+![Application main menu](docs/Screenshot_20261208_094707_Orfeusz%20Rattlegram.jpg)
+
+**Online map – own position and received stations**
+
+![Online map showing stations and the connecting distance line](docs/Screenshot_20261208_094730_Orfeusz%20Rattlegram.jpg)
+
+**Offline radar – stations and distance rings without an internet connection**
+
+![Offline radar with distance rings and station markers](docs/Screenshot_20261208_094742_Orfeusz%20Rattlegram.jpg)
+
 ## What does Orfeusz add to Rattlegram?
 
 The original Rattlegram provides the audio-frequency modem transport. Orfeusz builds on it and adds these application-level features:
