@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/import-upstream.yml"
       - "app/build.gradle"
+      - "app/proguard-rules.pro"
+      - "gradle.properties"
       - "app/src/**"
   workflow_dispatch:
 

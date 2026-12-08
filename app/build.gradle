@@ -3,19 +3,34 @@ plugins {
 }
 
 android {
+    namespace 'com.aicodix.rattlegram'
     compileSdk = 36
     ndkVersion "28.2.13676358"
+
     defaultConfig {
         applicationId "hu.orfeusz.rattlegram"
         minSdk 23
         targetSdk 36
         versionCode 17
         versionName "1.0.0"
+
+        // The supported Orfeusz devices use 64-bit ARM. Do not bundle unused
+        // x86 or 32-bit native binaries into every APK.
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+
         externalNativeBuild {
-            cmake { cppFlags '-std=c++17 -O3 -ffast-math -fno-exceptions -fno-rtti' }
+            cmake {
+                cppFlags '-std=c++17 -O3 -ffast-math -fno-exceptions -fno-rtti'
+            }
         }
     }
-    dependenciesInfo { includeInApk = false }
+
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     signingConfigs {
         release {
             storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "orfeusz-release.jks")
@@ -24,43 +39,36 @@ android {
             keyPassword System.getenv("ANDROID_KEY_PASSWORD")
         }
     }
+
     buildTypes {
         release {
             signingConfig signingConfigs.release
             crunchPngs false
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
-    buildFeatures { viewBinding true }
-    namespace 'com.aicodix.rattlegram'
+
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+    }
 }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'com.google.android.material:material:1.14.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
-    implementation 'org.maplibre.gl:android-sdk:13.6.1' // Map rendering
-// Build validation after GPS sharing and map download UI.
+    implementation 'org.maplibre.gl:android-sdk:13.6.1'
 }
-
-// Trigger rebuild after MapLibre icon factory compatibility fix.
-
-// Rebuild after final map, launcher icon, and Hungarian UI polish.
-
-// Verify original app icon, bell button, and persistent operator map positions.
-
-// Verify supplied OR launcher, shared operator color preferences, and map connection line.
-
-// Rebuild shared marker selection and distance-line handling.
-
-// Rebuild using the exact supplied OR icon image and selectable shared-location marker.
-
-// Rebuild persisted operator color and exact launcher artwork.
-
-// Trigger signed 1.0.0 release build.

@@ -95,10 +95,7 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
 \nPolar dekódolás: https://github.com/aicodix/code
 \nDigitális jelfeldolgozás: https://github.com/aicodix/dsp</string>
     <string name="map_title">Térkép</string>
-    <string name="map_download">Térképek letöltése</string>
-    <string name="map_data_warning_title">Mobiladat-használat</string>
-    <string name="map_data_warning">A térképek letöltése jelentős mobiladat-forgalommal és tárhelyhasználattal járhat. Lehetőleg Wi-Fi-t használj. Az offline térképcsomagok még előkészítés alatt állnak.</string>
-    <string name="map_download_unavailable">Az offline térképcsomagok előkészítése folyamatban van. Addig az online térkép használható.</string>
+
     <string name="map_my_location">Saját pozíció</string>
     <string name="map_location_permission">A saját pozíció megjelenítéséhez helyhozzáférés szükséges.</string>
     <string name="map_location_unavailable">A jelenlegi pozíció nem érhető el. Ellenőrizd, hogy a helymeghatározás be van-e kapcsolva.</string>

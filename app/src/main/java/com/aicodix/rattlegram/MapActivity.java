@@ -89,7 +89,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private Sensor rotationSensor;
     private float compassAzimuth = Float.NaN;
     private CompassToggleView compassToggle;
-    private boolean offlineMode;
     private boolean initialAutoFitDone;
     private float offlineZoom = 1f, pinchStart = 0f, pinchZoomStart = 1f;
 
@@ -253,7 +252,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             Toast.makeText(this, "A térképhez internetkapcsolat szükséges", Toast.LENGTH_SHORT).show();
             offline = true;
         }
-        offlineMode = offline;
         if (offlineView != null) offlineView.setVisibility(offline ? View.VISIBLE : View.GONE);
         if (mapView != null) mapView.setVisibility(offline ? View.GONE : View.VISIBLE);
         if (offlineView != null) offlineView.invalidate();
@@ -565,16 +563,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             drawConnection(operators.get(selectedCallsign));
         else
             updateDistanceInfo();
-    }
-
-    private void showDownloadWarning() {
-        new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-                .setTitle(R.string.map_data_warning_title).setMessage(R.string.map_data_warning)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.okay, (dialog, which) ->
-                        new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-                                .setMessage(R.string.map_download_unavailable).setPositiveButton(R.string.okay, null).show())
-                .show();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {

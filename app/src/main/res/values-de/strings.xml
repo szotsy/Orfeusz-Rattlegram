@@ -109,10 +109,7 @@ Nur die decodierten Textnachrichten werden dauerhaft auf deinem Gerät gespeiche
 \n\nOrfeusz Rattlegram wurde mit den oben aufgeführten Komponenten erstellt.</string>
     <string name="base37_characters">(Leerzeichen, 0–9, A–Z)</string>
     <string name="map_title">Karte</string>
-    <string name="map_download">Karten herunterladen</string>
-    <string name="map_data_warning_title">Nutzung mobiler Daten</string>
-    <string name="map_data_warning">Kartendownloads können viele mobile Daten und Speicherplatz verbrauchen. Verwende möglichst WLAN. Offline-Kartenpakete sind noch nicht verfügbar.</string>
-    <string name="map_download_unavailable">Offline-Kartenpakete werden vorbereitet. Bis dahin kannst du die Onlinekarte verwenden.</string>
+
     <string name="map_my_location">Mein Standort</string>
     <string name="map_location_permission">Zum Anzeigen deiner Position ist eine Standortberechtigung erforderlich.</string>
     <string name="map_location_unavailable">Der aktuelle Standort ist nicht verfügbar. Prüfe, ob die Standortdienste aktiviert sind.</string>

@@ -109,10 +109,7 @@
 \n\nOrfeusz Rattlegram создан с использованием перечисленных выше компонентов.</string>
     <string name="base37_characters">(пробел, 0–9, A–Z)</string>
     <string name="map_title">Карта</string>
-    <string name="map_download">Скачать карты</string>
-    <string name="map_data_warning_title">Использование мобильных данных</string>
-    <string name="map_data_warning">Загрузка карт может потребовать большого объёма мобильного трафика и памяти. По возможности используйте Wi-Fi. Пакеты офлайн-карт пока недоступны.</string>
-    <string name="map_download_unavailable">Пакеты офлайн-карт готовятся. Пока можно пользоваться онлайн-картой.</string>
+
     <string name="map_my_location">Моё местоположение</string>
     <string name="map_location_permission">Для отображения вашего положения требуется разрешение на доступ к геоданным.</string>
     <string name="map_location_unavailable">Текущее местоположение недоступно. Проверьте, включены ли службы геолокации.</string>
