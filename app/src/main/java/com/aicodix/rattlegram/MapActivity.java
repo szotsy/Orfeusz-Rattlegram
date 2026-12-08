@@ -519,9 +519,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         try {
             if (locationManager != null) {
                 if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER))
-                    locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f, this);
+                    locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5000L, 10f, this);
                 else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
-                    locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this);
+                    locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 10f, this);
             }
         } catch (SecurityException ignored) { }
     }
@@ -776,19 +776,25 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         if(event.sensor.getType()==Sensor.TYPE_ROTATION_VECTOR){float[] r=new float[9];float[] o=new float[3];SensorManager.getRotationMatrixFromVector(r,event.values);SensorManager.getOrientation(r,o);compassAzimuth=(float)((Math.toDegrees(o[0])+360.0)%360.0);}
         else if(event.sensor.getType()==Sensor.TYPE_ORIENTATION) compassAzimuth=(event.values[0]+360f)%360f;
         updateCompassToggle();
-        if(offlineView!=null)offlineView.invalidate();
-        applyMapOrientation();
+        // The radar only needs redraws while heading-up mode is active.
+        if (headingUp) {
+            if (offlineView != null) offlineView.invalidate();
+            applyMapOrientation();
+        }
     }
     private void applyMapOrientation() {
-        if (map == null) return;
+        if (map == null || !headingUp || Float.isNaN(compassAzimuth)) return;
         try {
-            map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.bearingTo(
-                    headingUp && !Float.isNaN(compassAzimuth) ? compassAzimuth : 0f));
+            float currentBearing = (float) map.getCameraPosition().bearing;
+            float difference = Math.abs(((compassAzimuth - currentBearing + 540f) % 360f) - 180f);
+            // Avoid continuous camera animations and tiny sensor-noise updates.
+            if (difference >= 2f)
+                map.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.bearingTo(compassAzimuth));
         } catch (Exception ignored) { }
     }
     @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
     @Override protected void onStart() { super.onStart(); mapView.onStart(); }
-    @Override protected void onResume() { super.onResume(); mapView.onResume(); if(sensorManager!=null&&rotationSensor!=null)sensorManager.registerListener(this,rotationSensor,SensorManager.SENSOR_DELAY_UI); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
+    @Override protected void onResume() { super.onResume(); mapView.onResume(); if(sensorManager!=null&&rotationSensor!=null)sensorManager.registerListener(this,rotationSensor,SensorManager.SENSOR_DELAY_NORMAL); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
     @Override protected void onPause() { if(sensorManager!=null)sensorManager.unregisterListener(this); if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
     @Override protected void onStop() { mapView.onStop(); super.onStop(); }
     @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
