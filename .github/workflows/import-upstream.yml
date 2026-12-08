@@ -84,24 +84,7 @@ jobs:
           "$SDKMANAGER" --licenses </dev/null >/dev/null
           PACKAGES=( "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" )
           "$SDKMANAGER" --install "${PACKAGES[@]}"
-      - name: Prepare Android release signing key
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64"
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/orfeusz-release.jks"
-          test -s "$RUNNER_TEMP/orfeusz-release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/orfeusz-release.jks" >> "$GITHUB_ENV"
       - name: Build debug APK
-        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[release]')
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --stacktrace
@@ -113,15 +96,6 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Build signed release APK
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          chmod +x ./gradlew
-          ./gradlew assembleRelease --stacktrace
       - name: Prepare release APK
         id: release
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
@@ -129,8 +103,8 @@ jobs:
           set -euo pipefail
           VERSION_NAME="$(grep -m1 -oP 'versionName\\s+"\\K[^"]+' app/build.gradle)"
           test "$VERSION_NAME" = "1.0.0"
-          APK="orfeusz-rattlegram-${VERSION_NAME}.apk"
-          cp app/build/outputs/apk/release/*.apk "$APK"
+          APK="orfeusz-rattlegram-${VERSION_NAME}-debug.apk"
+          cp app/build/outputs/apk/debug/*.apk "$APK"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
       - name: Remove previous alpha release
