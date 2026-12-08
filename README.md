@@ -6,6 +6,24 @@ Az Orfeusz Rattlegram (OR) az eredeti [Rattlegram](https://github.com/aicodix/ra
 
 > **Állapot:** nyilvános alfa kiadás. A jelenlegi kiadás: `0.1.0-alpha7.5.3`. Az alkalmazás aktív fejlesztés alatt áll; az alfa funkciói és stabilitása változhat.
 
+## Képernyőképek
+
+**Üzenetek – rendezett beszélgetésnézet**
+
+![Rendezett beérkező és elküldött üzenetek](docs/Screenshot_20261208_094700_Orfeusz%20Rattlegram.jpg)
+
+**Menü – gyors hozzáférés a fő funkciókhoz**
+
+![Az alkalmazás főmenüje](docs/Screenshot_20261208_094707_Orfeusz%20Rattlegram.jpg)
+
+**Online térkép – saját és fogadott állomások**
+
+![Online térkép az állomásokkal és a távolságot jelző összekötő vonallal](docs/Screenshot_20261208_094730_Orfeusz%20Rattlegram.jpg)
+
+**Offline radar – állomások és távolsággyűrűk internetkapcsolat nélkül**
+
+![Offline radar távolsággyűrűkkel és állomásjelölésekkel](docs/Screenshot_20261208_094742_Orfeusz%20Rattlegram.jpg)
+
 ## Mit ad hozzá az eredeti Rattlegramhoz?
 
 Az eredeti Rattlegram biztosítja a hangfrekvenciás modemes átvitelt. Az Orfeusz erre építve az alábbi alkalmazásszintű funkciókat adja hozzá:
