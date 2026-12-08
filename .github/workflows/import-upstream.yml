@@ -101,7 +101,7 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
         run: |
           set -euo pipefail
-          VERSION_NAME="$(grep -m1 -oP 'versionName\\s+"\\K[^"]+' app/build.gradle)"
+          VERSION_NAME="$(sed -n 's/.*versionName[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle | head -n1)"
           test "$VERSION_NAME" = "1.0.0"
           APK="orfeusz-rattlegram-${VERSION_NAME}-debug.apk"
           cp app/build/outputs/apk/debug/*.apk "$APK"
