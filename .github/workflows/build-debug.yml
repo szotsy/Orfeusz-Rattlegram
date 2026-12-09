@@ -47,7 +47,7 @@ jobs:
 
       - name: Install Android build packages
         run: |
-          set -euo pipefail
+          set -eu
           ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort | tail -n1)"
