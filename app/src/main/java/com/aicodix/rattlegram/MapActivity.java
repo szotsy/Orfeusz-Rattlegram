@@ -213,7 +213,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             if (markerEnd < 0) continue;
             String[] coords = raw.substring(LOCATION_MARKER.length(), markerEnd).split(",", 2);
             if (coords.length != 2) continue;
-            String[] fields = raw.substring(markerEnd + 2).split("\\n", 2)[0].split(" - ", 3);
+            String[] fields = raw.substring(markerEnd + 2).split("\n", 2)[0].split(" - ", 3);
             if (fields.length < 2) continue;
             String sender = fields[1].trim().toUpperCase(Locale.ROOT);
             if (sender.isEmpty() || sender.equals(ownCall) || operators.containsKey(sender)) continue;
@@ -410,10 +410,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         String ownCall = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
                 .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
         StringBuilder gpx = new StringBuilder(512 + operators.size() * 180);
-        gpx.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n")
+        gpx.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
                 .append("<gpx version=\"1.1\" creator=\"Orfeusz Rattlegram\" ")
-                .append("xmlns=\"http://www.topografix.com/GPX/1/1\">\\n")
-                .append("<metadata><name>Orfeusz állomások</name></metadata>\\n");
+                .append("xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+                .append("<metadata><name>Orfeusz állomások</name></metadata>\n");
 
         // Own station is marked green; partner stations are marked orange.
         if (ownLocation != null && isValidCoordinate(ownLocation.getLatitude(), ownLocation.getLongitude())) {
@@ -460,7 +460,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 .append("\" lon=\"").append(String.format(Locale.US, "%.7f", longitude)).append("\">")
                 .append("<name>").append(escapeXml(name)).append("</name>")
                 .append("<desc>").append(escapeXml(description)).append("</desc>")
-                .append("</wpt>\\n");
+                .append("</wpt>\n");
     }
 
     private String escapeXml(String value) {
@@ -647,7 +647,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                     arrow.lineTo(ex, ey + dp(3));
                     arrow.lineTo(ex + dp(8), ey + dp(7));
                     arrow.close();
+                    canvas.save();
+                    canvas.rotate(distanceBearing[1], ex, ey);
                     canvas.drawPath(arrow, paint);
+                    canvas.restore();
                     paint.setColor(Color.WHITE);
                     paint.setTextAlign(Paint.Align.CENTER);
                     paint.setTextSize(dp(11));
