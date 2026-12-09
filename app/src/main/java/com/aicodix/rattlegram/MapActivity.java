@@ -156,7 +156,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         loadOperatorPositions();
         handleSharedLocationIntent();
         updateDistanceInfo();
-        requestAndShowLocation();
     }
 
     private int dp(int value) {
@@ -751,7 +750,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         if (operatorPreferences != null)
             operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener);
         loadOperatorPositions();
-        handleSharedLocationIntent();
         requestAndShowLocation();
     }
 
