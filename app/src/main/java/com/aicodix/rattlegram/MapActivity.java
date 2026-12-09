@@ -240,6 +240,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             }
         }
         fitAllPositions();
+        updateDistanceInfo();
     }
 
     private void loadOperatorPositionsFrom(SharedPreferences prefs, String ownCall) {
