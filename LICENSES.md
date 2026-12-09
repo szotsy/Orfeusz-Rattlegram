@@ -6,9 +6,7 @@ This repository contains code under more than one license. The root `LICENSE` fi
 |---|---|---|
 | Original Orfeusz-specific application code and contributions | GPL-3.0-only | See [LICENSE](LICENSE) |
 | Imported Rattlegram source | 0BSD | See [RATTLEGRAM-0BSD.txt](THIRD_PARTY_LICENSES/RATTLEGRAM-0BSD.txt) |
-| MapLibre Native Android SDK | BSD-2-Clause | See [MAPLIBRE-BSD-2-CLAUSE.txt](THIRD_PARTY_LICENSES/MAPLIBRE-BSD-2-CLAUSE.txt) |
 | AndroidX and Material Components dependencies | Apache-2.0 | See upstream project notices |
-| Map data and styles | Separate data/style terms | See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 
 ## Important
 

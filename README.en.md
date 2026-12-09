@@ -4,7 +4,7 @@
 
 Orfeusz Rattlegram (OR) is an independent Android application built on the audio modem from the original [Rattlegram](https://github.com/aicodix/rattlegram) project. It extends Rattlegram's radio text messaging with a practical operator interface, background reception and radio-based position sharing.
 
-> **Status:** public alpha release. Current release: `0.1.0-alpha7.5.3`. The application is under active development; alpha features and stability may change.
+> **Status:** the `1.0.0` debug build has been built on the development branch; the `main` branch and release tag remain unchanged.
 
 ## Screenshots
 
@@ -15,10 +15,6 @@ Orfeusz Rattlegram (OR) is an independent Android application built on the audio
 **Menu – quick access to the main features**
 
 ![Application main menu](docs/Screenshot_20261208_094707_Orfeusz%20Rattlegram.jpg)
-
-**Online map – own position and received stations**
-
-![Online map showing stations and the connecting distance line](docs/Screenshot_20261208_094730_Orfeusz%20Rattlegram.jpg)
 
 **Offline radar – stations and distance rings without an internet connection**
 
@@ -32,10 +28,10 @@ The original Rattlegram provides the audio-frequency modem transport. Orfeusz bu
 - **Message log:** received and transmitted messages, sender callsigns and timestamps are shown in a readable conversation-style interface.
 - **Ping:** send a short radio test message and receive incoming ping notifications.
 - **GPS position transmission:** manually send the device's current coordinates as radio data.
-- **Incoming position handling:** received coordinates are saved per callsign and can be displayed later on the map.
-- **Online map:** view your own position and received stations, select a station, see distance and a connecting line.
+- **Incoming position handling:** received coordinates are saved per callsign and displayed on the radar.
 - **Offline radar:** a radar-style view of received stations around your own position, usable without a network connection.
-- **Compass:** north-up or heading-up orientation in the map and radar views.
+- **Organic Maps export:** one tap exports all current partner positions to a GPX file with each partner's callsign as its waypoint name; Orfeusz opens Organic Maps directly, or opens Google Play if it is not installed.
+- **Compass:** north-up or heading-up orientation in the radar view.
 - **Station handling:** received stations have individual markers; select which station's distance and connection you want to inspect.
 - **Flexible audio settings:** configure the input audio source, receive and transmit channels, sample rate, carrier frequency and transmission mode.
 - **Receive-level meter:** visual feedback for the incoming audio signal level.
@@ -52,7 +48,7 @@ The original Rattlegram provides the audio-frequency modem transport. Orfeusz bu
 | Message log and conversation bubbles | Basic interface | Extended operator interface |
 | Background reception service | Not part of the original app | Yes |
 | GPS position send/receive | No | Yes |
-| Online map with station positions | No | Yes |
+| Export of named partner points to Organic Maps | No | Yes |
 | Offline radar | No | Yes |
 | Distance and compass | No | Yes |
 | Per-station markers | No | Yes |
@@ -64,20 +60,21 @@ The differences are at the application level. OR does not claim greater radio ra
 
 - GPS position transmission is currently **manual**; automatic or scheduled position reports are not implemented.
 - Position sharing is sent as radio data, not through an internet-based tracking service.
-- The offline radar is not a downloadable offline map package; it displays positions, directions and distances.
+- The offline radar is not a downloadable map package; it displays own and partner positions, directions and distances.
+- Organic Maps is a separate app; Orfeusz hands off named partner points using the GPX format.
 - Background reception requires microphone permission and the Android foreground-service mechanism. Some manufacturer power-management policies may interrupt it.
 - Sharing the original Rattlegram modem does not mean that unmodified Rattlegram clients can interpret OR's custom GPS payload format.
 
 ## Download
 
-The latest alpha APK and release notes are available on [GitHub Releases](https://github.com/szotsy/Orfeusz-Rattlegram/releases).
+The development-branch debug APK is available in the artifacts of the [GitHub Actions build](https://github.com/szotsy/Orfeusz-Rattlegram/actions/runs/48234462830). This is not a public release yet.
 
 ## Requirements
 
 - Android 6.0 (API 23) or later.
 - Microphone permission for radio reception.
 - Location permission for GPS features.
-- Internet access for the online map; the offline radar works without internet.
+- Organic Maps must be installed to import exported points; if it is missing, Orfeusz opens its Google Play listing.
 
 ## Build
 

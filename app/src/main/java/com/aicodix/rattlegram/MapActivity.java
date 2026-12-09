@@ -1,23 +1,21 @@
 package com.aicodix.rattlegram;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -28,69 +26,47 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
-import org.maplibre.android.MapLibre;
-import org.maplibre.android.annotations.Marker;
-import org.maplibre.android.annotations.MarkerOptions;
-import org.maplibre.android.annotations.Polyline;
-import org.maplibre.android.annotations.PolylineOptions;
-import org.maplibre.android.annotations.IconFactory;
-import org.maplibre.android.camera.CameraPosition;
-import org.maplibre.android.geometry.LatLng;
-import org.maplibre.android.geometry.LatLngBounds;
-import org.maplibre.android.maps.MapView;
-import org.maplibre.android.maps.MapLibreMapOptions;
-import org.maplibre.android.maps.MapLibreMap;
-
-import java.util.ArrayList;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 public class MapActivity extends AppCompatActivity implements LocationListener, SensorEventListener {
     private static final int LOCATION_PERMISSION_REQUEST = 41;
-    private static final String STYLE_URL = "asset://styles/orfeusz_outdoor.json";
     private static final String LOCATION_MARKER = "[[OR_LOC:";
     private static final String OUTGOING_MARKER = "[[OR_OUT]]";
+    private static final String ORGANIC_MAPS_PACKAGE = "app.organicmaps";
     private static final int OR_GREEN = Color.rgb(105, 240, 46);
-    private MapView mapView;
+
     private OfflinePositionView offlineView;
-    private ConnectivityManager connectivityManager;
-    private ConnectivityManager.NetworkCallback networkCallback;
-    private FrameLayout mapContainer;
-    private MapLibreMap map;
     private LocationManager locationManager;
-    private Marker ownMarker;
-    private Polyline connectionLine;
     private TextView connectionInfo;
     private Location ownLocation;
     private SharedPreferences operatorPreferences;
-    // Position markers are updated only by the SharedPreferences location event.
     private final SharedPreferences.OnSharedPreferenceChangeListener locationListener = (prefs, key) -> {
         if (key != null && key.startsWith("operatorLocation_"))
             refreshOperatorFromPreferences(key.substring("operatorLocation_".length()));
     };
-    private final Map<Marker, Operator> operatorMarkers = new HashMap<>();
     private final Map<String, Operator> operators = new HashMap<>();
     private String selectedCallsign;
-    private boolean centeredOnLocation;
-    private boolean headingUp = false;
+    private boolean headingUp;
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private float compassAzimuth = Float.NaN;
     private CompassToggleView compassToggle;
-    private boolean initialAutoFitDone;
-    private float offlineZoom = 1f, pinchStart = 0f, pinchZoomStart = 1f;
+    private float offlineZoom = 1f;
 
     private static class Operator {
         String callsign;
@@ -98,34 +74,43 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         int color;
         long updatedAt;
         long lastAgeMinute = -1L;
-        Marker marker;
-        Operator(String callsign, double latitude, double longitude, int color, long updatedAt) { this.callsign = callsign; this.latitude = latitude; this.longitude = longitude; this.color = color; this.updatedAt = updatedAt; }
+        Operator(String callsign, double latitude, double longitude, int color, long updatedAt) {
+            this.callsign = callsign;
+            this.latitude = latitude;
+            this.longitude = longitude;
+            this.color = color;
+            this.updatedAt = updatedAt;
+        }
     }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
-        MapLibre.getInstance(this);
         super.onCreate(savedInstanceState);
         if (getSupportActionBar() != null) getSupportActionBar().hide();
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(8), dp(6), dp(8), dp(8));
         root.setBackgroundColor(Color.rgb(17, 24, 29));
-        LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setOrientation(LinearLayout.HORIZONTAL);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(8), dp(3), dp(8), dp(3));
-        toolbar.setBackgroundColor(Color.rgb(25, 35, 40));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText(R.string.map_radar_title);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(16);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setPadding(dp(8), 0, dp(8), 0);
+        header.addView(title, new LinearLayout.LayoutParams(0, dp(48), 1f));
 
         compassToggle = new CompassToggleView(this);
         compassToggle.setOnClickListener(v -> {
             headingUp = !headingUp;
             updateCompassToggle();
-            applyMapOrientation();
             if (offlineView != null) offlineView.invalidate();
         });
-        LinearLayout.LayoutParams compassParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        compassParams.gravity = Gravity.CENTER_VERTICAL;
-        mapView = new MapView(this, MapLibreMapOptions.createFromAttributes(this, null).textureMode(true));
-        offlineView = new OfflinePositionView(this);
+        header.addView(compassToggle, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        root.addView(header);
 
         connectionInfo = new TextView(this);
         connectionInfo.setTextColor(Color.WHITE);
@@ -136,146 +121,85 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         connectionInfo.setPadding(dp(14), dp(7), dp(14), dp(7));
         connectionInfo.setBackgroundColor(Color.rgb(25, 35, 40));
         connectionInfo.setText("Válassz állomást a távolság kijelzéséhez");
-
-        TextView attribution = new TextView(this);
-        attribution.setText(R.string.map_attribution);
-        attribution.setTextColor(Color.WHITE);
-        attribution.setTextSize(11);
-        attribution.setGravity(Gravity.CENTER);
-        attribution.setPadding(dp(6), dp(4), dp(6), dp(4));
-        attribution.setBackgroundColor(Color.rgb(25, 35, 40));
-
         root.addView(connectionInfo, new LinearLayout.LayoutParams(-1, -2));
-        mapContainer = new FrameLayout(this);
-        mapContainer.addView(mapView, new FrameLayout.LayoutParams(-1, -1));
-        mapContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams compassOverlayParams = new FrameLayout.LayoutParams(
-                dp(48), dp(48), Gravity.TOP | Gravity.END);
-        compassOverlayParams.setMargins(0, dp(12), dp(12), 0);
-        mapContainer.addView(compassToggle, compassOverlayParams);
-        root.addView(mapContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(attribution);
+
+        FrameLayout radarContainer = new FrameLayout(this);
+        offlineView = new OfflinePositionView(this);
+        radarContainer.addView(offlineView, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(radarContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        Button exportButton = new Button(this);
+        exportButton.setText(R.string.organic_maps_export);
+        exportButton.setAllCaps(false);
+        exportButton.setTextColor(Color.WHITE);
+        android.graphics.drawable.GradientDrawable buttonBackground = new android.graphics.drawable.GradientDrawable();
+        buttonBackground.setColor(Color.rgb(35, 85, 45));
+        buttonBackground.setCornerRadius(dp(10));
+        buttonBackground.setStroke(dp(1), OR_GREEN);
+        exportButton.setBackground(buttonBackground);
+        exportButton.setOnClickListener(v -> exportPointsToOrganicMaps());
+        LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(-1, dp(54));
+        exportParams.topMargin = dp(8);
+        root.addView(exportButton, exportParams);
+
         setContentView(root);
 
-        updateCompassToggle();
-        mapView.onCreate(savedInstanceState);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        if (sensorManager != null) { rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR); if (rotationSensor == null) rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ORIENTATION); }
+        if (sensorManager != null) {
+            rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (rotationSensor == null) rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ORIENTATION);
+        }
         updateCompassToggle();
-        connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-        // Both map renderers start visible by default; explicitly select exactly one.
-        setMapMode(getIntent().getBooleanExtra("open_radar", false) || !hasValidatedInternet());
-        networkCallback = new ConnectivityManager.NetworkCallback() {
-            @Override public void onAvailable(Network network) { runOnUiThread(() -> updateNetworkMode()); }
-            @Override public void onLost(Network network) { runOnUiThread(() -> updateNetworkMode()); }
-            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { runOnUiThread(() -> updateNetworkMode()); }
-        };
-        try { connectivityManager.registerDefaultNetworkCallback(networkCallback); } catch (Exception ignored) { }
+
         operatorPreferences = getSharedPreferences("operator_locations", MODE_PRIVATE);
         loadOperatorPositions();
+        handleSharedLocationIntent();
         updateDistanceInfo();
-        mapView.getMapAsync(mapLibreMap -> {
-            map = mapLibreMap;
-            map.setStyle(STYLE_URL, style -> {
-                boolean shared = getIntent().hasExtra("location_latitude") && getIntent().hasExtra("location_longitude");
-                double lat = getIntent().getDoubleExtra("location_latitude", 46.84);
-                double lon = getIntent().getDoubleExtra("location_longitude", 16.84);
-                map.setCameraPosition(new CameraPosition.Builder().target(new LatLng(lat, lon))
-                        .zoom(shared ? 14.0 : 9.0).bearing(0.0).build());
-                map.getUiSettings().setScrollGesturesEnabled(true);
-                map.getUiSettings().setRotateGesturesEnabled(false);
-                map.getUiSettings().setTiltGesturesEnabled(false);
-                map.getUiSettings().setZoomGesturesEnabled(true);
-                loadOperatorPositions();
-                if (shared) {
-                    centeredOnLocation = true;
-                    String sharedCallsign = getIntent().getStringExtra("location_callsign");
-                    if (sharedCallsign == null || sharedCallsign.trim().isEmpty()) sharedCallsign = getString(R.string.map_shared_location);
-                    SharedPreferences prefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
-                    String ownCall = prefs.getString("callSign", "").trim().toUpperCase(Locale.ROOT);
-                    if (!sharedCallsign.equalsIgnoreCase(ownCall)) {
-                        sharedCallsign = sharedCallsign.trim().toUpperCase(Locale.ROOT);
-                        selectedCallsign = sharedCallsign;
-                        Operator operator = operators.get(sharedCallsign);
-                        if (operator == null) {
-                            int markerColor = prefs.getInt("senderColor_" + sharedCallsign.toUpperCase(Locale.ROOT), Color.rgb(255, 138, 0));
-                            operator = new Operator(sharedCallsign, lat, lon, markerColor, operatorPreferences.getLong("operatorLocationTime_" + sharedCallsign, System.currentTimeMillis()));
-                            operators.put(sharedCallsign, operator);
-                        } else {
-                            operator.latitude = lat;
-                            operator.longitude = lon;
-                            operator.updatedAt = operatorPreferences.getLong("operatorLocationTime_" + sharedCallsign, System.currentTimeMillis());
-                        }
-                        if (operator.marker != null) {
-                            map.removeMarker(operator.marker);
-                            operatorMarkers.remove(operator.marker);
-                        }
-                        operator.marker = map.addMarker(new MarkerOptions().position(new LatLng(lat, lon))
-                                .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color, operator.updatedAt)))
-                                .title(operator.callsign));
-                        operatorMarkers.put(operator.marker, operator);
-                    }
-                }
-                showLastKnownLocation();
-                fitAllPositions();
-                // When opened from a received location message, immediately
-                // connect that operator to the saved/current own GPS position.
-                if (selectedCallsign != null) {
-                    Operator selected = operators.get(selectedCallsign);
-                    if (selected != null) drawConnection(selected);
-                }
-                map.setOnMarkerClickListener(marker -> {
-                    Operator operator = operatorMarkers.get(marker);
-                    if (operator != null) {
-                        selectedCallsign = operator.callsign;
-                        if (offlineView != null) offlineView.invalidate();
-                        drawConnection(operator);
-                        return true;
-                    }
-                    return false;
-                });
-                
-            });
-        });
     }
 
-    private void updateNetworkMode() {
-        if (!hasValidatedInternet()) setMapMode(true);
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
-    private boolean hasValidatedInternet() {
-        try { Network n=connectivityManager==null?null:connectivityManager.getActiveNetwork(); NetworkCapabilities caps=n==null?null:connectivityManager.getNetworkCapabilities(n); return caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED); }
-        catch(Exception ignored){return false;}
-    }
-    private void setMapMode(boolean offline) {
-        if (!offline && !hasValidatedInternet()) {
-            Toast.makeText(this, "A térképhez internetkapcsolat szükséges", Toast.LENGTH_SHORT).show();
-            offline = true;
+
+    private void handleSharedLocationIntent() {
+        Intent intent = getIntent();
+        if (!intent.hasExtra("location_latitude") || !intent.hasExtra("location_longitude")) return;
+        double lat = intent.getDoubleExtra("location_latitude", Double.NaN);
+        double lon = intent.getDoubleExtra("location_longitude", Double.NaN);
+        if (!isValidCoordinate(lat, lon)) return;
+        String callsign = intent.getStringExtra("location_callsign");
+        if (callsign == null || callsign.trim().isEmpty()) callsign = "ISMERETLEN";
+        callsign = callsign.trim().toUpperCase(Locale.ROOT);
+        String ownCall = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
+                .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
+        if (callsign.equals(ownCall)) return;
+        Operator operator = operators.get(callsign);
+        if (operator == null) {
+            int color = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
+                    .getInt("senderColor_" + callsign, Color.rgb(255, 138, 0));
+            operator = new Operator(callsign, lat, lon, color, System.currentTimeMillis());
+            operators.put(callsign, operator);
+        } else {
+            operator.latitude = lat;
+            operator.longitude = lon;
+            operator.updatedAt = System.currentTimeMillis();
         }
-        if (offlineView != null) offlineView.setVisibility(offline ? View.VISIBLE : View.GONE);
-        if (mapView != null) mapView.setVisibility(offline ? View.GONE : View.VISIBLE);
-        if (offlineView != null) offlineView.invalidate();
+        selectedCallsign = callsign;
+        fitAllPositions();
+        drawConnection(operator);
     }
 
-    private void updateCompassToggle() {
-        if (compassToggle != null) {
-            compassToggle.setState(compassAzimuth, headingUp, rotationSensor != null);
-            compassToggle.setContentDescription(headingUp
-                    ? "Iránykövetés bekapcsolva, koppints a kikapcsoláshoz"
-                    : "Iránykövetés kikapcsolva, koppints a bekapcsoláshoz");
-        }
+    private boolean isValidCoordinate(double lat, double lon) {
+        return !Double.isNaN(lat) && !Double.isNaN(lon)
+                && lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0;
     }
-
-    private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 
     private void loadOperatorPositions() {
-        // Operator locations live in their own application-wide preference file.
-        // Also import the previous MainActivity-private store for upgrade compatibility.
         SharedPreferences prefs = operatorPreferences;
         SharedPreferences legacyPrefs = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE);
         String ownCall = legacyPrefs.getString("callSign", "").trim().toUpperCase(Locale.ROOT);
         operators.clear();
-
         loadOperatorPositionsFrom(prefs, ownCall);
         loadOperatorPositionsFrom(legacyPrefs, ownCall);
 
@@ -294,8 +218,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             String sender = fields[1].trim().toUpperCase(Locale.ROOT);
             if (sender.isEmpty() || sender.equals(ownCall) || operators.containsKey(sender)) continue;
             try {
-                double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
-                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
+                double lat = Double.parseDouble(coords[0]);
+                double lon = Double.parseDouble(coords[1]);
+                if (!isValidCoordinate(lat, lon)) continue;
                 int color = legacyPrefs.getInt("senderColor_" + sender, Color.rgb(255, 138, 0));
                 operators.put(sender, new Operator(sender, lat, lon, color, 0L));
             } catch (NumberFormatException ignored) { }
@@ -309,21 +234,13 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                     Location savedOwn = new Location("saved");
                     savedOwn.setLatitude(Double.parseDouble(own[0]));
                     savedOwn.setLongitude(Double.parseDouble(own[1]));
-                    onLocationChanged(savedOwn);
+                    if (isValidCoordinate(savedOwn.getLatitude(), savedOwn.getLongitude()))
+                        onLocationChanged(savedOwn);
                 } catch (NumberFormatException ignored) { }
             }
         }
-        operatorMarkers.clear();
-        if (map != null) {
-            for (Operator operator : operators.values()) {
-                operator.marker = map.addMarker(new MarkerOptions()
-                        .position(new LatLng(operator.latitude, operator.longitude))
-                        .icon(IconFactory.getInstance(this).fromBitmap(createPin(operator.callsign, operator.color, operator.updatedAt)))
-                        .title(operator.callsign));
-                operatorMarkers.put(operator.marker, operator);
-            }
-        }
-        if (offlineView != null) offlineView.invalidate();
+        fitAllPositions();
+        updateDistanceInfo();
     }
 
     private void loadOperatorPositionsFrom(SharedPreferences prefs, String ownCall) {
@@ -336,8 +253,9 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             String[] coords = ((String) entry.getValue()).split(",", 2);
             if (coords.length != 2) continue;
             try {
-                double lat = Double.parseDouble(coords[0]), lon = Double.parseDouble(coords[1]);
-                if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
+                double lat = Double.parseDouble(coords[0]);
+                double lon = Double.parseDouble(coords[1]);
+                if (!isValidCoordinate(lat, lon)) continue;
                 int color = prefs.getInt("senderColor_" + suffix,
                         prefs.getInt("senderColor_" + sender, Color.rgb(255, 138, 0)));
                 long time = prefs.getLong("operatorLocationTime_" + suffix,
@@ -355,11 +273,12 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         if (id.isEmpty() || id.equals(own)) return;
         String raw = operatorPreferences.getString("operatorLocation_" + id, null);
         if (raw == null) return;
-        String[] c = raw.split(",", 2);
-        if (c.length != 2) return;
+        String[] coords = raw.split(",", 2);
+        if (coords.length != 2) return;
         try {
-            double lat = Double.parseDouble(c[0]), lon = Double.parseDouble(c[1]);
-            if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+            double lat = Double.parseDouble(coords[0]);
+            double lon = Double.parseDouble(coords[1]);
+            if (!isValidCoordinate(lat, lon)) return;
             int color = operatorPreferences.getInt("senderColor_" + id, Color.rgb(255, 138, 0));
             long time = operatorPreferences.getLong("operatorLocationTime_" + id, System.currentTimeMillis());
             Operator op = operators.get(id);
@@ -377,52 +296,18 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 op.updatedAt = time;
             }
             op.lastAgeMinute = System.currentTimeMillis() / 60000L;
-            refreshOperatorMarker(op);
-            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id))
-                drawConnection(op);
             offlineZoom = 1f;
             fitAllPositions();
-            if (offlineView != null) offlineView.invalidate();
-            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id) && map != null) drawConnection(op);
+            if (selectedCallsign != null && selectedCallsign.equalsIgnoreCase(id)) drawConnection(op);
+            updateDistanceInfo();
         } catch (NumberFormatException ignored) { }
     }
 
-    // Fit the initial view and every newly received remote position. Later manual zooms remain untouched.
     private void fitAllPositions() {
-        if (ownLocation == null && operators.isEmpty()) return;
         if (offlineView != null) {
             offlineView.fitRangeToAllPositions();
             offlineView.invalidate();
         }
-        if (map == null) return;
-        try {
-            LatLngBounds.Builder bounds = new LatLngBounds.Builder();
-            boolean hasPoint = false;
-            if (ownLocation != null) {
-                bounds.include(new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude()));
-                hasPoint = true;
-            }
-            for (Operator op : operators.values()) {
-                bounds.include(new LatLng(op.latitude, op.longitude));
-                hasPoint = true;
-            }
-            if (!hasPoint) return;
-            if (ownLocation != null && operators.isEmpty()) {
-                map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
-                        new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude()), 14.0));
-            } else {
-                map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngBounds(bounds.build(), dp(64)));
-            }
-            initialAutoFitDone = true;
-        } catch (Exception ignored) { }
-    }
-
-    private void refreshOperatorMarker(Operator op) {
-        if (map == null) return;
-        if (op.marker != null) { map.removeMarker(op.marker); operatorMarkers.remove(op.marker); }
-        op.marker = map.addMarker(new MarkerOptions().position(new LatLng(op.latitude, op.longitude))
-                .icon(IconFactory.getInstance(this).fromBitmap(createPin(op.callsign, op.color, op.updatedAt))).title(op.callsign));
-        operatorMarkers.put(op.marker, op);
     }
 
     private String formatAge(long time) {
@@ -434,52 +319,17 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         return rem == 0L ? h + "h" : h + "h" + rem + "min";
     }
 
-    private Bitmap createPin(String label, int color, long updatedAt) {
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(dp(12));
-        paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
-        String age = label.equals(getString(R.string.map_own_short)) ? "" : formatAge(updatedAt);
-        paint.setTextSize(dp(10)); float ageWidth = paint.measureText(age);
-        paint.setTextSize(dp(12)); float textWidth = paint.measureText(label);
-        int width = Math.max(dp(64), (int)Math.max(textWidth, ageWidth) + dp(18));
-        int height = dp(68);
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        paint.setColor(Color.BLACK);
-        paint.setShadowLayer(dp(2), 0, dp(1), Color.BLACK);
-        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(38), dp(7), dp(7), paint);
-        paint.clearShadowLayer();
-        paint.setColor(Color.rgb(25, 35, 40));
-        paint.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(dp(2), dp(2), width - dp(2), dp(38), dp(7), dp(7), paint);
-        paint.setColor(color);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(3));
-        canvas.drawRoundRect(dp(3), dp(3), width - dp(3), dp(37), dp(6), dp(6), paint);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
-        canvas.drawText(label, width / 2f, dp(16), paint);
-        paint.setTextSize(dp(10)); canvas.drawText(age, width / 2f, dp(31), paint);
-        paint.setColor(color); Path pin = new Path();
-        pin.moveTo(width / 2f - dp(9), dp(39)); pin.lineTo(width / 2f + dp(9), dp(39));
-        pin.lineTo(width / 2f, dp(60)); pin.close(); canvas.drawPath(pin, paint);
-        paint.setColor(Color.WHITE); canvas.drawCircle(width / 2f, dp(47), dp(5), paint);
-        return bitmap;
-    }
-
     private void updateDistanceInfo() {
         if (connectionInfo == null) return;
         if (selectedCallsign == null || !operators.containsKey(selectedCallsign)) {
             connectionInfo.setText(ownLocation == null
                     ? "GPS-helyzetre várakozás"
                     : "Válassz állomást a távolság kijelzéséhez");
-            connectionInfo.setVisibility(View.VISIBLE);
             return;
         }
         Operator operator = operators.get(selectedCallsign);
         if (ownLocation == null) {
             connectionInfo.setText(operator.callsign + "\nSaját GPS-helyzetre várakozás");
-            connectionInfo.setVisibility(View.VISIBLE);
             return;
         }
         float[] result = new float[1];
@@ -494,19 +344,11 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 ? String.format(Locale.getDefault(), "%.1f km", Math.round(result[0] / 100f) / 10f)
                 : String.format(Locale.getDefault(), "%.0f m", result[0]);
         connectionInfo.setText(operator.callsign + "\n" + distance + "  •  " + direction);
-        connectionInfo.setVisibility(View.VISIBLE);
     }
 
     private void drawConnection(Operator operator) {
-        if (connectionLine != null && map != null) {
-            map.removePolyline(connectionLine);
-            connectionLine = null;
-        }
         updateDistanceInfo();
-        if (ownLocation == null || map == null) return;
-        LatLng from = new LatLng(ownLocation.getLatitude(), ownLocation.getLongitude());
-        LatLng to = new LatLng(operator.latitude, operator.longitude);
-        connectionLine = map.addPolyline(new PolylineOptions().add(from, to).color(OR_GREEN).width(3));
+        if (offlineView != null) offlineView.invalidate();
     }
 
     private void requestAndShowLocation() {
@@ -527,7 +369,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     }
 
     private void showLastKnownLocation() {
-        if (map == null) return;
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
         try {
@@ -543,26 +384,10 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     }
 
     @Override public void onLocationChanged(@NonNull Location location) {
+        if (!isValidCoordinate(location.getLatitude(), location.getLongitude())) return;
         ownLocation = new Location(location);
-        if (offlineView != null) offlineView.invalidate();
-        if (!initialAutoFitDone && !operators.isEmpty()) fitAllPositions();
-        if (map == null) return;
-        LatLng position = new LatLng(location.getLatitude(), location.getLongitude());
-        if (ownMarker != null) map.removeMarker(ownMarker);
-        ownMarker = map.addMarker(new MarkerOptions().position(position)
-                .icon(IconFactory.getInstance(this).fromBitmap(createPin(getString(R.string.map_own_short), OR_GREEN, 0L)))
-                .title(getString(R.string.map_my_location)));
-        double followZoom = centeredOnLocation ? map.getCameraPosition().zoom : 14.0;
-        map.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newCameraPosition(
-                new CameraPosition.Builder().target(position)
-                        .zoom(followZoom)
-                        .bearing(headingUp && !Float.isNaN(compassAzimuth) ? compassAzimuth : 0.0)
-                        .build()));
-        centeredOnLocation = true;
-        if (selectedCallsign != null && operators.containsKey(selectedCallsign))
-            drawConnection(operators.get(selectedCallsign));
-        else
-            updateDistanceInfo();
+        fitAllPositions();
+        updateDistanceInfo();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
@@ -575,6 +400,98 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         }
     }
 
+    private void exportPointsToOrganicMaps() {
+        // Refresh from the latest persisted GPS messages before creating the export.
+        loadOperatorPositions();
+        if (ownLocation == null && operators.isEmpty()) {
+            Toast.makeText(this, R.string.no_partner_points_export, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String ownCall = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
+                .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
+        StringBuilder gpx = new StringBuilder(512 + operators.size() * 180);
+        gpx.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+                .append("<gpx version=\"1.1\" creator=\"Orfeusz Rattlegram\" ")
+                .append("xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+                .append("<metadata><name>Orfeusz állomások</name></metadata>\n");
+
+        // Own station is marked green; partner stations are marked orange.
+        if (ownLocation != null && isValidCoordinate(ownLocation.getLatitude(), ownLocation.getLongitude())) {
+            String ownName = ownCall.isEmpty() ? "SAJÁT" : ownCall;
+            appendGpxWaypoint(gpx, ownLocation.getLatitude(), ownLocation.getLongitude(),
+                    "🟢 " + ownName, "Orfeusz saját állomás: " + ownName);
+        }
+        for (Operator op : operators.values()) {
+            if (!isValidCoordinate(op.latitude, op.longitude)) continue;
+            appendGpxWaypoint(gpx, op.latitude, op.longitude,
+                    "🟠 " + op.callsign, "Orfeusz partnerállomás: " + op.callsign);
+        }
+        gpx.append("</gpx>");
+
+        try {
+            File exportDir = new File(getCacheDir(), "exports");
+            if (!exportDir.exists() && !exportDir.mkdirs()) throw new IllegalStateException("Nem hozható létre az exportmappa.");
+            File file = new File(exportDir, "orfeusz-partnerpontok.gpx");
+            try (FileOutputStream stream = new FileOutputStream(file);
+                 OutputStreamWriter writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8)) {
+                writer.write(gpx.toString());
+                writer.flush();
+            }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("application/gpx+xml");
+            share.setPackage(ORGANIC_MAPS_PACKAGE);
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.setClipData(ClipData.newUri(getContentResolver(), "Orfeusz partnerpontok", uri));
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivity(share);
+            } catch (ActivityNotFoundException notInstalled) {
+                openOrganicMapsStore();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.organic_maps_export_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void appendGpxWaypoint(StringBuilder gpx, double latitude, double longitude,
+                                   String name, String description) {
+        gpx.append("<wpt lat=\"").append(String.format(Locale.US, "%.7f", latitude))
+                .append("\" lon=\"").append(String.format(Locale.US, "%.7f", longitude)).append("\">")
+                .append("<name>").append(escapeXml(name)).append("</name>")
+                .append("<desc>").append(escapeXml(description)).append("</desc>")
+                .append("</wpt>\n");
+    }
+
+    private String escapeXml(String value) {
+        if (value == null) return "";
+        return value.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;");
+    }
+
+    private void openOrganicMapsStore() {
+        Toast.makeText(this, R.string.organic_maps_not_installed, Toast.LENGTH_LONG).show();
+        Uri marketUri = Uri.parse("market://details?id=" + ORGANIC_MAPS_PACKAGE);
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, marketUri));
+        } catch (ActivityNotFoundException noPlayStore) {
+            Uri webUri = Uri.parse("https://play.google.com/store/apps/details?id=" + ORGANIC_MAPS_PACKAGE);
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, webUri));
+            } catch (ActivityNotFoundException noBrowser) {
+                Toast.makeText(this, R.string.play_store_unavailable, Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void updateCompassToggle() {
+        if (compassToggle != null) {
+            compassToggle.setState(compassAzimuth, headingUp, rotationSensor != null);
+            compassToggle.setContentDescription(headingUp
+                    ? "Iránykövetés bekapcsolva, koppints a kikapcsoláshoz"
+                    : "Iránykövetés kikapcsolva, koppints a bekapcsoláshoz");
+        }
+    }
 
     private class CompassToggleView extends View {
         private final Paint compassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -607,7 +524,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             compassPaint.setStrokeWidth(dp(2));
             compassPaint.setColor(active ? OR_GREEN : Color.rgb(135, 155, 160));
             canvas.drawCircle(cx, cy, radius, compassPaint);
-
             canvas.save();
             canvas.rotate(Float.isNaN(azimuth) ? 0f : -azimuth, cx, cy);
             compassPaint.setStyle(Paint.Style.FILL);
@@ -620,7 +536,6 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             needle.close();
             canvas.drawPath(needle, compassPaint);
             canvas.restore();
-
             compassPaint.setTextAlign(Paint.Align.CENTER);
             compassPaint.setTextSize(dp(9));
             compassPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -635,116 +550,165 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float pinchStart = 0f, pinchZoomStart = 1f;
         private float autoRangeMeters = 2000f;
+
         void fitRangeToAllPositions() {
             if (ownLocation == null) return;
             float maxDistance = 0f;
             for (Operator op : operators.values()) {
                 float[] result = new float[1];
-                Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(), op.latitude, op.longitude, result);
+                Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(),
+                        op.latitude, op.longitude, result);
                 maxDistance = Math.max(maxDistance, result[0]);
             }
-            autoRangeMeters = Math.max(2000f, (float)(Math.ceil((maxDistance * 1.15f) / 500f) * 500f));
+            autoRangeMeters = Math.max(2000f,
+                    (float) (Math.ceil((maxDistance * 1.15f) / 500f) * 500f));
         }
-        OfflinePositionView(Context context) { super(context); setBackgroundColor(Color.rgb(13, 48, 29)); }
+
+        OfflinePositionView(Context context) {
+            super(context);
+            setBackgroundColor(Color.rgb(13, 48, 29));
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            float w=getWidth(), h=getHeight(), cx=w/2f, cy=h/2f;
-            canvas.drawColor(Color.rgb(13,48,29));
-            paint.setColor(Color.rgb(31,75,47)); paint.setStrokeWidth(dp(1));
-            for(float x=0;x<w;x+=dp(36)) canvas.drawLine(x,0,x,h,paint);
-            for(float y=0;y<h;y+=dp(36)) canvas.drawLine(0,y,w,y,paint);
-            if(ownLocation==null){
-                paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(16));
-                canvas.drawText("Várakozás GPS-koordinátákra",cx,cy,paint);
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            canvas.drawColor(Color.rgb(13, 48, 29));
+            paint.setColor(Color.rgb(31, 75, 47));
+            paint.setStrokeWidth(dp(1));
+            for (float x = 0; x < w; x += dp(36)) canvas.drawLine(x, 0, x, h, paint);
+            for (float y = 0; y < h; y += dp(36)) canvas.drawLine(0, y, w, y, paint);
+            if (ownLocation == null) {
+                paint.setColor(Color.WHITE);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(dp(16));
+                canvas.drawText("Várakozás GPS-koordinátákra", cx, cy, paint);
                 return;
             }
             canvas.save();
-            if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(-compassAzimuth,cx,cy);
-            float maxRadius=Math.min(w,h)*0.44f;
-            float pxPerMeter=maxRadius/autoRangeMeters*offlineZoom;
-            int ringStep = Math.max(500, (int)(Math.ceil(autoRangeMeters / 4f / 500f) * 500f));
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(1));
-            for(int ring=ringStep;ring<=autoRangeMeters;ring+=ringStep){
-                float rr=ring*pxPerMeter;
-                if(rr>maxRadius*1.02f) break;
-                paint.setColor(0x8878d8a0); canvas.drawCircle(cx,cy,rr,paint);
-                paint.setStyle(Paint.Style.FILL); paint.setTextAlign(Paint.Align.LEFT);
-                paint.setTextSize(dp(10)); paint.setColor(0xffd5e8d8);
+            if (headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(-compassAzimuth, cx, cy);
+            float maxRadius = Math.min(w, h) * 0.44f;
+            float pxPerMeter = maxRadius / autoRangeMeters * offlineZoom;
+            int ringStep = Math.max(500, (int) (Math.ceil(autoRangeMeters / 4f / 500f) * 500f));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            for (int ring = ringStep; ring <= autoRangeMeters; ring += ringStep) {
+                float rr = ring * pxPerMeter;
+                if (rr > maxRadius * 1.02f) break;
+                paint.setColor(0x8878d8a0);
+                canvas.drawCircle(cx, cy, rr, paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setTextAlign(Paint.Align.LEFT);
+                paint.setTextSize(dp(10));
+                paint.setColor(0xffd5e8d8);
                 canvas.save();
-                if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
-                canvas.drawText(String.format(Locale.getDefault(),"%.1f",ring/1000f),cx+rr+dp(3),cy-dp(3),paint);
+                if (headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth, cx, cy);
+                canvas.drawText(String.format(Locale.getDefault(), "%.1f", ring / 1000f),
+                        cx + rr + dp(3), cy - dp(3), paint);
                 canvas.restore();
                 paint.setStyle(Paint.Style.STROKE);
             }
             paint.setStyle(Paint.Style.FILL);
-            for(Operator op:operators.values()){
-                float[] distanceBearing=new float[2];
-                Location.distanceBetween(ownLocation.getLatitude(),ownLocation.getLongitude(),op.latitude,op.longitude,distanceBearing);
-                float bearing=(float)Math.toRadians(distanceBearing[1]);
-                float radius=distanceBearing[0]*pxPerMeter;
-                float qx=cx+(float)Math.sin(bearing)*radius, qy=cy-(float)Math.cos(bearing)*radius;
-                if(radius<=maxRadius){
-                    if(op.callsign.equals(selectedCallsign)){
-                        paint.setColor(0xff78d8a0); paint.setStrokeWidth(dp(2)); canvas.drawLine(cx,cy,qx,qy,paint);
+            for (Operator op : operators.values()) {
+                float[] distanceBearing = new float[2];
+                Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(),
+                        op.latitude, op.longitude, distanceBearing);
+                float bearing = (float) Math.toRadians(distanceBearing[1]);
+                float radius = distanceBearing[0] * pxPerMeter;
+                float qx = cx + (float) Math.sin(bearing) * radius;
+                float qy = cy - (float) Math.cos(bearing) * radius;
+                if (radius <= maxRadius) {
+                    if (op.callsign.equals(selectedCallsign)) {
+                        paint.setColor(0xff78d8a0);
+                        paint.setStrokeWidth(dp(2));
+                        canvas.drawLine(cx, cy, qx, qy, paint);
                     }
-                    paint.setColor(op.color); canvas.drawCircle(qx,qy,dp(9),paint);
-                    paint.setColor(Color.WHITE); paint.setStyle(Paint.Style.STROKE); canvas.drawCircle(qx,qy,dp(9),paint); paint.setStyle(Paint.Style.FILL);
-                    paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
+                    paint.setColor(op.color);
+                    canvas.drawCircle(qx, qy, dp(9), paint);
+                    paint.setColor(Color.WHITE);
+                    paint.setStyle(Paint.Style.STROKE);
+                    canvas.drawCircle(qx, qy, dp(9), paint);
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setTextSize(dp(12));
                     paint.setShadowLayer(dp(3), 0f, 0f, Color.BLACK);
                     canvas.save();
-                    if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,qx,qy);
-                    canvas.drawText(op.callsign,qx,qy-dp(16),paint);
+                    if (headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth, qx, qy);
+                    canvas.drawText(op.callsign, qx, qy - dp(16), paint);
                     canvas.restore();
                     paint.clearShadowLayer();
                 } else {
-                    float edge=maxRadius-dp(18), ex=cx+(float)Math.sin(bearing)*edge, ey=cy-(float)Math.cos(bearing)*edge;
-                    paint.setColor(op.color); Path arrow=new Path(); arrow.moveTo(ex,ey-dp(11)); arrow.lineTo(ex-dp(8),ey+dp(7)); arrow.lineTo(ex,ey+dp(3)); arrow.lineTo(ex+dp(8),ey+dp(7)); arrow.close(); canvas.drawPath(arrow,paint);
-                    paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));
+                    float edge = maxRadius - dp(18);
+                    float ex = cx + (float) Math.sin(bearing) * edge;
+                    float ey = cy - (float) Math.cos(bearing) * edge;
+                    paint.setColor(op.color);
+                    Path arrow = new Path();
+                    arrow.moveTo(ex, ey - dp(11));
+                    arrow.lineTo(ex - dp(8), ey + dp(7));
+                    arrow.lineTo(ex, ey + dp(3));
+                    arrow.lineTo(ex + dp(8), ey + dp(7));
+                    arrow.close();
+                    canvas.save();
+                    canvas.rotate(distanceBearing[1], ex, ey);
+                    canvas.drawPath(arrow, paint);
+                    canvas.restore();
+                    paint.setColor(Color.WHITE);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setTextSize(dp(11));
                     paint.setShadowLayer(dp(3), 0f, 0f, Color.BLACK);
                     canvas.save();
-                    if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,ex,ey);
-                    canvas.drawText(op.callsign,ex,ey+dp(20),paint);
+                    if (headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth, ex, ey);
+                    canvas.drawText(op.callsign, ex, ey + dp(20), paint);
                     canvas.restore();
                     paint.clearShadowLayer();
                 }
             }
-            paint.setColor(0xff69f02e); canvas.drawCircle(cx,cy,dp(10),paint);
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(2)); canvas.drawCircle(cx,cy,dp(17),paint); paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(12));
+            paint.setColor(0xff69f02e);
+            canvas.drawCircle(cx, cy, dp(10), paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));
+            canvas.drawCircle(cx, cy, dp(17), paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(dp(12));
             canvas.save();
-            if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
-            canvas.drawText("SAJÁT",cx,cy-dp(23),paint);
+            if (headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth, cx, cy);
+            canvas.drawText("SAJÁT", cx, cy - dp(23), paint);
             canvas.restore();
-            paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xffd5e8d8); paint.setTextSize(dp(11));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setColor(0xffd5e8d8);
+            paint.setTextSize(dp(11));
             canvas.save();
-            if(headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth,cx,cy);
-            canvas.drawText(String.format(Locale.getDefault(), "OFFLINE RADAR  •  %.1f km-es skála", autoRangeMeters / 1000f),dp(12),dp(24),paint);
-            canvas.drawText(headingUp?"IRÁNYBA ÁLLÍTVA":"ÉSZAK FELÉ",dp(12),dp(44),paint);
+            if (headingUp && !Float.isNaN(compassAzimuth)) canvas.rotate(compassAzimuth, cx, cy);
+            canvas.drawText(String.format(Locale.getDefault(), "OFFLINE RADAR  •  %.1f km-es skála",
+                    autoRangeMeters / 1000f), dp(12), dp(24), paint);
+            canvas.drawText(headingUp ? "IRÁNYBA ÁLLÍTVA" : "ÉSZAK FELÉ", dp(12), dp(44), paint);
             canvas.restore();
             canvas.restore();
         }
+
         private void selectOperatorAt(float touchX, float touchY) {
             if (ownLocation == null) return;
             float cx = getWidth() / 2f, cy = getHeight() / 2f;
             float maxRadius = Math.min(getWidth(), getHeight()) * 0.44f;
             float pxPerMeter = maxRadius / autoRangeMeters * offlineZoom;
             float rotation = headingUp && !Float.isNaN(compassAzimuth)
-                    ? (float)Math.toRadians(-compassAzimuth) : 0f;
-            float cos = (float)Math.cos(rotation), sin = (float)Math.sin(rotation);
+                    ? (float) Math.toRadians(-compassAzimuth) : 0f;
+            float cos = (float) Math.cos(rotation), sin = (float) Math.sin(rotation);
             Operator nearest = null;
             float nearestDistance = dp(26);
             for (Operator op : operators.values()) {
                 float[] distanceBearing = new float[2];
                 Location.distanceBetween(ownLocation.getLatitude(), ownLocation.getLongitude(),
                         op.latitude, op.longitude, distanceBearing);
-                float bearing = (float)Math.toRadians(distanceBearing[1]);
+                float bearing = (float) Math.toRadians(distanceBearing[1]);
                 float radius = distanceBearing[0] * pxPerMeter;
                 if (radius > maxRadius) radius = maxRadius - dp(18);
-                float dx = (float)Math.sin(bearing) * radius;
-                float dy = -(float)Math.cos(bearing) * radius;
+                float dx = (float) Math.sin(bearing) * radius;
+                float dy = -(float) Math.cos(bearing) * radius;
                 float screenX = cx + dx * cos - dy * sin;
                 float screenY = cy + dx * sin + dy * cos;
-                float hitDistance = (float)Math.hypot(touchX - screenX, touchY - screenY);
+                float hitDistance = (float) Math.hypot(touchX - screenX, touchY - screenY);
                 if (hitDistance <= nearestDistance) {
                     nearestDistance = hitDistance;
                     nearest = op;
@@ -753,51 +717,73 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             if (nearest != null) {
                 selectedCallsign = nearest.callsign;
                 drawConnection(nearest);
-                invalidate();
             }
         }
 
-        @Override public boolean onTouchEvent(MotionEvent event){
-            if(event.getPointerCount()>=2){
-                float dx=event.getX(0)-event.getX(1),dy=event.getY(0)-event.getY(1),span=(float)Math.hypot(dx,dy);
-                if(event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN){pinchStart=span;pinchZoomStart=offlineZoom;return true;}
-                if(event.getActionMasked()==MotionEvent.ACTION_MOVE&&pinchStart>0f){offlineZoom=Math.max(0.5f,Math.min(12f,pinchZoomStart*span/pinchStart));invalidate();return true;}
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (event.getPointerCount() >= 2) {
+                float dx = event.getX(0) - event.getX(1);
+                float dy = event.getY(0) - event.getY(1);
+                float span = (float) Math.hypot(dx, dy);
+                if (event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
+                    pinchStart = span;
+                    pinchZoomStart = offlineZoom;
+                    return true;
+                }
+                if (event.getActionMasked() == MotionEvent.ACTION_MOVE && pinchStart > 0f) {
+                    offlineZoom = Math.max(0.5f, Math.min(12f, pinchZoomStart * span / pinchStart));
+                    invalidate();
+                    return true;
+                }
             }
-            if(event.getActionMasked()==MotionEvent.ACTION_UP && pinchStart==0f){
+            if (event.getActionMasked() == MotionEvent.ACTION_UP && pinchStart == 0f) {
                 selectOperatorAt(event.getX(), event.getY());
                 return true;
             }
-            if(event.getActionMasked()==MotionEvent.ACTION_POINTER_UP||event.getActionMasked()==MotionEvent.ACTION_UP)pinchStart=0f;
+            if (event.getActionMasked() == MotionEvent.ACTION_POINTER_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_UP) pinchStart = 0f;
             return true;
         }
     }
 
     @Override public void onSensorChanged(SensorEvent event) {
-        if(event.sensor.getType()==Sensor.TYPE_ROTATION_VECTOR){float[] r=new float[9];float[] o=new float[3];SensorManager.getRotationMatrixFromVector(r,event.values);SensorManager.getOrientation(r,o);compassAzimuth=(float)((Math.toDegrees(o[0])+360.0)%360.0);}
-        else if(event.sensor.getType()==Sensor.TYPE_ORIENTATION) compassAzimuth=(event.values[0]+360f)%360f;
-        updateCompassToggle();
-        // The radar only needs redraws while heading-up mode is active.
-        if (headingUp) {
-            if (offlineView != null) offlineView.invalidate();
-            applyMapOrientation();
+        if (event.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
+            float[] r = new float[9];
+            float[] o = new float[3];
+            SensorManager.getRotationMatrixFromVector(r, event.values);
+            SensorManager.getOrientation(r, o);
+            compassAzimuth = (float) ((Math.toDegrees(o[0]) + 360.0) % 360.0);
+        } else if (event.sensor.getType() == Sensor.TYPE_ORIENTATION) {
+            compassAzimuth = (event.values[0] + 360f) % 360f;
         }
+        updateCompassToggle();
+        if (headingUp && offlineView != null) offlineView.invalidate();
     }
-    private void applyMapOrientation() {
-        if (map == null || !headingUp || Float.isNaN(compassAzimuth)) return;
-        try {
-            float currentBearing = (float) map.getCameraPosition().bearing;
-            float difference = Math.abs(((compassAzimuth - currentBearing + 540f) % 360f) - 180f);
-            // Avoid continuous camera animations and tiny sensor-noise updates.
-            if (difference >= 2f)
-                map.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.bearingTo(compassAzimuth));
-        } catch (Exception ignored) { }
+
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (sensorManager != null && rotationSensor != null)
+            sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        if (operatorPreferences != null)
+            operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener);
+        loadOperatorPositions();
+        requestAndShowLocation();
     }
-    @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
-    @Override protected void onStart() { super.onStart(); mapView.onStart(); }
-    @Override protected void onResume() { super.onResume(); mapView.onResume(); if(sensorManager!=null&&rotationSensor!=null)sensorManager.registerListener(this,rotationSensor,SensorManager.SENSOR_DELAY_NORMAL); updateNetworkMode(); if (operatorPreferences != null) operatorPreferences.registerOnSharedPreferenceChangeListener(locationListener); requestAndShowLocation(); }
-    @Override protected void onPause() { if(sensorManager!=null)sensorManager.unregisterListener(this); if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onPause(); super.onPause(); }
-    @Override protected void onStop() { mapView.onStop(); super.onStop(); }
-    @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
-    @Override protected void onDestroy() { if (connectivityManager != null && networkCallback != null) try { connectivityManager.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { } if (operatorPreferences != null) operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener); if (locationManager != null) locationManager.removeUpdates(this); mapView.onDestroy(); super.onDestroy(); }
-    @Override protected void onSaveInstanceState(@NonNull Bundle outState) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState); }
+
+    @Override protected void onPause() {
+        if (sensorManager != null) sensorManager.unregisterListener(this);
+        if (operatorPreferences != null)
+            operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener);
+        if (locationManager != null) locationManager.removeUpdates(this);
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        if (operatorPreferences != null)
+            operatorPreferences.unregisterOnSharedPreferenceChangeListener(locationListener);
+        if (locationManager != null) locationManager.removeUpdates(this);
+        super.onDestroy();
+    }
 }

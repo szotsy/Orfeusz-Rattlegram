@@ -95,11 +95,16 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
 \nPolar dekódolás: https://github.com/aicodix/code
 \nDigitális jelfeldolgozás: https://github.com/aicodix/dsp</string>
     <string name="map_title">Térkép</string>
+    <string name="map_radar_title">TÉRKÉP • RADAR</string>
+    <string name="organic_maps_export">Pontok exportálása az Organic Mapsbe</string>
+    <string name="no_partner_points_export">Nincs exportálható partner-koordináta.</string>
+    <string name="organic_maps_not_installed">Az Organic Maps nincs telepítve. Megnyitom a Play Áruházat.</string>
+    <string name="play_store_unavailable">A Play Áruház nem nyitható meg ezen az eszközön.</string>
+    <string name="organic_maps_export_failed">A pontok exportálása nem sikerült: %1$s</string>
 
     <string name="map_my_location">Saját pozíció</string>
     <string name="map_location_permission">A saját pozíció megjelenítéséhez helyhozzáférés szükséges.</string>
     <string name="map_location_unavailable">A jelenlegi pozíció nem érhető el. Ellenőrizd, hogy a helymeghatározás be van-e kapcsolva.</string>
-    <string name="map_attribution">© OpenStreetMap közreműködők · OpenFreeMap</string>
     <string name="send_location">Pozíció küldése</string>
     <string name="location_shared">📍 Megosztotta a pozícióját – koppints a térkép megnyitásához</string>
     <string name="location_sent">📍 Pozíció elküldve</string>

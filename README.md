@@ -4,7 +4,7 @@
 
 Az Orfeusz Rattlegram (OR) az eredeti [Rattlegram](https://github.com/aicodix/rattlegram) hangmodemre épülő, önálló Android-alkalmazás. A cél, hogy a hagyományos Rattlegram szöveges rádiós adatátvitelét praktikus rádiós kezelőfelülettel, háttérvétellel és helyzetmegosztással egészítse ki.
 
-> **Állapot:** nyilvános alfa kiadás. A jelenlegi kiadás: `0.1.0-alpha7.5.3`. Az alkalmazás aktív fejlesztés alatt áll; az alfa funkciói és stabilitása változhat.
+> **Állapot:** az `1.0.0` debug build elkészült a fejlesztési ágon; a `main` ág és a kiadási címke változatlan.
 
 ## Képernyőképek
 
@@ -15,10 +15,6 @@ Az Orfeusz Rattlegram (OR) az eredeti [Rattlegram](https://github.com/aicodix/ra
 **Menü – gyors hozzáférés a fő funkciókhoz**
 
 ![Az alkalmazás főmenüje](docs/Screenshot_20261208_094707_Orfeusz%20Rattlegram.jpg)
-
-**Online térkép – saját és fogadott állomások**
-
-![Online térkép az állomásokkal és a távolságot jelző összekötő vonallal](docs/Screenshot_20261208_094730_Orfeusz%20Rattlegram.jpg)
 
 **Offline radar – állomások és távolsággyűrűk internetkapcsolat nélkül**
 
@@ -32,10 +28,10 @@ Az eredeti Rattlegram biztosítja a hangfrekvenciás modemes átvitelt. Az Orfeu
 - **Üzenetnapló:** a vett és elküldött üzenetek, a feladó hívójele és az időpont áttekinthető, buborékos felületen jelenik meg.
 - **Ping:** rövid rádiós tesztüzenet küldése és a beérkező pingek jelzése.
 - **GPS-pozíció küldése:** a saját aktuális koordináták kézzel, rádiós adatként továbbíthatók.
-- **Beérkező pozíciók kezelése:** a vett koordináták hívójel szerint elmentődnek, és később is megjeleníthetők a térképen.
-- **Online térkép:** saját és vett pozíciók, kiválasztott állomás, távolság és összekötő vonal megjelenítése.
+- **Beérkező pozíciók kezelése:** a vett koordináták hívójel szerint elmentődnek, és a radaron megjelennek.
 - **Offline radar:** hálózati kapcsolat nélkül is használható, saját pozíció köré rendezett radaros nézet a vett állomásokkal.
-- **Iránytű:** északi vagy menetirány szerinti tájolás a térképen és a radarnézetben.
+- **Organic Maps-export:** egyetlen gombnyomással az összes aktuális partnerpont GPX-fájlba kerül, a partnerek hívójelével együtt; az Orfeusz közvetlenül megnyitja az Organic Mapset, telepítés hiányában pedig a Play Áruházat.
+- **Iránytű:** északi vagy menetirány szerinti tájolás a radarnézetben.
 - **Állomáskezelés:** a vett állomások külön jelölést kapnak; kiválasztható, melyik állomás távolságát és kapcsolatát szeretnéd követni.
 - **Rugalmas hangbeállítások:** bemeneti hangforrás, vételi és adási csatorna, mintavételi frekvencia, vivőfrekvencia és adási mód beállítása.
 - **Vételi szintjelző:** vizuális visszajelzés a beérkező hang jelszintjéről.
@@ -52,7 +48,7 @@ Az eredeti Rattlegram biztosítja a hangfrekvenciás modemes átvitelt. Az Orfeu
 | Üzenetnapló és áttekinthető buborékok | Alapfelület | Bővített kezelőfelület |
 | Háttérvételi szolgáltatás | Nem része az eredeti alkalmazásnak | Igen |
 | GPS-pozíció küldése/fogadása | Nem | Igen |
-| Online térképes állomásnézet | Nem | Igen |
+| Névvel ellátott partnerpontok exportja Organic Mapsbe | Nem | Igen |
 | Offline radar | Nem | Igen |
 | Távolság és iránytű | Nem | Igen |
 | Állomásonkénti jelölés | Nem | Igen |
@@ -64,20 +60,21 @@ A két alkalmazás közötti különbség az alkalmazásfunkciókban van: az OR 
 
 - A GPS-pozíció küldése jelenleg **kézi művelet**; automatikus, időzített pozícióküldés nincs.
 - A helyzetmegosztás rádiós adatként működik, nem internetes helymeghatározó szolgáltatás.
-- Az offline radar nem letölthető offline térképcsomag: pozíciókat, irányokat és távolságokat jelenít meg.
+- Az offline radar nem letölthető térképcsomag: a saját és a partnerpozíciókat, irányokat és távolságokat jeleníti meg.
+- Az Organic Maps külön telepítendő alkalmazás; az Orfeusz GPX-formátumban adja át a névvel ellátott partnerpontokat.
 - A háttérvételhez mikrofonengedély és az Android által megkövetelt előtér-szolgáltatás szükséges. Egyes gyártói energiatakarékossági korlátozások megszakíthatják.
 - Az eredeti Rattlegrammal közös hangmodem nem jelenti azt, hogy az OR saját GPS-adatformátumát a módosítatlan alkalmazások is értelmezni tudják.
 
 ## Letöltés
 
-A legfrissebb alfa APK és a kiadási megjegyzések a [GitHub Releases](https://github.com/szotsy/Orfeusz-Rattlegram/releases) oldalon találhatók.
+A fejlesztési ág debug APK-ja a [GitHub Actions build](https://github.com/szotsy/Orfeusz-Rattlegram/actions/runs/48234462830) artifactjai között tölthető le. Ez még nem nyilvános kiadás.
 
 ## Követelmények
 
 - Android 6.0 (API 23) vagy újabb.
 - Mikrofonengedély a rádiós vételhez.
 - Helymeghatározási engedély a GPS-funkciókhoz.
-- Internetkapcsolat az online térképhez; az offline radar internet nélkül is használható.
+- Az Organic Maps telepítése szükséges a pontok importálásához; ha nincs telepítve, az Orfeusz a Play Áruházba irányít.
 
 ## Fordítás és build
 
