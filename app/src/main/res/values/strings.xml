@@ -144,4 +144,10 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
     <string name="location_unavailable">Could not determine location. Check GPS.</string>
     <string name="location_permission">Location access is required to share your position.</string>
     <string name="radar_title">Radar</string>
+	<string name="map_radar_title">MAP • RADAR</string>
+	<string name="organic_maps_export">Export points to Organic Maps</string>
+	<string name="no_partner_points_export">No valid partner coordinates to export.</string>
+	<string name="organic_maps_not_installed">Organic Maps is not installed. Opening Google Play.</string>
+	<string name="play_store_unavailable">Google Play cannot be opened on this device.</string>
+	<string name="organic_maps_export_failed">Could not export points: %1$s</string>
 </resources>
