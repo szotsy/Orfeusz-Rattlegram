@@ -99,7 +99,6 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
     <string name="map_my_location">Saját pozíció</string>
     <string name="map_location_permission">A saját pozíció megjelenítéséhez helyhozzáférés szükséges.</string>
     <string name="map_location_unavailable">A jelenlegi pozíció nem érhető el. Ellenőrizd, hogy a helymeghatározás be van-e kapcsolva.</string>
-    <string name="map_attribution">© OpenStreetMap közreműködők · OpenFreeMap</string>
     <string name="send_location">Pozíció küldése</string>
     <string name="location_shared">📍 Megosztotta a pozícióját – koppints a térkép megnyitásához</string>
     <string name="location_sent">📍 Pozíció elküldve</string>
