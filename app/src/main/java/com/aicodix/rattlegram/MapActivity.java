@@ -96,7 +96,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText("TÉRKÉP  •  RADAR");
+        title.setText(R.string.map_radar_title);
         title.setTextColor(Color.WHITE);
         title.setTextSize(16);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -129,7 +129,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         root.addView(radarContainer, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         Button exportButton = new Button(this);
-        exportButton.setText("Pontok exportálása az Organic Mapsbe");
+        exportButton.setText(R.string.organic_maps_export);
         exportButton.setAllCaps(false);
         exportButton.setTextColor(Color.WHITE);
         android.graphics.drawable.GradientDrawable buttonBackground = new android.graphics.drawable.GradientDrawable();
@@ -403,7 +403,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         // Refresh from the latest persisted GPS messages before creating the export.
         loadOperatorPositions();
         if (operators.isEmpty()) {
-            Toast.makeText(this, "Nincs exportálható partner-koordináta.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.no_partner_points_export, Toast.LENGTH_LONG).show();
             return;
         }
         StringBuilder gpx = new StringBuilder(512 + operators.size() * 160);
@@ -443,7 +443,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
                 openOrganicMapsStore();
             }
         } catch (Exception e) {
-            Toast.makeText(this, "A pontok exportálása nem sikerült: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.organic_maps_export_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -454,7 +454,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     }
 
     private void openOrganicMapsStore() {
-        Toast.makeText(this, "Az Organic Maps nincs telepítve. Megnyitom a Play Áruházat.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, R.string.organic_maps_not_installed, Toast.LENGTH_LONG).show();
         Uri marketUri = Uri.parse("market://details?id=" + ORGANIC_MAPS_PACKAGE);
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, marketUri));
@@ -463,7 +463,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, webUri));
             } catch (ActivityNotFoundException noBrowser) {
-                Toast.makeText(this, "A Play Áruház nem nyitható meg ezen az eszközön.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, R.string.play_store_unavailable, Toast.LENGTH_LONG).show();
             }
         }
     }
