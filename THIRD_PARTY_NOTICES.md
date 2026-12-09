@@ -1,6 +1,6 @@
 # Third-party notices
 
-Orfeusz Rattlegram includes or uses third-party software and map data. Their original copyright and license terms remain in effect. These terms are separate from the GNU GPL-3.0-only license used for original Orfeusz-specific contributions.
+Orfeusz Rattlegram includes third-party software. Its original copyright and license terms remain in effect and are separate from the GNU GPL-3.0-only license used for original Orfeusz-specific contributions.
 
 ## Rattlegram — 0BSD
 
