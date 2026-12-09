@@ -69,5 +69,5 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.8.0'
-    implementation 'com.google.android.material:material:1.14.0' // Map screen uses native Android views; GPX export uses AndroidX FileProvider. Debug CI uses SDK manager from the runner image; final Organic Maps export UI is localized.
+    implementation 'com.google.android.material:material:1.14.0' // Map screen uses native Android views; GPX export uses AndroidX FileProvider. Debug CI uses SDK manager from the runner image; final Organic Maps export UI is localized and CI license setup is fixed.
 }
