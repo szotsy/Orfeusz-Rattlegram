@@ -138,7 +138,6 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
 	<string name="map_my_location">My location</string>
 	<string name="map_location_permission">Location permission is needed to show your position.</string>
 	<string name="map_location_unavailable">Current location is unavailable. Check that location services are enabled.</string>
-	<string name="map_attribution">© OpenStreetMap contributors · OpenFreeMap</string>
     <string name="send_location">Share location</string>
     <string name="location_shared">📍 Shared their location – tap to open map</string>
     <string name="location_sending">Getting location…</string>
