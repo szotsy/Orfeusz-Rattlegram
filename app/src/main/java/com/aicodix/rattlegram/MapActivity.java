@@ -403,22 +403,28 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
     private void exportPointsToOrganicMaps() {
         // Refresh from the latest persisted GPS messages before creating the export.
         loadOperatorPositions();
-        if (operators.isEmpty()) {
+        if (ownLocation == null && operators.isEmpty()) {
             Toast.makeText(this, R.string.no_partner_points_export, Toast.LENGTH_LONG).show();
             return;
         }
-        StringBuilder gpx = new StringBuilder(512 + operators.size() * 160);
-        gpx.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        String ownCall = getSharedPreferences("MainActivity_preferences", MODE_PRIVATE)
+                .getString("callSign", "").trim().toUpperCase(Locale.ROOT);
+        StringBuilder gpx = new StringBuilder(512 + operators.size() * 180);
+        gpx.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n")
                 .append("<gpx version=\"1.1\" creator=\"Orfeusz Rattlegram\" ")
-                .append("xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
-                .append("<metadata><name>Orfeusz partnerpontok</name></metadata>\n");
+                .append("xmlns=\"http://www.topografix.com/GPX/1/1\">\\n")
+                .append("<metadata><name>Orfeusz állomások</name></metadata>\\n");
+
+        // Own station is marked green; partner stations are marked orange.
+        if (ownLocation != null && isValidCoordinate(ownLocation.getLatitude(), ownLocation.getLongitude())) {
+            String ownName = ownCall.isEmpty() ? "SAJÁT" : ownCall;
+            appendGpxWaypoint(gpx, ownLocation.getLatitude(), ownLocation.getLongitude(),
+                    "🟢 " + ownName, "Orfeusz saját állomás: " + ownName);
+        }
         for (Operator op : operators.values()) {
             if (!isValidCoordinate(op.latitude, op.longitude)) continue;
-            gpx.append("<wpt lat=\"").append(String.format(Locale.US, "%.7f", op.latitude))
-                    .append("\" lon=\"").append(String.format(Locale.US, "%.7f", op.longitude)).append("\">")
-                    .append("<name>").append(escapeXml(op.callsign)).append("</name>")
-                    .append("<desc>Orfeusz partner: ").append(escapeXml(op.callsign)).append("</desc>")
-                    .append("</wpt>\n");
+            appendGpxWaypoint(gpx, op.latitude, op.longitude,
+                    "🟠 " + op.callsign, "Orfeusz partnerállomás: " + op.callsign);
         }
         gpx.append("</gpx>");
 
@@ -446,6 +452,15 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.organic_maps_export_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void appendGpxWaypoint(StringBuilder gpx, double latitude, double longitude,
+                                   String name, String description) {
+        gpx.append("<wpt lat=\"").append(String.format(Locale.US, "%.7f", latitude))
+                .append("\" lon=\"").append(String.format(Locale.US, "%.7f", longitude)).append("\">")
+                .append("<name>").append(escapeXml(name)).append("</name>")
+                .append("<desc>").append(escapeXml(description)).append("</desc>")
+                .append("</wpt>\\n");
     }
 
     private String escapeXml(String value) {
