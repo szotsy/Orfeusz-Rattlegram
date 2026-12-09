@@ -213,7 +213,7 @@ public class MapActivity extends AppCompatActivity implements LocationListener, 
             if (markerEnd < 0) continue;
             String[] coords = raw.substring(LOCATION_MARKER.length(), markerEnd).split(",", 2);
             if (coords.length != 2) continue;
-            String[] fields = raw.substring(markerEnd + 2).split("\n", 2)[0].split(" - ", 3);
+            String[] fields = raw.substring(markerEnd + 2).split("\\n", 2)[0].split(" - ", 3);
             if (fields.length < 2) continue;
             String sender = fields[1].trim().toUpperCase(Locale.ROOT);
             if (sender.isEmpty() || sender.equals(ownCall) || operators.containsKey(sender)) continue;
