@@ -71,7 +71,7 @@ Nur die decodierten Textnachrichten werden dauerhaft auf deinem Gerät gespeiche
     <string name="transmit">Senden</string>
     <string name="call_sign">Rufzeichen</string>
     <string name="availability_action">Orfeusz ist verfügbar</string>
-    <string name="availability_message">Orfeusz ist verfügbar</string>
+    <string name="availability_message">%1$s ist verfügbar</string>
     <string name="location_sent">📍 Standort gesendet</string>
     <string name="map_shared_location">Geteilter Standort</string>
     <string name="map_own_short">EIGEN</string>
