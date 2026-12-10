@@ -8,10 +8,12 @@ Copyright 2022 Ahmet Inan <inan@aicodix.de>
 
 #include <cmath>
 #include <iostream>
+#include <cstring>
+#include <algorithm>
 
 namespace DSP { using std::abs; using std::min; using std::cos; using std::sin; }
 
-#include "schmidl_cox.hh"
+#include "frequency_sync.hh"
 #include "bip_buffer.hh"
 #include "theil_sen.hh"
 #include "xorshift.hh"
@@ -54,6 +56,8 @@ struct DecoderInterface {
 
 	virtual int rate() = 0;
 
+	virtual void ultrasonic(bool) = 0;
+
 	virtual ~DecoderInterface() = default;
 };
 
@@ -61,7 +65,7 @@ template<int RATE>
 class Decoder : public DecoderInterface {
 	typedef DSP::Complex<float> cmplx;
 	typedef DSP::Const<float> Const;
-	typedef int8_t code_type;
+	typedef int16_t code_type;
 	static const int spectrum_width = 360, spectrum_height = 128;
 	static const int spectrogram_width = 360, spectrogram_height = 128;
 	static const int code_order = 11;
@@ -75,9 +79,9 @@ class Decoder : public DecoderInterface {
 	static const int stft_length = extended_length / 2;
 	static const int window_length = 2 * stft_length;
 	static const int dB_min = -96, dB_max = 0;
-	static const int cor_seq_len = 127;
-	static const int cor_seq_off = 1 - cor_seq_len;
-	static const int cor_seq_poly = 0b10001001;
+	static const int sync_seq_len = 127;
+	static const int sync_seq_off = 1 - sync_seq_len;
+	static const int sync_seq_poly = 0b10001001;
 	static const int pre_seq_len = 255;
 	static const int pre_seq_off = -pre_seq_len / 2;
 	static const int pre_seq_poly = 0b100101011;
@@ -87,7 +91,7 @@ class Decoder : public DecoderInterface {
 	static const int search_position = extended_length;
 	DSP::FastFourierTransform<symbol_length, cmplx, -1> fwd;
 	DSP::FastFourierTransform<stft_length, cmplx, -1> stft;
-	SchmidlCox<float, cmplx, search_position, symbol_length / 2, guard_length> correlator;
+	FrequencySync<float, cmplx, search_position, symbol_length / 2, guard_length> sync;
 	DSP::BlockDC<float, float> block_dc;
 	DSP::Hilbert<cmplx, filter_length> hilbert;
 	DSP::BipBuffer<cmplx, buffer_length> buffer;
@@ -97,10 +101,10 @@ class Decoder : public DecoderInterface {
 	DSP::LowPass2<float> lowpass;
 	DSP::Coeffs<window_length, float, true> window;
 	CODE::CRC<uint16_t> crc;
-	CODE::OrderedStatisticsDecoder<255, 71, 2> osd;
+	CODE::OrderedStatisticsDecoder<255, 71, 3> osd;
 	PolarDecoder<code_type> polar;
 	cmplx temp[extended_length], freq[symbol_length], prev[pay_car_cnt], cons[pay_car_cnt];
-	float power[spectrum_width]{}, index[pay_car_cnt]{}, phase[pay_car_cnt]{};
+	float power[spectrum_width]{}, index[pay_car_cnt]{}, phase[pay_car_cnt]{}, weight[pay_car_cnt]{};
 	code_type code[code_len];
 	int8_t generator[255 * 71];
 	int8_t soft[pre_seq_len];
@@ -116,6 +120,8 @@ class Decoder : public DecoderInterface {
 	float staged_cfo_rad = 0;
 	uint64_t staged_call = 0;
 	bool stored_check = false;
+	bool ultrasonic_enabled = false;
+	bool analytic_input = false;
 	bool staged_check = false;
 	const cmplx *buf;
 
@@ -177,12 +183,12 @@ class Decoder : public DecoderInterface {
 		return cons;
 	}
 
-	const cmplx *corSeq() {
-		CODE::MLS seq(cor_seq_poly);
+	const cmplx *syncSeq() {
+		CODE::MLS seq(sync_seq_poly);
 		for (int i = 0; i < symbol_length / 2; ++i)
 			freq[i] = 0;
-		for (int i = 0; i < cor_seq_len; ++i)
-			freq[(i + cor_seq_off / 2 + symbol_length / 2) % (symbol_length / 2)] = nrz(seq());
+		for (int i = 0; i < sync_seq_len; ++i)
+			freq[(i + sync_seq_off / 2 + symbol_length / 2) % (symbol_length / 2)] = nrz(seq());
 		return freq;
 	}
 
@@ -251,10 +257,22 @@ class Decoder : public DecoderInterface {
 		return sp / np;
 	}
 
+	// dividing by the tone of the symbol before amplifies its noise where it came out weak, so weigh each
+	// tone by its power, which curr * conj(prev) would do, normalized to keep the average precision
+	void weigh() {
+		float sum = 0;
+		for (int i = 0; i < pay_car_cnt; ++i)
+			sum += weight[i] = norm(prev[i]);
+		for (int i = 0; i < pay_car_cnt; ++i)
+			weight[i] = sum > 0 ? weight[i] * pay_car_cnt / sum : 0;
+	}
+
+	// more resolution after rounding, which int16_t holds without clipping even the strong tones on
+	// fading channels, quantize() caps the slope
 	void demap() {
 		float pre = precision();
 		for (int i = 0; i < pay_car_cnt; ++i)
-			mod_soft(code + mod_bits * (symbol_number * pay_car_cnt + i), cons[i], pre);
+			mod_soft(code + mod_bits * (symbol_number * pay_car_cnt + i), cons[i], 300 * pre * weight[i]);
 	}
 
 	int preamble() {
@@ -266,8 +284,13 @@ class Decoder : public DecoderInterface {
 		CODE::MLS seq(pre_seq_poly);
 		for (int i = 0; i < pre_seq_len; ++i)
 			freq[bin(i + pre_seq_off)] *= nrz(seq());
+		// dividing by the tone before amplifies its noise where it came out weak, so take curr * conj(prev)
+		// instead, which weighs each tone by its power, normalized to keep the average soft bit
+		float sum = 0;
 		for (int i = 0; i < pre_seq_len; ++i)
-			PhaseShiftKeying<2, cmplx, int8_t>::soft(soft + i, demod_or_erase(freq[bin(i + pre_seq_off)], freq[bin(i - 1 + pre_seq_off)]), 32);
+			sum += norm(freq[bin(i - 1 + pre_seq_off)]);
+		for (int i = 0; i < pre_seq_len; ++i)
+			soft[i] = quantize<int8_t>(16.f, sum > 0 ? (freq[bin(i + pre_seq_off)] * conj(freq[bin(i - 1 + pre_seq_off)])).real() * pre_seq_len / sum : 0.f);
 		if (!osd(data, soft, generator))
 			return STATUS_FAIL;
 		uint64_t md = 0;
@@ -293,7 +316,7 @@ class Decoder : public DecoderInterface {
 	}
 
 public:
-	Decoder() : correlator(corSeq()), crc(0xA8F4), lowpass(1, symbol_length), window(&hann, &lowpass) {
+	Decoder() : sync(syncSeq()), crc(0xA8F4), lowpass(1, symbol_length), window(&hann, &lowpass) {
 		CODE::BoseChaudhuriHocquenghemGenerator<255, 71>::matrix(generator, true, {
 			0b100011101, 0b101110111, 0b111110011, 0b101101001,
 			0b110111101, 0b111100111, 0b100101011, 0b111010111,
@@ -303,10 +326,25 @@ public:
 			0b110101001, 0b000011111, 0b110000111, 0b110110001});
 		block_dc.samples(filter_length);
 		osc.omega(-2000, RATE);
+		ultrasonic(false);
 	}
 
 	int rate() final {
 		return RATE;
+	}
+
+	// the app offers carriers from 1000 Hz, up to 3000 Hz without ultrasonic, so search them with a margin
+	// of 500 Hz. Only analytic input can have carriers below zero, the Hilbert transform removes them from
+	// real input
+	void search_range() {
+		float highest = ultrasonic_enabled ? Const::Pi() : 3500 * Const::TwoPi() / RATE;
+		float lowest = analytic_input ? -highest : 500 * Const::TwoPi() / RATE;
+		sync.carrier_range(lowest, highest);
+	}
+
+	void ultrasonic(bool enabled) final {
+		ultrasonic_enabled = enabled;
+		search_range();
 	}
 
 	void staged(float *cfo, int32_t *mode, uint8_t *call) final {
@@ -345,10 +383,14 @@ public:
 
 	bool feed(const int16_t *audio_buffer, int sample_count, int channel_select) final {
 		assert(sample_count <= extended_length);
+		if (analytic_input != (channel_select == 4)) {
+			analytic_input = channel_select == 4;
+			search_range();
+		}
 		for (int i = 0; i < sample_count; ++i) {
-			if (correlator(buffer(convert(audio_buffer, channel_select, i)))) {
-				stored_cfo_rad = correlator.cfo_rad;
-				stored_position = correlator.symbol_pos + accumulated;
+			if (sync(buffer(convert(audio_buffer, channel_select, i)))) {
+				stored_cfo_rad = sync.cfo_rad;
+				stored_position = sync.symbol_pos + accumulated;
 				stored_check = true;
 			}
 			if (++accumulated == extended_length)
@@ -387,6 +429,7 @@ public:
 			if (symbol_number >= 0) {
 				for (int i = 0; i < pay_car_cnt; ++i)
 					cons[i] = demod_or_erase(freq[bin(i + pay_car_off)], prev[i]);
+				weigh();
 				compensate();
 				demap();
 			}
