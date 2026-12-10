@@ -77,6 +77,11 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.Collections;
+import java.util.UUID;
+import android.view.MotionEvent;
+import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.Collections;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
@@ -90,6 +95,11 @@ public class MainActivity extends AppCompatActivity {
 	private static final int[] SENDER_PALETTE = {0xFFFFD600,0xFFFF8A00,0xFFFF3D3D,0xFF76FF03,0xFF00E5FF,0xFFFF00FF,0xFFFF6EC7,0xFF7C4DFF,0xFF00BFA5,0xFFC6FF00,0xFFFFAB00,0xFF40C4FF};
 	private final Map<String,Integer> senderColors = new HashMap<>();
 	private final Random colorRandom = new Random();
+	private final Set<String> partners = new LinkedHashSet<>();
+	private String activePrivatePartner;
+	private AlertDialog privateChatDialog;
+	private ArrayAdapter<String> privateChatAdapter;
+	private final List<String> privateChatMessages = new ArrayList<>();
 	private final Set<String> partners = new LinkedHashSet<>();
 	private ActivityMainBinding binding;
 
@@ -360,6 +370,12 @@ public class MainActivity extends AppCompatActivity {
 								addLine(receivedSender, getString(R.string.message_forwarded));
 							} else if (receivedText.startsWith("ORHELLO1|")) {
 								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_received)); }
+							} else if (receivedText.startsWith("ORHELLO1|")) {
+								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_received)); }
+							} else if (receivedText.startsWith("ORMSG1|D|")) {
+								handlePrivateMessage(receivedSender, receivedText);
+							} else if (receivedText.startsWith("ORMSG1|A|")) {
+								handlePrivateAck(receivedSender, receivedText);
 							} else if (receivedText.startsWith(LOCATION_PAYLOAD_PREFIX)) {
 								displayReceivedLocation(receivedSender, receivedText);
 							} else {
@@ -725,6 +741,7 @@ public class MainActivity extends AppCompatActivity {
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
 			partners.addAll(pref.getStringSet("or_partners", Collections.emptySet()));
+			partners.addAll(pref.getStringSet("or_partners", Collections.emptySet()));
 			draftText = pref.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = pref.getString("m" + i, null);
@@ -746,6 +763,7 @@ public class MainActivity extends AppCompatActivity {
 			for (Map.Entry<String,?> entry : savedPrefs.getAll().entrySet())
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
+			partners.addAll(savedPrefs.getStringSet("or_partners", Collections.emptySet()));
 			partners.addAll(savedPrefs.getStringSet("or_partners", Collections.emptySet()));
 			draftText = state.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
@@ -792,7 +810,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 		binding.callsignInput.setText(callSign);
 		binding.callsignLayout.setError(null);
-		binding.pingButton.setOnClickListener(v -> { if (ensureCallSign()) transmitMessage("ORHELLO1|" + callSign.trim()); });
+		binding.pingButton.setOnClickListener(v -> transmitAvailability());
 		binding.partnersButton.setOnClickListener(v -> showPartnerList());
 		binding.sendLocationButton.setOnClickListener(v -> requestLocationForSharing());
 		binding.deleteMessagesButton.setOnClickListener(v -> deleteMessages());
@@ -992,6 +1010,156 @@ public class MainActivity extends AppCompatActivity {
 				.setPositiveButton(R.string.okay, (d,w) -> android.widget.Toast.makeText(this, R.string.private_chat_pending, android.widget.Toast.LENGTH_LONG).show())
 				.setNegativeButton(R.string.cancel, null).show())
 			.setNegativeButton(R.string.close, null).show();
+	}
+	private void addPartner(String sender) {
+		String key = sender == null ? "" : sender.trim().toUpperCase(Locale.ROOT);
+		if (key.isEmpty() || key.equalsIgnoreCase(callSign)) return;
+		if (partners.add(key)) {
+			getSenderColor(key);
+			getPreferences(Context.MODE_PRIVATE).edit().putStringSet("or_partners", new LinkedHashSet<>(partners)).apply();
+		}
+	}
+	private String privateStoreKey(String partner) { return "or_dm_" + partner.toUpperCase(Locale.ROOT); }
+	private List<String> loadPrivateMessages(String partner) {
+		String raw = getPreferences(Context.MODE_PRIVATE).getString(privateStoreKey(partner), "");
+		List<String> items = new ArrayList<>();
+		if (!raw.isEmpty()) for (String line : raw.split("\\n")) if (!line.isEmpty()) items.add(line);
+		return items;
+	}
+	private void savePrivateMessages(String partner, List<String> items) {
+		getPreferences(Context.MODE_PRIVATE).edit().putString(privateStoreKey(partner), android.text.TextUtils.join("\\n", items)).apply();
+	}
+	private String encodePrivateItem(String direction, String id, String body, String state) {
+		String encoded = android.util.Base64.encodeToString(body.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
+		return direction + "|" + id + "|" + encoded + "|" + state;
+	}
+	private String decodePrivateBody(String item) {
+		try { String[] parts = item.split("\\|", 4); return new String(android.util.Base64.decode(parts[2], android.util.Base64.NO_WRAP), StandardCharsets.UTF_8); }
+		catch (Exception ignored) { return ""; }
+	}
+	private void transmitRawPayload(String text) {
+		if (audioTrack == null || text.getBytes(StandardCharsets.UTF_8).length > 170) return;
+		stopListening();
+		byte[] data = Arrays.copyOf(text.getBytes(StandardCharsets.UTF_8), payload.length);
+		configureEncoder(data, callTerm(), carrierFrequency, noiseSymbols, false);
+		for (int i = 0; i < 5; ++i) { produceEncoder(outputBuffer, outputChannel); audioTrack.write(outputBuffer, 0, outputBuffer.length); }
+		audioTrack.play();
+		setStatus(getString(R.string.transmitting));
+	}
+	private void transmitAvailability() {
+		if (!ensureCallSign()) return;
+		addLine(callSign.trim(), getString(R.string.sent_ping));
+		transmitRawPayload("ORHELLO1|" + callSign.trim());
+	}
+	private void handlePrivateMessage(String sender, String wire) {
+		String[] parts = wire.split("\\|", 5);
+		if (parts.length != 5 || !parts[2].equalsIgnoreCase(callSign) || parts[3].isEmpty()) return;
+		addPartner(sender);
+		List<String> saved = loadPrivateMessages(sender);
+		saved.add(encodePrivateItem("I", parts[3], parts[4], "received"));
+		savePrivateMessages(sender, saved);
+		if (privateChatDialog != null && sender.equalsIgnoreCase(activePrivatePartner)) refreshPrivateChat();
+		handler.postDelayed(() -> transmitRawPayload("ORMSG1|A|" + parts[3]), 900L);
+		notifyForMessage();
+	}
+	private void handlePrivateAck(String sender, String wire) {
+		String[] parts = wire.split("\\|", 3);
+		if (parts.length != 3) return;
+		List<String> saved = loadPrivateMessages(sender);
+		for (int i = 0; i < saved.size(); i++) {
+			String[] item = saved.get(i).split("\\|", 4);
+			if (item.length == 4 && item[0].equals("O") && item[1].equals(parts[2]))
+				saved.set(i, item[0] + "|" + item[1] + "|" + item[2] + "|delivered");
+		}
+		savePrivateMessages(sender, saved);
+		if (privateChatDialog != null && sender.equalsIgnoreCase(activePrivatePartner)) refreshPrivateChat();
+	}
+	private void sendPrivateMessage(String partner, String body) {
+		if (!ensureCallSign()) return;
+		String id = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+		String wire = "ORMSG1|D|" + partner + "|" + id + "|" + body;
+		if (wire.getBytes(StandardCharsets.UTF_8).length > 170) {
+			android.widget.Toast.makeText(this, R.string.private_too_long, android.widget.Toast.LENGTH_LONG).show();
+			return;
+		}
+		List<String> saved = loadPrivateMessages(partner);
+		saved.add(encodePrivateItem("O", id, body, "sent"));
+		savePrivateMessages(partner, saved);
+		refreshPrivateChat();
+		transmitRawPayload(wire);
+	}
+	private void showPartnerList() {
+		List<String> names = new ArrayList<>(partners);
+		Collections.sort(names);
+		if (names.isEmpty()) {
+			new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
+				.setMessage(R.string.partners_empty).setPositiveButton(R.string.close, null).show();
+			return;
+		}
+		ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {
+			@Override public View getView(int position, View recycled, ViewGroup parent) {
+				TextView row = (TextView)(recycled == null ? getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false) : recycled);
+				String name = getItem(position); row.setText(name); row.setTextColor(Color.BLACK);
+				row.setTypeface(null, android.graphics.Typeface.BOLD); row.setTextSize(16); row.setPadding(22, 16, 22, 16);
+				GradientDrawable bg = new GradientDrawable(); bg.setColor(getSenderColor(name));
+				bg.setCornerRadius(16 * getResources().getDisplayMetrics().density); row.setBackground(bg);
+				return row;
+			}
+		};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
+			.setAdapter(adapter, (dialog, which) -> {
+				String partner = names.get(which);
+				new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(partner)
+					.setMessage(getString(R.string.private_start_prompt, partner))
+					.setPositiveButton(R.string.okay, (d, w) -> openPrivateChat(partner))
+					.setNegativeButton(R.string.cancel, null).show();
+			}).setNegativeButton(R.string.close, null).show();
+	}
+	private void openPrivateChat(String partner) {
+		activePrivatePartner = partner;
+		LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+		int pad = (int)(10 * getResources().getDisplayMetrics().density); root.setPadding(pad, pad, pad, pad);
+		ListView list = new ListView(this);
+		privateChatAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, privateChatMessages) {
+			@Override public View getView(int position, View recycled, ViewGroup parent) {
+				TextView row = (TextView)(recycled == null ? getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false) : recycled);
+				String item = getItem(position); String[] parts = item.split("\\|", 4);
+				String state = parts.length > 3 && parts[3].equals("delivered") ? "  ✓" : (parts.length > 3 && parts[3].equals("sent") ? "  ·" : "");
+				row.setText((parts[0].equals("O") ? getString(R.string.private_you) : partner) + ": " + decodePrivateBody(item) + state);
+				row.setTextColor(Color.WHITE); row.setPadding(16, 12, 16, 12);
+				GradientDrawable bg = new GradientDrawable();
+				bg.setColor(parts[0].equals("O") ? getColor(R.color.or_surface_high) : getSenderColor(partner));
+				bg.setCornerRadius(14 * getResources().getDisplayMetrics().density); row.setBackground(bg);
+				return row;
+			}
+		};
+		list.setAdapter(privateChatAdapter); root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+		LinearLayout composer = new LinearLayout(this); composer.setOrientation(LinearLayout.HORIZONTAL);
+		EditText input = new EditText(this); input.setSingleLine(true); input.setHint(R.string.message_hint);
+		composer.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
+		android.widget.Button send = new android.widget.Button(this); send.setText(R.string.send); composer.addView(send);
+		root.addView(composer);
+		privateChatMessages.clear(); privateChatMessages.addAll(loadPrivateMessages(partner));
+		privateChatDialog = new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(partner).setView(root)
+			.setNegativeButton(R.string.close, (d, w) -> { privateChatDialog = null; activePrivatePartner = null; }).create();
+		send.setOnClickListener(v -> {
+			String body = input.getText().toString().trim(); if (body.isEmpty()) return;
+			sendPrivateMessage(partner, body); input.setText(""); list.setSelection(privateChatMessages.size() - 1);
+		});
+		privateChatDialog.setOnDismissListener(d -> { privateChatDialog = null; activePrivatePartner = null; });
+		android.view.GestureDetector swipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
+				if (e1.getX() - e2.getX() > 100) { privateChatDialog.dismiss(); return true; }
+				return false;
+			}
+		});
+		root.setOnTouchListener((v, event) -> swipe.onTouchEvent(event));
+		privateChatDialog.show(); refreshPrivateChat();
+	}
+	private void refreshPrivateChat() {
+		if (activePrivatePartner == null || privateChatAdapter == null) return;
+		privateChatMessages.clear(); privateChatMessages.addAll(loadPrivateMessages(activePrivatePartner));
+		privateChatAdapter.notifyDataSetChanged();
 	}
 	private int getSenderColor(String sender) {
 		sender = sender.trim().toUpperCase(Locale.ROOT);
