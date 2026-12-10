@@ -98,9 +98,12 @@ public class MainActivity extends AppCompatActivity {
 	private final Set<String> partners = new LinkedHashSet<>();
 	private String activePrivatePartner;
 	private String lastPrivatePartner;
-	private AlertDialog privateChatDialog;
-	private ArrayAdapter<String> privateChatAdapter;
 	private final List<String> privateChatMessages = new ArrayList<>();
+	private final List<String> privateDisplayMessages = new ArrayList<>();
+	private final Map<String,String> privateDrafts = new HashMap<>();
+	private MessageAdapter privateMessageAdapter;
+	private LinearLayout privateHeader;
+	private TextView privateHeaderTitle;
 
 	private ActivityMainBinding binding;
 
@@ -111,7 +114,11 @@ public class MainActivity extends AppCompatActivity {
 
 
 	private class MessageAdapter extends ArrayAdapter<String> {
-		MessageAdapter(Context context) { super(context, 0); }
+		private final List<String> alternateItems;
+		MessageAdapter(Context context) { super(context, 0); alternateItems = null; }
+		MessageAdapter(Context context, List<String> items) { super(context, 0); alternateItems = items; }
+		@Override public int getCount() { return alternateItems == null ? super.getCount() : alternateItems.size(); }
+		@Nullable @Override public String getItem(int position) { return alternateItems == null ? super.getItem(position) : alternateItems.get(position); }
 
 		@NonNull
 		@Override
@@ -837,7 +844,7 @@ public class MainActivity extends AppCompatActivity {
 		binding.messages.setAdapter(messages);
 		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
 			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
-				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && privateChatDialog == null) { openPrivateChat(lastPrivatePartner); return true; }
+				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && activePrivatePartner == null) { openPrivateChat(lastPrivatePartner); return true; }
 				return false;
 			}
 		});
@@ -883,7 +890,11 @@ public class MainActivity extends AppCompatActivity {
 		binding.messageInput.setText(draftText);
 		binding.messageInput.addTextChangedListener(new TextWatcher() {
 			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-			@Override public void onTextChanged(CharSequence s, int start, int before, int count) { draftText = s.toString(); updateMessageCapacity(binding.messageCapacity, draftText); storeSettings(); }
+			@Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+				if (activePrivatePartner == null) { draftText = s.toString(); updateMessageCapacity(binding.messageCapacity, draftText); }
+				else privateDrafts.put(activePrivatePartner, s.toString());
+				storeSettings();
+			}
 			@Override public void afterTextChanged(Editable s) { }
 		});
 		binding.sendMessage.setOnClickListener(v -> {
@@ -927,6 +938,11 @@ public class MainActivity extends AppCompatActivity {
 			binding.messageInput.setText(message);
 		if (callSign == null || callSign.trim().isEmpty())
 			showStartupCallSignDialog();
+	}
+
+	@Override public void onBackPressed() {
+		if (activePrivatePartner != null) { closePrivateChat(); return; }
+		super.onBackPressed();
 	}
 
 	private void handleInsets() {
@@ -1038,7 +1054,8 @@ public class MainActivity extends AppCompatActivity {
 			saved.add(encodePrivateItem("I", parts[3], parts[4], "received"));
 			savePrivateMessages(sender, saved);
 		}
-		if (privateChatDialog != null && sender.equalsIgnoreCase(activePrivatePartner)) refreshPrivateChat();
+		if (activePrivatePartner == null || !sender.equalsIgnoreCase(activePrivatePartner)) openPrivateChat(sender);
+		else refreshPrivateChat();
 		handler.postDelayed(() -> transmitRawPayload("ORMSG1|A|" + parts[3]), 900L);
 		notifyForMessage();
 	}
@@ -1052,7 +1069,7 @@ public class MainActivity extends AppCompatActivity {
 				saved.set(i, item[0] + "|" + item[1] + "|" + item[2] + "|delivered");
 		}
 		savePrivateMessages(sender, saved);
-		if (privateChatDialog != null && sender.equalsIgnoreCase(activePrivatePartner)) refreshPrivateChat();
+		if (activePrivatePartner != null && sender.equalsIgnoreCase(activePrivatePartner)) refreshPrivateChat();
 	}
 	private void sendPrivateMessage(String partner, String body) {
 		if (!ensureCallSign()) return;
@@ -1087,63 +1104,74 @@ public class MainActivity extends AppCompatActivity {
 			}
 		};
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
-			.setAdapter(adapter, (dialog, which) -> {
-				String partner = names.get(which);
-				new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(partner)
-					.setMessage(getString(R.string.private_start_prompt, partner))
-					.setPositiveButton(R.string.okay, (d, w) -> openPrivateChat(partner))
-					.setNegativeButton(R.string.cancel, null).show();
-			}).setNegativeButton(R.string.close, null).show();
+			.setAdapter(adapter, (dialog, which) -> openPrivateChat(names.get(which)))
+			.setNegativeButton(R.string.close, null).show();
 	}
 	private void openPrivateChat(String partner) {
-		activePrivatePartner = partner;
-		lastPrivatePartner = partner;
-		LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-		int pad = (int)(10 * getResources().getDisplayMetrics().density); root.setPadding(pad, pad, pad, pad);
-		root.setMinimumHeight((int)(400 * getResources().getDisplayMetrics().density));
-		ListView list = new ListView(this);
-		privateChatAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, privateChatMessages) {
-			@Override public View getView(int position, View recycled, ViewGroup parent) {
-				TextView row = (TextView)(recycled == null ? getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false) : recycled);
-				String item = getItem(position); String[] parts = item.split("\\|", 4);
-				String state = parts.length > 3 && parts[3].equals("delivered") ? "  ✓" : (parts.length > 3 && parts[3].equals("sent") ? "  ·" : "");
-				row.setText((parts[0].equals("O") ? getString(R.string.private_you) : partner) + ": " + decodePrivateBody(item) + state);
-				row.setTextColor(Color.WHITE); row.setPadding(16, 12, 16, 12);
-				GradientDrawable bg = new GradientDrawable();
-				bg.setColor(parts[0].equals("O") ? getColor(R.color.or_surface_high) : getSenderColor(partner));
-				bg.setCornerRadius(14 * getResources().getDisplayMetrics().density); row.setBackground(bg);
-				return row;
-			}
-		};
-		list.setAdapter(privateChatAdapter); root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
-		LinearLayout composer = new LinearLayout(this); composer.setOrientation(LinearLayout.HORIZONTAL);
-		EditText input = new EditText(this); input.setSingleLine(true); input.setHint(R.string.message_hint);
-		composer.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
-		android.widget.Button send = new android.widget.Button(this); send.setText(R.string.send); composer.addView(send);
-		root.addView(composer);
-		privateChatMessages.clear(); privateChatMessages.addAll(loadPrivateMessages(partner));
-		privateChatDialog = new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(partner).setView(root)
-			.setNegativeButton(R.string.close, (d, w) -> { privateChatDialog = null; activePrivatePartner = null; }).create();
-		send.setOnClickListener(v -> {
-			String body = input.getText().toString().trim(); if (body.isEmpty()) return;
-			sendPrivateMessage(partner, body); input.setText(""); list.setSelection(privateChatMessages.size() - 1);
+		if (partner == null || partner.trim().isEmpty()) return;
+		if (activePrivatePartner == null) draftText = binding.messageInput.getText().toString();
+		activePrivatePartner = partner.trim().toUpperCase(Locale.ROOT);
+		lastPrivatePartner = activePrivatePartner;
+		if (privateHeader == null) {
+			privateHeader = new LinearLayout(this);
+			privateHeader.setGravity(Gravity.CENTER_VERTICAL);
+			privateHeader.setOrientation(LinearLayout.HORIZONTAL);
+			privateHeader.setPadding(8, 0, 8, 0);
+			TextView back = new TextView(this);
+			back.setText("‹"); back.setTextSize(34); back.setTextColor(getColor(R.color.or_green));
+			back.setGravity(Gravity.CENTER); back.setPadding(8, 0, 18, 0);
+			back.setOnClickListener(v -> closePrivateChat());
+			privateHeader.addView(back, new LinearLayout.LayoutParams(48, 48));
+			privateHeaderTitle = new TextView(this);
+			privateHeaderTitle.setTextColor(getColor(R.color.white)); privateHeaderTitle.setTextSize(17);
+			privateHeaderTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+			privateHeader.addView(privateHeaderTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+		}
+		privateHeaderTitle.setText(activePrivatePartner);
+		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
+		LinearLayout root = (LinearLayout) binding.getRoot();
+		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
+		privateMessageAdapter = new MessageAdapter(this, privateDisplayMessages);
+		binding.messages.setAdapter(privateMessageAdapter);
+		binding.messageInput.setText(privateDrafts.getOrDefault(activePrivatePartner, ""));
+		refreshPrivateChat();
+		binding.sendMessage.setOnClickListener(v -> {
+			String body = binding.messageInput.getText().toString().trim();
+			if (body.isEmpty()) return;
+			sendPrivateMessage(activePrivatePartner, body);
+			binding.messageInput.setText("");
 		});
-		privateChatDialog.setOnDismissListener(d -> { privateChatDialog = null; activePrivatePartner = null; });
-		android.view.GestureDetector swipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
-			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
-				if (e2.getX() - e1.getX() > 100) { privateChatDialog.dismiss(); return true; }
-				return false;
-			}
+	}
+	private void closePrivateChat() {
+		if (activePrivatePartner != null) privateDrafts.put(activePrivatePartner, binding.messageInput.getText().toString());
+		activePrivatePartner = null;
+		if (privateHeader != null && privateHeader.getParent() instanceof ViewGroup)
+			((ViewGroup) privateHeader.getParent()).removeView(privateHeader);
+		((View) binding.callsignLayout.getParent()).setVisibility(View.VISIBLE);
+		binding.messages.setAdapter(messages);
+		binding.messageInput.setText(draftText);
+		binding.sendMessage.setOnClickListener(v -> {
+			String text = binding.messageInput.getText().toString().trim();
+			if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170 || !ensureCallSign()) return;
+			transmitMessage(text); binding.messageInput.setText("");
 		});
-		root.setOnTouchListener((v, event) -> swipe.onTouchEvent(event));
-		list.setOnTouchListener((v, event) -> swipe.onTouchEvent(event));
-		privateChatDialog.show(); refreshPrivateChat();
 	}
 	private void refreshPrivateChat() {
-		if (activePrivatePartner == null || privateChatAdapter == null) return;
+		if (activePrivatePartner == null) return;
 		privateChatMessages.clear(); privateChatMessages.addAll(loadPrivateMessages(activePrivatePartner));
-		privateChatAdapter.notifyDataSetChanged();
+		privateDisplayMessages.clear();
+		for (String item : privateChatMessages) {
+			String[] parts = item.split("\\|", 4);
+			if (parts.length < 3) continue;
+			String sender = parts[0].equals("O") ? (callSign == null ? "" : callSign.trim()) : activePrivatePartner;
+			String entry = getString(R.string.title_message, "", sender,
+					parts[0].equals("O") ? getString(R.string.transmitted) : getString(R.string.received), decodePrivateBody(item));
+			privateDisplayMessages.add((parts[0].equals("O") ? OUTGOING_MARKER : "") + entry);
+		}
+		if (privateMessageAdapter != null) privateMessageAdapter.notifyDataSetChanged();
+		binding.messages.post(() -> { int last = privateDisplayMessages.size() - 1; if (last >= 0) binding.messages.setSelection(last); });
 	}
+
 	private int getSenderColor(String sender) {
 		sender = sender.trim().toUpperCase(Locale.ROOT);
 		Integer existing = senderColors.get(sender);
