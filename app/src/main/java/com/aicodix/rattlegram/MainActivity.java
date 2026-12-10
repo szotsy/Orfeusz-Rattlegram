@@ -232,7 +232,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private native boolean createEncoder(int sampleRate);
 
-	private native void configureEncoder(byte[] payload, byte[] callSign, int carrierFrequency, int noiseSymbols);
+	private native void configureEncoder(byte[] payload, byte[] callSign, int carrierFrequency, int noiseSymbols, boolean fancyHeader);
 
 
 	private native boolean produceEncoder(short[] audioBuffer, int channelSelect);
@@ -294,6 +294,8 @@ public class MainActivity extends AppCompatActivity {
 	private native int fetchDecoder(byte[] payload);
 
 	private native boolean createDecoder(int sampleRate);
+
+	private native void ultrasonicDecoder(boolean enabled);
 
 	private native void destroyDecoder();
 
@@ -576,6 +578,7 @@ public class MainActivity extends AppCompatActivity {
 			AudioRecord testAudioRecord = new AudioRecord(audioSource, recordRate, channelConfig, audioFormat, bufferSize);
 			if (testAudioRecord.getState() == AudioRecord.STATE_INITIALIZED) {
 				if (createDecoder(recordRate)) {
+					ultrasonicDecoder(Math.abs(carrierFrequency) > 3000);
 					audioRecord = testAudioRecord;
 					recordCount = recordRate / 50;
 					recordBuffer = new short[recordCount * channelCount];
@@ -1325,7 +1328,7 @@ public class MainActivity extends AppCompatActivity {
 		stopListening();
 		getPreferences(Context.MODE_PRIVATE).edit().putString("ownLocation", String.format(Locale.US, "%.6f,%.6f", location.getLatitude(), location.getLongitude())).apply();
 		addLocationMessage(callSign.trim(), getString(R.string.transmitted), location.getLatitude(), location.getLongitude(), true);
-		configureEncoder(data, callTerm(), carrierFrequency, noiseSymbols);
+		configureEncoder(data, callTerm(), carrierFrequency, noiseSymbols, false);
 		for (int i = 0; i < 5; ++i) {
 			produceEncoder(outputBuffer, outputChannel);
 			audioTrack.write(outputBuffer, 0, outputBuffer.length);
@@ -1343,7 +1346,7 @@ public class MainActivity extends AppCompatActivity {
 			addLine(callSign.trim(), getString(R.string.sent_ping));
 		else
 			addMessage(callSign.trim(), getString(R.string.transmitted), new String(mesg).trim());
-		configureEncoder(mesg, callTerm(), carrierFrequency, noiseSymbols);
+		configureEncoder(mesg, callTerm(), carrierFrequency, noiseSymbols, false);
 		for (int i = 0; i < 5; ++i) {
 			produceEncoder(outputBuffer, outputChannel);
 			audioTrack.write(outputBuffer, 0, outputBuffer.length);
