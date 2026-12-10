@@ -56,6 +56,18 @@
             app:iconSize="24dp"
             app:cornerRadius="18dp" />
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/partners_button"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:contentDescription="@string/partners_title"
+            android:backgroundTint="@color/dark"
+            app:icon="@drawable/or_person"
+            app:iconTint="@color/or_green"
+            app:iconSize="24dp"
+            app:cornerRadius="18dp" />
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/send_location_button"
             android:layout_width="44dp"
             android:layout_height="44dp"
