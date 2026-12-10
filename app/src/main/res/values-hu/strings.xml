@@ -61,6 +61,8 @@
     <string name="cancel">Mégse</string>
     <string name="transmit">Adás indítása</string>
     <string name="call_sign">Hívójel</string>
+    <string name="availability_action">Orfeusz elérhető</string>
+    <string name="availability_message">Orfeusz elérhető</string>
     <string name="call_hint">Saját hívójel</string>
     <string name="message_hint">Üzenet írása…</string>
     <string name="send">Küldés</string>
