@@ -67,6 +67,8 @@
 	<string name="cancel">Cancel</string>
 	<string name="transmit">Transmit</string>
 	<string name="ping" translatable="false">Ping</string>
+	<string name="availability_action">Orfeusz is available</string>
+	<string name="availability_message">Orfeusz is available</string>
 	<string name="call_sign">Call Sign</string>
     <string name="location_sent">📍 Location sent</string>
     <string name="map_shared_location">Shared location</string>
