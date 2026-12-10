@@ -1036,8 +1036,15 @@ public class MainActivity extends AppCompatActivity {
 		if (parts.length != 5 || !parts[2].equalsIgnoreCase(callSign) || parts[3].isEmpty()) return;
 		addPartner(sender);
 		List<String> saved = loadPrivateMessages(sender);
-		saved.add(encodePrivateItem("I", parts[3], parts[4], "received"));
-		savePrivateMessages(sender, saved);
+		boolean duplicate = false;
+		for (String item : saved) {
+			String[] existing = item.split("\\|", 4);
+			if (existing.length > 1 && existing[1].equals(parts[3])) { duplicate = true; break; }
+		}
+		if (!duplicate) {
+			saved.add(encodePrivateItem("I", parts[3], parts[4], "received"));
+			savePrivateMessages(sender, saved);
+		}
 		if (privateChatDialog != null && sender.equalsIgnoreCase(activePrivatePartner)) refreshPrivateChat();
 		handler.postDelayed(() -> transmitRawPayload("ORMSG1|A|" + parts[3]), 900L);
 		notifyForMessage();
