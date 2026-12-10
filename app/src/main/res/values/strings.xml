@@ -153,4 +153,12 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
 	<string name="organic_maps_not_installed">Organic Maps is not installed. Opening Google Play.</string>
 	<string name="play_store_unavailable">Google Play cannot be opened on this device.</string>
 	<string name="organic_maps_export_failed">Could not export points: %1$s</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available">Version %1$s is available. Download and install?</string>
+    <string name="update_latest">The app is up to date.</string>
+    <string name="update_download_failed">Could not download the update: %1$s</string>
+    <string name="update_install_permission">Allow Orfeusz Rattlegram to install updates, then try again.</string>
+    <string name="update_no_apk">The latest release does not contain an APK.</string>
+    <string name="update_install">Download and install</string>
 </resources>
