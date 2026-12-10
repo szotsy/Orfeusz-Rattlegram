@@ -135,7 +135,7 @@ public class MainActivity extends AppCompatActivity {
 			String sender = fields.length > 1 ? fields[1] : "";
 			String info = fields.length > 2 ? fields[2] : "";
 			if (info.endsWith(":")) info = info.substring(0, info.length() - 1);
-			outgoing = outgoing || info.equals(getString(R.string.transmitted)) || info.equals(getString(R.string.sent_ping));
+			outgoing = outgoing || info.equals(getString(R.string.transmitted)) || info.equals(getString(R.string.sent_ping)) || info.equals(getString(R.string.availability_message, sender));
 			String body = lines.length > 1 ? lines[1] : info;
 			if (locationMessage) body = getString(outgoing ? R.string.location_sent : R.string.location_shared);
 			if (info.equals(getString(R.string.sent_ping)) || info.equals(getString(R.string.preamble_ping)))
@@ -370,7 +370,7 @@ public class MainActivity extends AppCompatActivity {
 							if (!callSign.isEmpty() && receivedSender.equalsIgnoreCase(callSign)) {
 								addLine(receivedSender, getString(R.string.message_forwarded));
 							} else if (receivedText.startsWith("ORHELLO1|")) {
-								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_received)); }
+								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_message, receivedSender)); }
 							} else if (receivedText.startsWith("ORHELLO1|")) {
 								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_received)); }
 							} else if (receivedText.startsWith("ORMSG1|D|")) {
@@ -510,7 +510,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private boolean isOutgoingInfo(String info) {
-		return getString(R.string.transmitted).equals(info) || getString(R.string.sent_ping).equals(info);
+		return getString(R.string.transmitted).equals(info) || getString(R.string.sent_ping).equals(info) || (callSign != null && getString(R.string.availability_message, callSign.trim()).equals(info));
 	}
 
 	private void addLine(String call, String info) {
@@ -1057,7 +1057,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 	private void transmitAvailability() {
 		if (!ensureCallSign()) return;
-		addLine(callSign.trim(), getString(R.string.sent_ping));
+		addLine(callSign.trim(), getString(R.string.availability_message, callSign.trim()));
 		transmitRawPayload("ORHELLO1|" + callSign.trim());
 	}
 	private void handlePrivateMessage(String sender, String wire) {
@@ -1159,7 +1159,7 @@ public class MainActivity extends AppCompatActivity {
 		privateChatDialog.setOnDismissListener(d -> { privateChatDialog = null; activePrivatePartner = null; });
 		android.view.GestureDetector swipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
 			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
-				if (e1.getX() - e2.getX() > 100) { privateChatDialog.dismiss(); return true; }
+				if (e2.getX() - e1.getX() > 100) { privateChatDialog.dismiss(); return true; }
 				return false;
 			}
 		});
