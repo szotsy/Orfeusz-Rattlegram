@@ -126,4 +126,11 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
     <plurals name="normal_bytes_left"><item quantity="one">%d bájt maradt normál védelemhez</item><item quantity="other">%d bájt maradt normál védelemhez</item></plurals>
     <plurals name="over_capacity"><item quantity="one">%d bájttal túllépve a kapacitást</item><item quantity="other">%d bájttal túllépve a kapacitást</item></plurals>
     <plurals name="bits_flipped"><item quantity="one">%d hibás bit javítva</item><item quantity="other">%d hibás bit javítva</item></plurals>
+    <string name="check_updates">Frissítés keresése</string>
+    <string name="update_checking">Frissítés keresése…</string>
+    <string name="update_available">Elérhető a %1$s verzió. Letöltöd és telepíted?</string>
+    <string name="update_latest">Az alkalmazás naprakész.</string>
+    <string name="update_download_failed">A frissítés letöltése nem sikerült: %1$s</string>
+    <string name="update_install_permission">Engedélyezd az Orfeusz Rattlegram számára az alkalmazások telepítését, majd próbáld újra.</string>
+    <string name="update_no_apk">A legutóbbi kiadás nem tartalmaz APK-fájlt.</string>
 </resources>
