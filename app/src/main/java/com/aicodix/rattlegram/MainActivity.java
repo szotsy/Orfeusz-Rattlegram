@@ -74,6 +74,9 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Random;
 import java.util.Locale;
+import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.Collections;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
@@ -87,6 +90,7 @@ public class MainActivity extends AppCompatActivity {
 	private static final int[] SENDER_PALETTE = {0xFFFFD600,0xFFFF8A00,0xFFFF3D3D,0xFF76FF03,0xFF00E5FF,0xFFFF00FF,0xFFFF6EC7,0xFF7C4DFF,0xFF00BFA5,0xFFC6FF00,0xFFFFAB00,0xFF40C4FF};
 	private final Map<String,Integer> senderColors = new HashMap<>();
 	private final Random colorRandom = new Random();
+	private final Set<String> partners = new LinkedHashSet<>();
 	private ActivityMainBinding binding;
 
 	// Used to load the 'rattlegram' library on application startup.
@@ -354,6 +358,8 @@ public class MainActivity extends AppCompatActivity {
 						handler.post(() -> {
 							if (!callSign.isEmpty() && receivedSender.equalsIgnoreCase(callSign)) {
 								addLine(receivedSender, getString(R.string.message_forwarded));
+							} else if (receivedText.startsWith("ORHELLO1|")) {
+								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_received)); }
 							} else if (receivedText.startsWith(LOCATION_PAYLOAD_PREFIX)) {
 								displayReceivedLocation(receivedSender, receivedText);
 							} else {
@@ -718,6 +724,7 @@ public class MainActivity extends AppCompatActivity {
 			for (Map.Entry<String,?> entry : pref.getAll().entrySet())
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
+			partners.addAll(pref.getStringSet("or_partners", Collections.emptySet()));
 			draftText = pref.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = pref.getString("m" + i, null);
@@ -739,6 +746,7 @@ public class MainActivity extends AppCompatActivity {
 			for (Map.Entry<String,?> entry : savedPrefs.getAll().entrySet())
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
+			partners.addAll(savedPrefs.getStringSet("or_partners", Collections.emptySet()));
 			draftText = state.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = state.getString("m" + i, null);
@@ -784,7 +792,8 @@ public class MainActivity extends AppCompatActivity {
 		}
 		binding.callsignInput.setText(callSign);
 		binding.callsignLayout.setError(null);
-		binding.pingButton.setOnClickListener(v -> { if (ensureCallSign()) transmitMessage(getString(R.string.availability_message, callSign.trim())); });
+		binding.pingButton.setOnClickListener(v -> { if (ensureCallSign()) transmitMessage("ORHELLO1|" + callSign.trim()); });
+		binding.partnersButton.setOnClickListener(v -> showPartnerList());
 		binding.sendLocationButton.setOnClickListener(v -> requestLocationForSharing());
 		binding.deleteMessagesButton.setOnClickListener(v -> deleteMessages());
 		TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(binding.callsignInput, 9, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -952,6 +961,38 @@ public class MainActivity extends AppCompatActivity {
 		return 8000;
 	}
 
+	private void addPartner(String sender) {
+		sender = sender == null ? "" : sender.trim().toUpperCase(Locale.ROOT);
+		if (sender.isEmpty() || sender.equalsIgnoreCase(callSign)) return;
+		if (partners.add(sender)) {
+			getSenderColor(sender);
+			getPreferences(Context.MODE_PRIVATE).edit().putStringSet("or_partners", new LinkedHashSet<>(partners)).apply();
+		}
+	}
+	private void showPartnerList() {
+		List<String> rows = new ArrayList<>(partners);
+		Collections.sort(rows);
+		if (rows.isEmpty()) {
+			new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
+				.setMessage(R.string.partners_empty).setPositiveButton(R.string.close, null).show();
+			return;
+		}
+		ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows) {
+			@Override public View getView(int pos, View cv, ViewGroup parent) {
+				TextView v = (TextView)(cv == null ? getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false) : cv);
+				String name = getItem(pos); v.setText(name); v.setTextColor(Color.BLACK);
+				v.setTypeface(null, android.graphics.Typeface.BOLD); v.setPadding(24,18,24,18);
+				GradientDrawable bg = new GradientDrawable(); bg.setColor(getSenderColor(name));
+				bg.setCornerRadius(16 * getResources().getDisplayMetrics().density); v.setBackground(bg); return v;
+			}
+		};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
+			.setAdapter(adapter, (dialog, which) -> new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+				.setTitle(rows.get(which)).setMessage(getString(R.string.private_start_prompt, rows.get(which)))
+				.setPositiveButton(R.string.okay, (d,w) -> android.widget.Toast.makeText(this, R.string.private_chat_pending, android.widget.Toast.LENGTH_LONG).show())
+				.setNegativeButton(R.string.cancel, null).show())
+			.setNegativeButton(R.string.close, null).show();
+	}
 	private int getSenderColor(String sender) {
 		sender = sender.trim().toUpperCase(Locale.ROOT);
 		Integer existing = senderColors.get(sender);
