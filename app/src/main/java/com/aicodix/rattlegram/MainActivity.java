@@ -744,6 +744,7 @@ public class MainActivity extends AppCompatActivity {
 		binding = ActivityMainBinding.inflate(getLayoutInflater());
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
+		AppUpdater.cleanupAfterSuccessfulInstall(this);
 		receiveLevelView = new ReceiveLevelView(this);
 		LinearLayout.LayoutParams meterParams = new LinearLayout.LayoutParams(
 				ViewGroup.LayoutParams.MATCH_PARENT, (int)(8 * getResources().getDisplayMetrics().density));
@@ -1128,6 +1129,10 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
 		int id = item.getItemId();
+		if (id == R.id.action_update) {
+			AppUpdater.check(this);
+			return true;
+		}
 		if (id == R.id.action_map || id == R.id.action_radar) {
 			Intent mapIntent = new Intent(this, MapActivity.class);
 			mapIntent.putExtra("open_radar", id == R.id.action_radar);
