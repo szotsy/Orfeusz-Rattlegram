@@ -389,7 +389,9 @@ public class MainActivity extends AppCompatActivity {
 		setStatus(str, false);
 	}
 
-	private void fromStatus() { }
+	private void fromStatus() {
+		handler.post(() -> setStatus(getString(R.string.from_status, new String(stagedCall).trim(), stagedMode[0], stagedCFO[0]), true));
+	}
 
 	private byte[] callTerm() {
 		return Arrays.copyOf(callSign.getBytes(StandardCharsets.US_ASCII), callSign.length() + 1);
