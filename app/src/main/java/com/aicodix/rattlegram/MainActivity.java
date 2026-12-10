@@ -390,7 +390,8 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void fromStatus() {
-		handler.post(() -> setStatus(getString(R.string.from_status, new String(stagedCall).trim(), stagedMode[0], stagedCFO[0]), true));
+		String syncInfo = "SYNC " + new String(stagedCall).trim() + " · " + stagedMode[0] + " · " + stagedCFO[0] + " Hz";
+		handler.post(() -> setStatus(syncInfo, true));
 	}
 
 	private byte[] callTerm() {
