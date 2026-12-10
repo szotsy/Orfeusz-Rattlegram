@@ -4,7 +4,7 @@
 
 Az Orfeusz Rattlegram (OR) az eredeti [Rattlegram](https://github.com/aicodix/rattlegram) hangmodemre épülő, önálló Android-alkalmazás. A cél, hogy a hagyományos Rattlegram szöveges rádiós adatátvitelét praktikus rádiós kezelőfelülettel, háttérvétellel és helyzetmegosztással egészítse ki.
 
-> **Állapot:** az `1.0.0` debug build elkészült a fejlesztési ágon; a `main` ág és a kiadási címke változatlan.
+> **Állapot:** Orfeusz Rattlegram 1.0.3 – kiadásra előkészítve.
 
 ## Képernyőképek
 
@@ -67,7 +67,7 @@ A két alkalmazás közötti különbség az alkalmazásfunkciókban van: az OR 
 
 ## Letöltés
 
-A fejlesztési ág debug APK-ja a [GitHub Actions build](https://github.com/szotsy/Orfeusz-Rattlegram/actions/runs/48234462830) artifactjai között tölthető le. Ez még nem nyilvános kiadás.
+A kiadás APK-ja a GitHub Releases oldalon lesz elérhető: https://github.com/szotsy/Orfeusz-Rattlegram/releases/latest
 
 ## Követelmények
 
