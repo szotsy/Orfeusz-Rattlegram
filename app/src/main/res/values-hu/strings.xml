@@ -65,10 +65,6 @@
     <string name="partners_empty">Még nincs partner. Először fogadj elérhetőségi jelzést.</string>
     <string name="private_start_prompt">Privát beszélgetés indítása vele: %1$s?</string>
     <string name="private_chat_pending">A privát beszélgetés fejlesztése még folyamatban van.</string>
-    <string name="availability_received">Elérhetőségét jelezte</string>
-    <string name="partners_title">Partnerek</string>
-    <string name="partners_empty">Még nincs partner. Először fogadj elérhetőségi jelzést.</string>
-    <string name="private_start_prompt">Privát beszélgetés indítása vele: %1$s?</string>
     <string name="private_you">Te</string>
     <string name="private_too_long">Az üzenet túl hosszú a rádiós átvitelhez.</string>
     <string name="call_sign">Hívójel</string>
