@@ -133,4 +133,5 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
     <string name="update_download_failed">A frissítés letöltése nem sikerült: %1$s</string>
     <string name="update_install_permission">Engedélyezd az Orfeusz Rattlegram számára az alkalmazások telepítését, majd próbáld újra.</string>
     <string name="update_no_apk">A legutóbbi kiadás nem tartalmaz APK-fájlt.</string>
+    <string name="update_install">Letöltés és telepítés</string>
 </resources>
