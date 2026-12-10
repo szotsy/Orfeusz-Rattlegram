@@ -79,9 +79,9 @@ import java.util.LinkedHashSet;
 import java.util.Collections;
 import java.util.UUID;
 import android.view.MotionEvent;
-import java.util.Set;
-import java.util.LinkedHashSet;
-import java.util.Collections;
+
+
+
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
@@ -101,7 +101,7 @@ public class MainActivity extends AppCompatActivity {
 	private AlertDialog privateChatDialog;
 	private ArrayAdapter<String> privateChatAdapter;
 	private final List<String> privateChatMessages = new ArrayList<>();
-	private final Set<String> partners = new LinkedHashSet<>();
+
 	private ActivityMainBinding binding;
 
 	// Used to load the 'rattlegram' library on application startup.
