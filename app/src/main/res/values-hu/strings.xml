@@ -60,6 +60,11 @@
     <string name="okay">Rendben</string>
     <string name="cancel">Mégse</string>
     <string name="transmit">Adás indítása</string>
+    <string name="availability_received">Elérhetőségét jelezte</string>
+    <string name="partners_title">Partnerek</string>
+    <string name="partners_empty">Még nincs partner. Először fogadj elérhetőségi jelzést.</string>
+    <string name="private_start_prompt">Privát beszélgetés indítása vele: %1$s?</string>
+    <string name="private_chat_pending">A privát beszélgetés fejlesztése még folyamatban van.</string>
     <string name="call_sign">Hívójel</string>
     <string name="availability_action">Orfeusz elérhető</string>
     <string name="availability_message">%1$s elérhető</string>
