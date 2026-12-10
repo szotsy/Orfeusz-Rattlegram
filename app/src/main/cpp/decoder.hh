@@ -14,6 +14,7 @@ Copyright 2022 Ahmet Inan <inan@aicodix.de>
 namespace DSP { using std::abs; using std::min; using std::cos; using std::sin; }
 
 #include "frequency_sync.hh"
+#include "quantize.hh"
 #include "bip_buffer.hh"
 #include "theil_sen.hh"
 #include "xorshift.hh"
