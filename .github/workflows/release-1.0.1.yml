@@ -1,22 +1,15 @@
-name: Publish signed Orfeusz Rattlegram release
+name: Sign and attach stable Orfeusz Rattlegram release
 
 on:
-  push:
-    tags:
-      - "v*"
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Release version (without v), for example 1.0.1"
-        required: true
-        default: "1.0.1"
-        type: string
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
-  build-and-publish:
+  build-and-sign:
+    if: ${{ github.event_name == 'release' && github.event.release.prerelease == false }}
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -24,7 +17,7 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
     steps:
-      - name: Checkout source (SHA-256 repository)
+      - name: Checkout released source (SHA-256 repository)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -36,22 +29,16 @@ jobs:
           git checkout --detach FETCH_HEAD
 
       - name: Set release version
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            VERSION="$INPUT_VERSION"
-          else
-            VERSION="${GITHUB_REF_NAME#v}"
-          fi
+          VERSION="${GITHUB_REF_NAME#v}"
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
             echo "Invalid release version: $VERSION"
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -99,16 +86,11 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -n1)"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
-      - name: Publish GitHub Release
+      - name: Attach signed APK to the published release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          NOTES="docs/RELEASE_NOTES_${VERSION}.md"
-          if [ -f "$NOTES" ]; then
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Orfeusz Rattlegram $VERSION" --notes-file "$NOTES"
-          else
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Orfeusz Rattlegram $VERSION" --generate-notes
-          fi
+          gh release upload "$TAG" "$APK" --clobber
