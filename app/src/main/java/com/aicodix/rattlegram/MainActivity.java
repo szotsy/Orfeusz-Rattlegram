@@ -842,13 +842,6 @@ public class MainActivity extends AppCompatActivity {
 			}
 		});
 		binding.messages.setOnTouchListener((v, event) -> chatSwipe.onTouchEvent(event));
-		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
-			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
-				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && privateChatDialog == null) { openPrivateChat(lastPrivatePartner); return true; }
-				return false;
-			}
-		});
-		binding.messages.setOnTouchListener((v, event) -> chatSwipe.onTouchEvent(event));
 		binding.messages.setOnItemClickListener((parent, view, position, id) -> {
 			if (position < 0 || position >= messages.getCount()) return;
 			String stored = messages.getItem(position);
