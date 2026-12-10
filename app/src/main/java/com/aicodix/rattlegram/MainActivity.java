@@ -691,7 +691,7 @@ public class MainActivity extends AppCompatActivity {
 		super.onCreate(state);
 		messages = new MessageAdapter(this);
 		audioSource = MediaRecorder.AudioSource.DEFAULT;
-		final int defaultSampleRate = detectBestSampleRate();
+		final int defaultSampleRate = 8000;
 		final int defaultCarrierFrequency = 1500;
 		final int defaultNoiseSymbols = 6;
 		final String defaultCallSign = "";
