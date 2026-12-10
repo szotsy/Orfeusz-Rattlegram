@@ -69,6 +69,11 @@
 	<string name="ping" translatable="false">Ping</string>
 	<string name="availability_action">Orfeusz is available</string>
 	<string name="availability_message">%1$s is available</string>
+	<string name="availability_received">Availability announced</string>
+	<string name="partners_title">Partners</string>
+	<string name="partners_empty">No partners yet. Receive an availability announcement first.</string>
+	<string name="private_start_prompt">Start a private conversation with %1$s?</string>
+	<string name="private_chat_pending">Private chat implementation is being completed.</string>
 	<string name="call_sign">Call Sign</string>
     <string name="location_sent">📍 Location sent</string>
     <string name="map_shared_location">Shared location</string>
