@@ -74,10 +74,6 @@ Nur die decodierten Textnachrichten werden dauerhaft auf deinem Gerät gespeiche
     <string name="partners_empty">Noch keine Partner. Empfange zuerst eine Verfügbarkeitsmeldung.</string>
     <string name="private_start_prompt">Private Unterhaltung mit %1$s starten?</string>
     <string name="private_chat_pending">Die private Unterhaltung wird noch entwickelt.</string>
-    <string name="availability_received">Verfügbarkeit angekündigt</string>
-    <string name="partners_title">Partner</string>
-    <string name="partners_empty">Noch keine Partner. Empfange zuerst eine Verfügbarkeitsmeldung.</string>
-    <string name="private_start_prompt">Private Unterhaltung mit %1$s starten?</string>
     <string name="private_you">Du</string>
     <string name="private_too_long">Die Nachricht ist zu lang für die Funkübertragung.</string>
     <string name="call_sign">Rufzeichen</string>
