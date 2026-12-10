@@ -160,4 +160,5 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
     <string name="update_download_failed">Could not download the update: %1$s</string>
     <string name="update_install_permission">Allow Orfeusz Rattlegram to install updates, then try again.</string>
     <string name="update_no_apk">The latest release does not contain an APK.</string>
+    <string name="update_install">Download and install</string>
 </resources>
