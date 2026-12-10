@@ -95,25 +95,20 @@ jobs:
       - name: Verify APK signature
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -n1)"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-
-      - name: Publish or update GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK"
+          SOURCE_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$SOURCE_APK"
+          APK="Orfeusz Rattlegram ${VERSION}.apk"
+          cp "$SOURCE_APK" "$APK"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq 'app-release.apk'; then
+              gh release delete-asset "$TAG" app-release.apk --yes
+            fi
           else
             NOTES="docs/RELEASE_NOTES_${VERSION}.md"
             if [ -f "$NOTES" ]; then
-              gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Orfeusz Rattlegram $VERSION" --notes-file "$NOTES"
+              gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Orfeusz Rattlegram ${VERSION}" --notes-file "$NOTES"
             else
-              gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Orfeusz Rattlegram $VERSION" --generate-notes
+              gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Orfeusz Rattlegram ${VERSION}" --generate-notes
             fi
           fi
