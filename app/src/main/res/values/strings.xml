@@ -1,5 +1,8 @@
 <resources>
 	<string name="app_name" translatable="false">Orfeusz Rattlegram</string>
+    <string name="or_subtitle">OFFLINE RADIO MESSAGES</string>
+    <string name="or_badge">ORFEUSZ • RADIO</string>
+    <string name="map_attribution">© OpenStreetMap contributors · OpenFreeMap</string>
 	<string name="or_messages">MESSAGE LOG</string>
 	<string name="or_message_hint">Messages</string>
 	<string name="or_new_message">New message</string>
