@@ -9,7 +9,8 @@ permissions:
 
 jobs:
   build-and-sign:
-    if: ${{ github.event_name == 'release' && github.event.release.prerelease == false }}
+    # Sign normal releases and pre-releases; skip Alpha releases (by tag or release title).
+    if: ${{ github.event_name == 'release' && !contains(github.event.release.tag_name, 'alpha') && !contains(github.event.release.name, 'alpha') }}
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
