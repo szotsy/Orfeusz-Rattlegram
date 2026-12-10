@@ -4,7 +4,7 @@
 
 Orfeusz Rattlegram (OR) is an independent Android application built on the audio modem from the original [Rattlegram](https://github.com/aicodix/rattlegram) project. It extends Rattlegram's radio text messaging with a practical operator interface, background reception and radio-based position sharing.
 
-> **Status:** the `1.0.0` debug build has been built on the development branch; the `main` branch and release tag remain unchanged.
+> **Status:** Orfeusz Rattlegram 1.0.3 – prepared for release.
 
 ## Screenshots
 
@@ -67,7 +67,7 @@ The differences are at the application level. OR does not claim greater radio ra
 
 ## Download
 
-The development-branch debug APK is available in the artifacts of the [GitHub Actions build](https://github.com/szotsy/Orfeusz-Rattlegram/actions/runs/48234462830). This is not a public release yet.
+The release APK will be available on the GitHub Releases page: https://github.com/szotsy/Orfeusz-Rattlegram/releases/latest
 
 ## Requirements
 
