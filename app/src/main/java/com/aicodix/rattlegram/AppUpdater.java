@@ -92,7 +92,7 @@ public final class AppUpdater {
                         .setTitle(R.string.check_updates)
                         .setMessage(activity.getString(R.string.update_available, version))
                         .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.transmit, (dialog, which) -> downloadAndInstall(activity, version, finalDownloadUrl))
+                        .setPositiveButton(R.string.update_install, (dialog, which) -> downloadAndInstall(activity, version, finalDownloadUrl))
                         .show());
             } catch (Exception error) {
                 String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
