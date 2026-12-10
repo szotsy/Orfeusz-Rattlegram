@@ -71,7 +71,7 @@
     <string name="ping">Ping</string>
     <string name="call_sign">Позывной</string>
     <string name="availability_action">Orfeusz доступен</string>
-    <string name="availability_message">Orfeusz доступен</string>
+    <string name="availability_message">%1$s доступен</string>
     <string name="location_sent">📍 Местоположение отправлено</string>
     <string name="map_shared_location">Общее местоположение</string>
     <string name="map_own_short">МОЁ</string>
