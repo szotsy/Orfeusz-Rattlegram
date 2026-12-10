@@ -5,6 +5,7 @@ on:
     branches:
       - feature/offline-map-simplification
       - feature/app-background-and-updater
+      - rebuild/original-rattlegram-core
     paths:
       - "app/**"
       - "gradle/**"
