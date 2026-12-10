@@ -1107,6 +1107,7 @@ public class MainActivity extends AppCompatActivity {
 		lastPrivatePartner = partner;
 		LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
 		int pad = (int)(10 * getResources().getDisplayMetrics().density); root.setPadding(pad, pad, pad, pad);
+		root.setMinimumHeight((int)(400 * getResources().getDisplayMetrics().density));
 		ListView list = new ListView(this);
 		privateChatAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, privateChatMessages) {
 			@Override public View getView(int position, View recycled, ViewGroup parent) {
@@ -1388,9 +1389,6 @@ public class MainActivity extends AppCompatActivity {
 				SharedPreferences.Editor editor = pref.edit();
 				for (int i = 0; i < 100; ++i)
 					editor.remove("m" + i);
-				for (String key : pref.getAll().keySet())
-					if (key.startsWith(SENDER_COLOR_PREFIX)) editor.remove(key);
-				senderColors.clear();
 				editor.apply();
 			})
 			.setNegativeButton(R.string.cancel, null)
