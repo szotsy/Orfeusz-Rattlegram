@@ -97,6 +97,7 @@ public class MainActivity extends AppCompatActivity {
 	private final Random colorRandom = new Random();
 	private final Set<String> partners = new LinkedHashSet<>();
 	private String activePrivatePartner;
+	private String lastPrivatePartner;
 	private AlertDialog privateChatDialog;
 	private ArrayAdapter<String> privateChatAdapter;
 	private final List<String> privateChatMessages = new ArrayList<>();
@@ -379,6 +380,7 @@ public class MainActivity extends AppCompatActivity {
 							} else if (receivedText.startsWith(LOCATION_PAYLOAD_PREFIX)) {
 								displayReceivedLocation(receivedSender, receivedText);
 							} else {
+								addPartner(receivedSender);
 								addMessage(receivedSender, getString(R.string.received), receivedText);
 							}
 						});
@@ -837,6 +839,13 @@ public class MainActivity extends AppCompatActivity {
 		stagedCall = new byte[10];
 		payload = new byte[170];
 		binding.messages.setAdapter(messages);
+		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
+				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && privateChatDialog == null) { openPrivateChat(lastPrivatePartner); return true; }
+				return false;
+			}
+		});
+		binding.messages.setOnTouchListener((v, event) -> chatSwipe.onTouchEvent(event));
 		binding.messages.setOnItemClickListener((parent, view, position, id) -> {
 			if (position < 0 || position >= messages.getCount()) return;
 			String stored = messages.getItem(position);
@@ -1117,6 +1126,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 	private void openPrivateChat(String partner) {
 		activePrivatePartner = partner;
+		lastPrivatePartner = partner;
 		LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
 		int pad = (int)(10 * getResources().getDisplayMetrics().density); root.setPadding(pad, pad, pad, pad);
 		ListView list = new ListView(this);
@@ -1154,6 +1164,7 @@ public class MainActivity extends AppCompatActivity {
 			}
 		});
 		root.setOnTouchListener((v, event) -> swipe.onTouchEvent(event));
+		list.setOnTouchListener((v, event) -> swipe.onTouchEvent(event));
 		privateChatDialog.show(); refreshPrivateChat();
 	}
 	private void refreshPrivateChat() {
