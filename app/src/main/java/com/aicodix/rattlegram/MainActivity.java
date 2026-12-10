@@ -371,8 +371,6 @@ public class MainActivity extends AppCompatActivity {
 								addLine(receivedSender, getString(R.string.message_forwarded));
 							} else if (receivedText.startsWith("ORHELLO1|")) {
 								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_message, receivedSender)); }
-							} else if (receivedText.startsWith("ORHELLO1|")) {
-								if (receivedText.substring(9).trim().equalsIgnoreCase(receivedSender)) { addPartner(receivedSender); addLine(receivedSender, getString(R.string.availability_received)); }
 							} else if (receivedText.startsWith("ORMSG1|D|")) {
 								handlePrivateMessage(receivedSender, receivedText);
 							} else if (receivedText.startsWith("ORMSG1|A|")) {
@@ -743,7 +741,6 @@ public class MainActivity extends AppCompatActivity {
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
 			partners.addAll(pref.getStringSet("or_partners", Collections.emptySet()));
-			partners.addAll(pref.getStringSet("or_partners", Collections.emptySet()));
 			draftText = pref.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
 				String mesg = pref.getString("m" + i, null);
@@ -765,7 +762,6 @@ public class MainActivity extends AppCompatActivity {
 			for (Map.Entry<String,?> entry : savedPrefs.getAll().entrySet())
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
-			partners.addAll(savedPrefs.getStringSet("or_partners", Collections.emptySet()));
 			partners.addAll(savedPrefs.getStringSet("or_partners", Collections.emptySet()));
 			draftText = state.getString("draftText", defaultDraftText);
 			for (int i = 0; i < 100; ++i) {
@@ -839,6 +835,13 @@ public class MainActivity extends AppCompatActivity {
 		stagedCall = new byte[10];
 		payload = new byte[170];
 		binding.messages.setAdapter(messages);
+		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
+				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && privateChatDialog == null) { openPrivateChat(lastPrivatePartner); return true; }
+				return false;
+			}
+		});
+		binding.messages.setOnTouchListener((v, event) -> chatSwipe.onTouchEvent(event));
 		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
 			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
 				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && privateChatDialog == null) { openPrivateChat(lastPrivatePartner); return true; }
