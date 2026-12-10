@@ -49,7 +49,7 @@
             android:layout_height="44dp"
             android:minWidth="0dp"
             android:padding="0dp"
-            android:contentDescription="@string/ping"
+            android:contentDescription="@string/availability_action"
             android:backgroundTint="@color/dark"
             app:icon="@drawable/or_bell"
             app:iconTint="@color/or_green"
