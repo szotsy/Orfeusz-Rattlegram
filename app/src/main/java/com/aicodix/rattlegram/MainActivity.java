@@ -784,7 +784,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 		binding.callsignInput.setText(callSign);
 		binding.callsignLayout.setError(null);
-		binding.pingButton.setOnClickListener(v -> transmitMessage(getString(R.string.availability_message)));
+		binding.pingButton.setOnClickListener(v -> { if (ensureCallSign()) transmitMessage(getString(R.string.availability_message, callSign.trim())); });
 		binding.sendLocationButton.setOnClickListener(v -> requestLocationForSharing());
 		binding.deleteMessagesButton.setOnClickListener(v -> deleteMessages());
 		TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(binding.callsignInput, 9, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
