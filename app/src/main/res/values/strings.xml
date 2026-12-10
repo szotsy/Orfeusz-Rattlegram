@@ -74,10 +74,6 @@
 	<string name="partners_empty">No partners yet. Receive an availability announcement first.</string>
 	<string name="private_start_prompt">Start a private conversation with %1$s?</string>
 	<string name="private_chat_pending">Private chat implementation is being completed.</string>
-	<string name="availability_received">Availability announced</string>
-	<string name="partners_title">Partners</string>
-	<string name="partners_empty">No partners yet. Receive an availability announcement first.</string>
-	<string name="private_start_prompt">Start a private conversation with %1$s?</string>
 	<string name="private_you">You</string>
 	<string name="private_too_long">Message is too long for radio transmission.</string>
 	<string name="call_sign">Call Sign</string>
