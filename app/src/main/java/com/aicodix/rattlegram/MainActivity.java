@@ -989,38 +989,6 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void addPartner(String sender) {
-		sender = sender == null ? "" : sender.trim().toUpperCase(Locale.ROOT);
-		if (sender.isEmpty() || sender.equalsIgnoreCase(callSign)) return;
-		if (partners.add(sender)) {
-			getSenderColor(sender);
-			getPreferences(Context.MODE_PRIVATE).edit().putStringSet("or_partners", new LinkedHashSet<>(partners)).apply();
-		}
-	}
-	private void showPartnerList() {
-		List<String> rows = new ArrayList<>(partners);
-		Collections.sort(rows);
-		if (rows.isEmpty()) {
-			new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
-				.setMessage(R.string.partners_empty).setPositiveButton(R.string.close, null).show();
-			return;
-		}
-		ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows) {
-			@Override public View getView(int pos, View cv, ViewGroup parent) {
-				TextView v = (TextView)(cv == null ? getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false) : cv);
-				String name = getItem(pos); v.setText(name); v.setTextColor(Color.BLACK);
-				v.setTypeface(null, android.graphics.Typeface.BOLD); v.setPadding(24,18,24,18);
-				GradientDrawable bg = new GradientDrawable(); bg.setColor(getSenderColor(name));
-				bg.setCornerRadius(16 * getResources().getDisplayMetrics().density); v.setBackground(bg); return v;
-			}
-		};
-		new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.partners_title)
-			.setAdapter(adapter, (dialog, which) -> new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-				.setTitle(rows.get(which)).setMessage(getString(R.string.private_start_prompt, rows.get(which)))
-				.setPositiveButton(R.string.okay, (d,w) -> android.widget.Toast.makeText(this, R.string.private_chat_pending, android.widget.Toast.LENGTH_LONG).show())
-				.setNegativeButton(R.string.cancel, null).show())
-			.setNegativeButton(R.string.close, null).show();
-	}
-	private void addPartner(String sender) {
 		String key = sender == null ? "" : sender.trim().toUpperCase(Locale.ROOT);
 		if (key.isEmpty() || key.equalsIgnoreCase(callSign)) return;
 		if (partners.add(key)) {
