@@ -74,10 +74,6 @@
     <string name="partners_empty">Партнёров пока нет. Сначала получите сообщение о доступности.</string>
     <string name="private_start_prompt">Начать личный разговор с %1$s?</string>
     <string name="private_chat_pending">Личный чат ещё разрабатывается.</string>
-    <string name="availability_received">Сообщил о доступности</string>
-    <string name="partners_title">Партнёры</string>
-    <string name="partners_empty">Партнёров пока нет. Сначала получите сообщение о доступности.</string>
-    <string name="private_start_prompt">Начать личный разговор с %1$s?</string>
     <string name="private_you">Вы</string>
     <string name="private_too_long">Сообщение слишком длинное для радиопередачи.</string>
     <string name="call_sign">Позывной</string>
