@@ -27,14 +27,14 @@ Java_com_aicodix_rattlegram_MainActivity_createEncoder(
 		case 16000:
 			encoder = new(std::nothrow) Encoder<16000>();
 			break;
-		case 48000:
-			encoder = new(std::nothrow) Encoder<48000>();
+		case 32000:
+			encoder = new(std::nothrow) Encoder<32000>();
 			break;
 		case 44100:
 			encoder = new(std::nothrow) Encoder<44100>();
 			break;
-		case 32000:
-			encoder = new(std::nothrow) Encoder<32000>();
+		case 48000:
+			encoder = new(std::nothrow) Encoder<48000>();
 			break;
 		default:
 			encoder = nullptr;
@@ -75,7 +75,8 @@ Java_com_aicodix_rattlegram_MainActivity_configureEncoder(
 	jbyteArray JNI_payload,
 	jbyteArray JNI_callSign,
 	jint carrierFrequency,
-	jint noiseSymbols) {
+	jint noiseSymbols,
+	jboolean fancyHeader) {
 
 	if (!encoder)
 		return;
@@ -93,7 +94,7 @@ Java_com_aicodix_rattlegram_MainActivity_configureEncoder(
 		reinterpret_cast<int8_t *>(callSign),
 		carrierFrequency,
 		noiseSymbols,
-		false);
+		fancyHeader);
 
 	env->ReleaseByteArrayElements(JNI_callSign, callSign, JNI_ABORT);
 	callSignFail:
@@ -107,6 +108,15 @@ Java_com_aicodix_rattlegram_MainActivity_destroyDecoder(
 	jobject) {
 	delete decoder;
 	decoder = nullptr;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_aicodix_rattlegram_MainActivity_ultrasonicDecoder(
+	JNIEnv *,
+	jobject,
+	jboolean enabled) {
+	if (decoder)
+		decoder->ultrasonic(enabled);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -124,14 +134,14 @@ Java_com_aicodix_rattlegram_MainActivity_createDecoder(
 		case 16000:
 			decoder = new(std::nothrow) Decoder<16000>();
 			break;
-		case 48000:
-			decoder = new(std::nothrow) Decoder<48000>();
+		case 32000:
+			decoder = new(std::nothrow) Decoder<32000>();
 			break;
 		case 44100:
 			decoder = new(std::nothrow) Decoder<44100>();
 			break;
-		case 32000:
-			decoder = new(std::nothrow) Decoder<32000>();
+		case 48000:
+			decoder = new(std::nothrow) Decoder<48000>();
 			break;
 		default:
 			decoder = nullptr;
@@ -228,5 +238,35 @@ Java_com_aicodix_rattlegram_MainActivity_processDecoder(
 		return STATUS_HEAP;
 
 	return decoder->process();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_aicodix_rattlegram_MainActivity_spectrumDecoder(
+	JNIEnv *env,
+	jobject,
+	jintArray JNI_spectrumPixels,
+	jintArray JNI_spectrogramPixels,
+	jint spectrumTint) {
+
+	if (!decoder)
+		return;
+
+	jint *spectrumPixels, *spectrogramPixels;
+	spectrumPixels = env->GetIntArrayElements(JNI_spectrumPixels, nullptr);
+	if (!spectrumPixels)
+		goto spectrumFail;
+	spectrogramPixels = env->GetIntArrayElements(JNI_spectrogramPixels, nullptr);
+	if (!spectrogramPixels)
+		goto spectrogramFail;
+
+	decoder->spectrum(
+		reinterpret_cast<uint32_t *>(spectrumPixels),
+		reinterpret_cast<uint32_t *>(spectrogramPixels),
+		spectrumTint);
+
+	env->ReleaseIntArrayElements(JNI_spectrogramPixels, spectrogramPixels, 0);
+	spectrogramFail:
+	env->ReleaseIntArrayElements(JNI_spectrumPixels, spectrumPixels, 0);
+	spectrumFail:;
 }
 
