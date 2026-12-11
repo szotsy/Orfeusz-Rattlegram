@@ -12,6 +12,12 @@
 	<string name="vibration_length">Vibration length: %1$d ms</string>
 	<string name="vibration_pause">Pause: %1$d ms</string>
 	<string name="vibration_repeats">Repeats: %1$d</string>
+	    <string name="audio_route">Audio output routing</string>
+    <string name="audio_route_auto">Automatic</string>
+    <string name="audio_route_jack">Force 3.5 mm jack</string>
+    <string name="audio_route_internal">Built-in microphone and speaker</string>
+    <string name="audio_route_jack_missing">The device has not detected a 3.5 mm headset. Connect the cable and try again.</string>
+    <string name="message_sound_enabled">Play a message alert through the device speaker</string>
 	<string name="audio_settings">Audio settings</string>
 	<string name="input">Input</string>
 	<string name="output">Output</string>
