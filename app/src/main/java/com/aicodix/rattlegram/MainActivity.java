@@ -56,6 +56,9 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Vibrator;
@@ -305,6 +308,9 @@ public class MainActivity extends AppCompatActivity {
 	private short[] recordBuffer;
 	private short[] outputBuffer;
 	private Handler handler;
+	private final ExecutorService archiveExecutor = Executors.newSingleThreadExecutor();
+	private final Handler archiveDebounceHandler = new Handler(Looper.getMainLooper());
+	private final Runnable archiveSaveRunnable = () -> archiveExecutor.execute(this::saveConversationArchive);
 			private byte[] payload;
 	private ArrayAdapter<String> messages;
 	private float[] stagedCFO;
@@ -615,6 +621,7 @@ public class MainActivity extends AppCompatActivity {
 		while (messages.getCount() > count - 2) messages.remove(messages.getItem(0));
 		messages.add((outgoing ? OUTGOING_MARKER : "") + str);
 		storeSettings();
+		scheduleConversationArchiveSave();
 		// Always bring the newest message into view, including messages received while
 		// the list was previously scrolled up or the activity was in the background.
 		if (binding != null && binding.messages != null) {
@@ -823,7 +830,7 @@ public class MainActivity extends AppCompatActivity {
 			getPreferences(Context.MODE_PRIVATE).edit().putString(ARCHIVE_URI_KEY, tree.toString()).apply();
 			archiveRestoreAttempted = false;
 			tryRestoreArchive();
-			saveConversationArchive();
+			scheduleConversationArchiveSave();
 		} catch (Exception e) {
 			new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setMessage("A mappahozzáférés nem sikerült.").setPositiveButton("Rendben", null).show();
 		}
@@ -960,7 +967,12 @@ public class MainActivity extends AppCompatActivity {
 		for (int i = 0; i < messages.getCount(); ++i)
 			edit.putString("m" + i, messages.getItem(i));
 		edit.apply();
-		saveConversationArchive();
+		scheduleConversationArchiveSave();
+	}
+
+	private void scheduleConversationArchiveSave() {
+		archiveDebounceHandler.removeCallbacks(archiveSaveRunnable);
+		archiveDebounceHandler.postDelayed(archiveSaveRunnable, 1200L);
 	}
 
 	@Override
@@ -1269,7 +1281,7 @@ public class MainActivity extends AppCompatActivity {
 		if (partners.add(key)) {
 			getSenderColor(key);
 			getPreferences(Context.MODE_PRIVATE).edit().putStringSet("or_partners", new LinkedHashSet<>(partners)).apply();
-			saveConversationArchive();
+			scheduleConversationArchiveSave();
 		}
 	}
 	private String privateStoreKey(String partner) { return "or_dm_" + partner.toUpperCase(Locale.ROOT); }
@@ -1281,7 +1293,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 	private void savePrivateMessages(String partner, List<String> items) {
 		getPreferences(Context.MODE_PRIVATE).edit().putString(privateStoreKey(partner), android.text.TextUtils.join("\n", items)).apply();
-		saveConversationArchive();
+		scheduleConversationArchiveSave();
 	}
 	private String encodePrivateItem(String direction, String id, String body, String state) {
 		String encoded = android.util.Base64.encodeToString(body.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
