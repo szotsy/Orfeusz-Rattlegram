@@ -1247,7 +1247,7 @@ public class MainActivity extends AppCompatActivity {
 		warning.setTextColor(getColor(R.color.white)); warning.setTextSize(16);
 		content.addView(warning);
 		TextView target = new TextView(this);
-		target.setText("Kiválasztott hívójel: " + partner);
+		target.setText("Kiválasztott partner: " + partner);
 		target.setTextColor(getColor(R.color.or_green)); target.setTextSize(15);
 		target.setTypeface(null, android.graphics.Typeface.BOLD); target.setPadding(0, 12, 0, 2);
 		content.addView(target);
@@ -1279,16 +1279,13 @@ public class MainActivity extends AppCompatActivity {
 	private void showPrivateReturnChannelDialog(String partner, String channel) {
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 			.setTitle("Váltás a „privát” csatornára")
-			.setMessage("Állítsd át a rádiódat a kiválasztott partnerrel folytatott beszélgetés csatornájára.\n\nHívójel: " + partner + "\n„Privát” csatorna: CH " + channel)
+			.setMessage("Állítsd át a rádiódat a kiválasztott partnerrel folytatott beszélgetés csatornájára.\n\nPartner: " + partner + "\n„Privát” csatorna: CH " + channel)
 			.setPositiveButton("Rendben", null).show();
 	}
 	private void showPrivateBackHint() {
 		if (activePrivatePartner == null) return;
 		if (privateBackHint == null) {
 			privateBackHint = new TextView(this);
-			privateBackHint.setText(partners.size() > 1
-					? "←  Balra: következő partner\n➜  Jobbra: csoportos beszélgetés"
-					: "➜  Csúsztass jobbra\na csoportos beszélgetéshez");
 			privateBackHint.setTextColor(Color.BLACK); privateBackHint.setTextSize(14); privateBackHint.setLineSpacing(0, 1.0f);
 			privateBackHint.setTypeface(null, android.graphics.Typeface.BOLD);
 			privateBackHint.setGravity(Gravity.CENTER); privateBackHint.setPadding(16, 10, 16, 10);
@@ -1297,6 +1294,9 @@ public class MainActivity extends AppCompatActivity {
 			privateBackHint.setElevation(12 * getResources().getDisplayMetrics().density);
 			privateBackHint.setOnClickListener(v -> closePrivateChat());
 		}
+		privateBackHint.setText(partners.size() > 1
+				? "←  Balra csúsztatva: következő partner\n➜  Jobbra csúsztatva: csoportos beszélgetés"
+				: "➜  Jobbra csúsztatva: csoportos beszélgetés");
 		if (privateBackHint.getParent() == null && binding.messages.getParent() instanceof android.widget.FrameLayout) {
 			android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
 			lp.topMargin = (int)(12 * getResources().getDisplayMetrics().density);
