@@ -189,7 +189,8 @@ public class MainActivity extends AppCompatActivity {
 					coloredBubble.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
 				}
 			}
-			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
+			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) :
+				(activePrivatePartner != null && !sender.isEmpty() ? contrastingTextColor(getSenderColor(sender)) : getColor(R.color.message_incoming_meta)));
 			int textBackground = (activePrivatePartner != null && !outgoing && !sender.isEmpty())
 					? getSenderColor(sender) : (outgoing ? Color.rgb(105, 240, 46) : Color.rgb(48, 56, 61));
 			text.setTextColor(contrastingTextColor(textBackground));
@@ -830,7 +831,11 @@ public class MainActivity extends AppCompatActivity {
 			bar.setDisplayShowCustomEnabled(true);
 			bar.setCustomView(header, new ActionBar.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_VERTICAL));
 		}
-		binding.callsignInput.setText(callSign);
+		binding.callsignLayout.setHint(getString(R.string.group_channel));
+		binding.callsignInput.setHint(getString(R.string.group_channel));
+		binding.callsignInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+		binding.callsignInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+		binding.callsignInput.setText(getPreferences(Context.MODE_PRIVATE).getString("groupChannel", ""));
 		binding.callsignLayout.setError(null);
 		binding.pingButton.setOnClickListener(v -> transmitAvailability());
 		binding.partnersButton.setOnClickListener(v -> showPartnerList());
@@ -841,15 +846,15 @@ public class MainActivity extends AppCompatActivity {
 		binding.callsignInput.addTextChangedListener(new TextWatcher() {
 			@Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
 			@Override public void onTextChanged(CharSequence value, int start, int before, int count) {
-				String normalized = value.toString().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9/]", "");
-				if (!normalized.equals(value.toString())) {
-					binding.callsignInput.setText(normalized);
-					binding.callsignInput.setSelection(normalized.length());
+				if (activePrivatePartner == null) {
+					String channel = value.toString().replaceAll("[^0-9]", "");
+					if (!channel.equals(value.toString())) { binding.callsignInput.setText(channel); binding.callsignInput.setSelection(channel.length()); return; }
+					getPreferences(Context.MODE_PRIVATE).edit().putString("groupChannel", channel).apply();
 					return;
 				}
-				callSign = normalized;
-				binding.callsignLayout.setError(null);
-				storeSettings();
+				String normalized = value.toString().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9/]", "");
+				if (!normalized.equals(value.toString())) { binding.callsignInput.setText(normalized); binding.callsignInput.setSelection(normalized.length()); return; }
+				callSign = normalized; binding.callsignLayout.setError(null); storeSettings();
 			}
 			@Override public void afterTextChanged(Editable value) { }
 		});
@@ -1191,6 +1196,7 @@ public class MainActivity extends AppCompatActivity {
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
 		privateMessageAdapter = new MessageAdapter(this, privateDisplayMessages);
 		binding.messages.setAdapter(privateMessageAdapter);
+		binding.callsignInput.setText("");
 		binding.messageInput.setText(privateDrafts.getOrDefault(activePrivatePartner, ""));
 		refreshPrivateChat();
 		binding.sendMessage.setOnClickListener(v -> {
@@ -1206,6 +1212,11 @@ public class MainActivity extends AppCompatActivity {
 		if (privateHeader != null && privateHeader.getParent() instanceof ViewGroup)
 			((ViewGroup) privateHeader.getParent()).removeView(privateHeader);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.VISIBLE);
+		binding.callsignLayout.setHint(getString(R.string.group_channel));
+		binding.callsignInput.setHint(getString(R.string.group_channel));
+		binding.callsignInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+		binding.callsignInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+		binding.callsignInput.setText(getPreferences(Context.MODE_PRIVATE).getString("groupChannel", ""));
 		binding.messages.setAdapter(messages);
 		binding.messageInput.setText(draftText);
 		binding.sendMessage.setOnClickListener(v -> {
@@ -1439,6 +1450,7 @@ public class MainActivity extends AppCompatActivity {
 			startActivity(mapIntent);
 			return true;
 		}
+		if (id == R.id.action_call_sign) { editCallSign(); return true; }
 		if (id == R.id.action_force_quit) {
 			confirmExit();
 			return true;
