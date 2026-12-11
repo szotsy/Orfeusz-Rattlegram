@@ -56,6 +56,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Vibrator;
 import android.os.VibrationEffect;
@@ -289,6 +290,8 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private AudioRecord audioRecord;
+	private HandlerThread audioCallbackThread;
+	private Handler audioCallbackHandler;
 	private AudioTrack audioTrack;
 	private int noiseSymbols;
 	private int recordRate;
@@ -389,7 +392,12 @@ public class MainActivity extends AppCompatActivity {
 
 		@Override
 		public void onPeriodicNotification(AudioRecord source) {
-			source.read(recordBuffer, 0, recordBuffer.length);
+			if (source != audioRecord || recordBuffer == null) return;
+			int samplesRead = source.read(recordBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+			if (samplesRead != recordBuffer.length) {
+				android.util.Log.w("OrfeuszAudio", "Short AudioRecord read: " + samplesRead + "/" + recordBuffer.length);
+				return;
+			}
 			if (!feedDecoder(recordBuffer, recordCount, recordChannel)) {
 				updateReceiveLevel(recordBuffer);
 				return;
@@ -656,6 +664,15 @@ public class MainActivity extends AppCompatActivity {
 		} finally {
 			recorder.release();
 		}
+		if (audioCallbackThread != null) {
+			audioCallbackThread.quitSafely();
+			audioCallbackThread = null;
+			audioCallbackHandler = null;
+		}
+	}
+
+	void detachAudioForReplacement() {
+		releaseAudioRecord();
 	}
 
 	private void initAudioRecord(boolean restart) {
@@ -682,8 +699,13 @@ public class MainActivity extends AppCompatActivity {
 					ultrasonicDecoder(Math.abs(carrierFrequency) > 3000);
 					audioRecord = testAudioRecord;
 					recordCount = recordRate / 50;
-					recordBuffer = new short[recordCount * channelCount];
-					audioRecord.setRecordPositionUpdateListener(recordListener);
+						recordBuffer = new short[recordCount * channelCount];
+					if (audioCallbackThread == null || !audioCallbackThread.isAlive()) {
+						audioCallbackThread = new HandlerThread("OrfeuszAudioCapture");
+						audioCallbackThread.start();
+						audioCallbackHandler = new Handler(audioCallbackThread.getLooper());
+					}
+					audioRecord.setRecordPositionUpdateListener(recordListener, audioCallbackHandler);
 					audioRecord.setPositionNotificationPeriod(recordCount);
 					if (restart)
 						startListening();
@@ -2060,11 +2082,13 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onResume() {
-		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-				&& !BackgroundReceptionService.isRunning())
-			startBackgroundReception();
-		startListening();
 		super.onResume();
+		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+			BackgroundReceptionService.retainActivity(this);
+			if (audioRecord == null) initAudioRecord(false);
+			if (!BackgroundReceptionService.isRunning()) startBackgroundReception();
+			startListening();
+		}
 	}
 
 	@Override
