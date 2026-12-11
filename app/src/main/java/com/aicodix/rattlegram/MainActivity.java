@@ -105,6 +105,7 @@ public class MainActivity extends AppCompatActivity {
 	private MessageAdapter privateMessageAdapter;
 	private LinearLayout privateHeader;
 	private TextView privateHeaderTitle;
+	private EditText privateChannelInput;
 
 	private ActivityMainBinding binding;
 
@@ -1157,8 +1158,8 @@ public class MainActivity extends AppCompatActivity {
 			channelLabel.setTextSize(14); channelLabel.setTypeface(null, android.graphics.Typeface.BOLD);
 			channelLabel.setPadding(6, 0, 5, 0);
 			privateHeader.addView(channelLabel, new LinearLayout.LayoutParams(-2, 48));
-			EditText channelInput = new EditText(this);
-			channelInput.setSingleLine(true);
+			privateChannelInput = new EditText(this);
+			privateChannelInput.setSingleLine(true);
 			channelInput.setInputType(InputType.TYPE_CLASS_NUMBER);
 			channelInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
 			channelInput.setTextColor(getColor(R.color.white));
@@ -1173,7 +1174,7 @@ public class MainActivity extends AppCompatActivity {
 			channelBackground.setStroke(Math.max(1, (int)getResources().getDisplayMetrics().density), getColor(R.color.or_green));
 			channelInput.setBackground(channelBackground);
 			LinearLayout.LayoutParams channelParams = new LinearLayout.LayoutParams((int)(58 * getResources().getDisplayMetrics().density), (int)(40 * getResources().getDisplayMetrics().density));
-			privateHeader.addView(channelInput, channelParams);
+			privateHeader.addView(privateChannelInput, channelParams);
 			channelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
 			channelInput.addTextChangedListener(new TextWatcher() {
 				@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -1184,6 +1185,7 @@ public class MainActivity extends AppCompatActivity {
 			});
 		}
 		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner);
+		privateChannelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
 		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
 		LinearLayout root = (LinearLayout) binding.getRoot();
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
