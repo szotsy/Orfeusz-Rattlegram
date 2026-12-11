@@ -1222,10 +1222,10 @@ public class MainActivity extends AppCompatActivity {
 			privateBackHint.setElevation(12 * getResources().getDisplayMetrics().density);
 			privateBackHint.setOnClickListener(v -> closePrivateChat());
 		}
-		if (privateBackHint.getParent() == null && binding.messages.getParent() instanceof FrameLayout) {
-			FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+		if (privateBackHint.getParent() == null && binding.messages.getParent() instanceof android.widget.FrameLayout) {
+			android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
 			lp.topMargin = (int)(12 * getResources().getDisplayMetrics().density);
-			((FrameLayout) binding.messages.getParent()).addView(privateBackHint, lp);
+			((android.widget.FrameLayout) binding.messages.getParent()).addView(privateBackHint, lp);
 		}
 		privateBackHint.setVisibility(View.VISIBLE); privateBackHint.setTranslationX(-18f);
 		privateBackHint.animate().translationX(18f).setDuration(320).withEndAction(() ->
