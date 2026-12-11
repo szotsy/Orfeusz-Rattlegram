@@ -10,7 +10,13 @@
     <string name="background_notification">A rádióvétel a kijelző kikapcsolása és az alkalmazás háttérbe küldése közben is aktív.</string>
     <string name="background_notification_channel">Háttérben működő rádióvétel</string>
     <string name="background_reception_unavailable">A háttérvétel nem indítható el. Ellenőrizd a mikrofon engedélyét.</string>
-    <string name="audio_settings">Hangbeállítások</string>
+        <string name="audio_route">Hangútvonal</string>
+    <string name="audio_route_auto">Automatikus</string>
+    <string name="audio_route_jack">3,5 mm jack kényszerítése</string>
+    <string name="audio_route_internal">Belső mikrofon és hangszóró</string>
+    <string name="audio_route_jack_missing">A készülék nem érzékeli a 3,5 mm-es headsetet. Csatlakoztasd a kábelt, majd próbáld újra.</string>
+    <string name="message_sound_enabled">Üzenetjelzés lejátszása a készülék hangszóróján</string>
+	<string name="audio_settings">Hangbeállítások</string>
     <string name="input">Bemenet</string>
     <string name="output">Kimenet</string>
     <string name="input_channel">Vételi csatorna</string>
