@@ -1195,6 +1195,7 @@ public class MainActivity extends AppCompatActivity {
 		String savedPrivateChannel = getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, "");
 		privateChannelInput.setText(savedPrivateChannel);
 		if (savedPrivateChannel.trim().isEmpty()) showPrivateChannelDialog(activePrivatePartner);
+		else showPrivateReturnChannelDialog(activePrivatePartner, savedPrivateChannel);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
 		LinearLayout root = (LinearLayout) binding.getRoot();
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
@@ -1246,6 +1247,12 @@ public class MainActivity extends AppCompatActivity {
 			.setNegativeButton("Később", null).create();
 		dialog.setOnShowListener(d -> channel.requestFocus());
 		dialog.show();
+	}
+	private void showPrivateReturnChannelDialog(String partner, String channel) {
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle("Váltás a „privát” csatornára")
+			.setMessage("Állítsd át a rádiódat a kiválasztott partnerrel folytatott beszélgetés csatornájára.\n\nHívójel: " + partner + "\n„Privát” csatorna: CH " + channel)
+			.setPositiveButton("Rendben", null).show();
 	}
 	private void showPrivateBackHint() {
 		if (activePrivatePartner == null) return;
@@ -1569,19 +1576,42 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void deleteMessages() {
-		AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.Theme_AlertDialog);
-		builder.setTitle(R.string.delete_messages)
-			.setMessage(R.string.delete_messages_prompt)
-			.setPositiveButton(R.string.delete, (dialog, which) -> {
-				messages.clear();
-				SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
-				SharedPreferences.Editor editor = pref.edit();
-				for (int i = 0; i < 100; ++i)
-					editor.remove("m" + i);
-				editor.apply();
-			})
-			.setNegativeButton(R.string.cancel, null)
-			.show();
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle(R.string.delete_messages)
+			.setMessage("Mit szeretnél törölni?")
+			.setPositiveButton("Mai nap üzenetei", (dialog, which) -> deleteTodayMessages())
+			.setNegativeButton("Összes beszélgetés", (dialog, which) -> deleteAllConversations())
+			.setNeutralButton(R.string.cancel, null).show();
+	}
+	private String todayDatePrefix() { return new SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()).format(new Date()); }
+	private String privateItemDate(String item) {
+		String[] parts = item.split("\\|", 5);
+		return parts.length >= 5 ? parts[4] : todayDatePrefix();
+	}
+	private void deleteTodayMessages() {
+		String today = todayDatePrefix();
+		List<String> keep = new ArrayList<>();
+		for (int i = 0; i < messages.getCount(); i++) {
+			String item = messages.getItem(i);
+			if (item != null && !item.contains(today)) keep.add(item);
+		}
+		messages.clear(); for (String item : keep) messages.add(item);
+		storeSettings();
+		for (String partner : new ArrayList<>(partners)) {
+			List<String> saved = loadPrivateMessages(partner);
+			saved.removeIf(item -> privateItemDate(item).equals(today));
+			savePrivateMessages(partner, saved);
+		}
+		if (activePrivatePartner != null) refreshPrivateChat();
+	}
+	private void deleteAllConversations() {
+		messages.clear();
+		SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
+		SharedPreferences.Editor editor = pref.edit();
+		for (String key : pref.getAll().keySet()) if (key.matches("m[0-9]+") || key.startsWith("or_dm_")) editor.remove(key);
+		editor.remove("or_partners"); editor.apply();
+		partners.clear(); privateDrafts.clear();
+		if (activePrivatePartner != null) refreshPrivateChat();
 	}
 
 	private boolean exitCleanupDone;
