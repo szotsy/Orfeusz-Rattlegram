@@ -514,9 +514,81 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void notifyForMessage() {
-		// Keep notification playback off the live receive path: on some Samsung
-		// devices speaker playback can disturb the microphone input route.
 		vibrateForMessage();
+		playMessageNotificationTone();
+	}
+
+	private android.media.AudioDeviceInfo findAudioDevice(int type, boolean input) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null;
+		AudioManager manager = (AudioManager) getSystemService(AUDIO_SERVICE);
+		if (manager == null) return null;
+		int flags = input ? AudioManager.GET_DEVICES_INPUTS : AudioManager.GET_DEVICES_OUTPUTS;
+		for (android.media.AudioDeviceInfo device : manager.getDevices(flags))
+			if (device.getType() == type) return device;
+		return null;
+	}
+
+	private void applyInputRoute(AudioRecord recorder) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || recorder == null) return;
+		int type = audioRouteMode == ROUTE_JACK ? android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+				: audioRouteMode == ROUTE_INTERNAL ? android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC : -1;
+		if (type < 0) return;
+		android.media.AudioDeviceInfo device = findAudioDevice(type, true);
+		if (device != null && !recorder.setPreferredDevice(device))
+			android.util.Log.w("OrfeuszAudio", "Input route preference rejected: " + type);
+	}
+
+	private void applyOutputRoute(AudioTrack track) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || track == null) return;
+		int type = audioRouteMode == ROUTE_JACK ? android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+				: audioRouteMode == ROUTE_INTERNAL ? android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER : -1;
+		if (type < 0) return;
+		android.media.AudioDeviceInfo device = findAudioDevice(type, false);
+		if (device == null && audioRouteMode == ROUTE_JACK)
+			device = findAudioDevice(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, false);
+		if (device != null && !track.setPreferredDevice(device))
+			android.util.Log.w("OrfeuszAudio", "Output route preference rejected: " + type);
+	}
+
+	private void playMessageNotificationTone() {
+		if (!messageSoundEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+		try {
+			android.media.AudioDeviceInfo speaker = findAudioDevice(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, false);
+			if (speaker == null) return;
+			if (notificationTrack != null) {
+				try { notificationTrack.stop(); } catch (IllegalStateException ignored) { }
+				notificationTrack.release();
+				notificationTrack = null;
+			}
+			final int sampleRate = 16000;
+			final int sampleCount = sampleRate / 7;
+			short[] tone = new short[sampleCount];
+			for (int i = 0; i < sampleCount; i++) {
+				double envelope = Math.min(1.0, Math.min(i / 180.0, (sampleCount - i) / 350.0));
+				tone[i] = (short)(Math.sin(2.0 * Math.PI * 880.0 * i / sampleRate) * 6500.0 * Math.max(0.0, envelope));
+			}
+			android.media.AudioAttributes attributes = new android.media.AudioAttributes.Builder()
+					.setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+					.setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+			AudioFormat format = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+					.setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build();
+			AudioTrack toneTrack = new AudioTrack.Builder().setAudioAttributes(attributes).setAudioFormat(format)
+					.setBufferSizeInBytes(tone.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
+			if (!toneTrack.setPreferredDevice(speaker)) { toneTrack.release(); return; }
+			if (toneTrack.write(tone, 0, tone.length) < 0) { toneTrack.release(); return; }
+			notificationTrack = toneTrack;
+			toneTrack.setNotificationMarkerPosition(tone.length);
+			toneTrack.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
+				@Override public void onMarkerReached(AudioTrack completed) {
+					if (notificationTrack == completed) notificationTrack = null;
+					completed.release();
+				}
+				@Override public void onPeriodicNotification(AudioTrack ignored) { }
+			});
+			toneTrack.play();
+		} catch (RuntimeException e) {
+			android.util.Log.w("OrfeuszAudio", "Message notification tone failed", e);
+		}
 	}
 
 	private void vibrateForMessage() {
