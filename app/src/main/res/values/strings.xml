@@ -7,6 +7,7 @@
 	<string name="or_messages">MESSAGE LOG</string>
 	<string name="or_message_hint">Messages</string>
 	<string name="or_new_message">New message</string>
+	    <string name="message_alert_settings">Message alerts</string>
 	<string name="vibration_settings">Message vibration</string>
 	<string name="vibration_enabled">Vibrate on received messages</string>
 	<string name="vibration_length">Vibration length: %1$d ms</string>
