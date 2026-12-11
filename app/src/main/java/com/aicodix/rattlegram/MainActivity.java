@@ -653,7 +653,7 @@ public class MainActivity extends AppCompatActivity {
 		pause.setOnSeekBarChangeListener(simpleSeekBar(value -> pauseLabel.setText(getString(R.string.vibration_pause, value + 100))));
 		repeats.setOnSeekBarChangeListener(simpleSeekBar(value -> repeatLabel.setText(getString(R.string.vibration_repeats, value + 1))));
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-			.setTitle(R.string.vibration_settings).setView(panel)
+			.setTitle(R.string.message_alert_settings).setView(panel)
 			.setPositiveButton(R.string.okay, (dialog, which) -> {
 				messageSoundEnabled = soundEnabled.isChecked();
 				vibrationEnabled = enabled.isChecked();
@@ -2221,6 +2221,11 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
+		if (notificationTrack != null) {
+			try { notificationTrack.stop(); } catch (IllegalStateException ignored) { }
+			notificationTrack.release();
+			notificationTrack = null;
+		}
 		if (!exitCleanupDone && !BackgroundReceptionService.isRunning()) {
 			releaseAudioRecord();
 			if (audioTrack != null) {
