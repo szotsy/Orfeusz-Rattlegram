@@ -1160,23 +1160,23 @@ public class MainActivity extends AppCompatActivity {
 			privateHeader.addView(channelLabel, new LinearLayout.LayoutParams(-2, 48));
 			privateChannelInput = new EditText(this);
 			privateChannelInput.setSingleLine(true);
-			channelInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-			channelInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
-			channelInput.setTextColor(getColor(R.color.white));
-			channelInput.setTextSize(16);
-			channelInput.setGravity(Gravity.CENTER);
-			channelInput.setHint("—");
-			channelInput.setHintTextColor(getColor(R.color.or_text_secondary));
-			channelInput.setPadding(4, 0, 4, 0);
+			privateChannelInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+			privateChannelInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+			privateChannelInput.setTextColor(getColor(R.color.white));
+			privateChannelInput.setTextSize(16);
+			privateChannelInput.setGravity(Gravity.CENTER);
+			privateChannelInput.setHint("—");
+			privateChannelInput.setHintTextColor(getColor(R.color.or_text_secondary));
+			privateChannelInput.setPadding(4, 0, 4, 0);
 			GradientDrawable channelBackground = new GradientDrawable();
 			channelBackground.setColor(getColor(R.color.or_surface));
 			channelBackground.setCornerRadius(8 * getResources().getDisplayMetrics().density);
 			channelBackground.setStroke(Math.max(1, (int)getResources().getDisplayMetrics().density), getColor(R.color.or_green));
-			channelInput.setBackground(channelBackground);
+			privateChannelInput.setBackground(channelBackground);
 			LinearLayout.LayoutParams channelParams = new LinearLayout.LayoutParams((int)(58 * getResources().getDisplayMetrics().density), (int)(40 * getResources().getDisplayMetrics().density));
 			privateHeader.addView(privateChannelInput, channelParams);
-			channelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
-			channelInput.addTextChangedListener(new TextWatcher() {
+			privateChannelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
+			privateChannelInput.addTextChangedListener(new TextWatcher() {
 				@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 				@Override public void onTextChanged(CharSequence s, int start, int before, int count) {
 					getPreferences(Context.MODE_PRIVATE).edit().putString("privateChannel_" + activePrivatePartner, s.toString()).apply();
