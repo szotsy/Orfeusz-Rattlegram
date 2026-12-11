@@ -106,6 +106,7 @@ public class MainActivity extends AppCompatActivity {
 	private LinearLayout privateHeader;
 	private TextView privateHeaderTitle;
 	private EditText privateChannelInput;
+	private TextView privateBackHint;
 
 	private ActivityMainBinding binding;
 
@@ -880,7 +881,10 @@ public class MainActivity extends AppCompatActivity {
 				return false;
 			}
 		});
-		binding.messages.setOnTouchListener((v, event) -> chatSwipe.onTouchEvent(event));
+		binding.messages.setOnTouchListener((v, event) -> {
+			if (activePrivatePartner != null && event.getAction() == MotionEvent.ACTION_DOWN) showPrivateBackHint();
+			return chatSwipe.onTouchEvent(event);
+		});
 		binding.messages.setOnItemClickListener((parent, view, position, id) -> {
 			if (position < 0 || position >= messages.getCount()) return;
 			String stored = messages.getItem(position);
@@ -1205,9 +1209,32 @@ public class MainActivity extends AppCompatActivity {
 			binding.messageInput.setText("");
 		});
 	}
+	private void showPrivateBackHint() {
+		if (activePrivatePartner == null) return;
+		if (privateBackHint == null) {
+			privateBackHint = new TextView(this);
+			privateBackHint.setText("➜  Vissza a csoportos beszélgetéshez");
+			privateBackHint.setTextColor(Color.BLACK); privateBackHint.setTextSize(14);
+			privateBackHint.setTypeface(null, android.graphics.Typeface.BOLD);
+			privateBackHint.setGravity(Gravity.CENTER); privateBackHint.setPadding(16, 10, 16, 10);
+			GradientDrawable bg = new GradientDrawable(); bg.setColor(getColor(R.color.or_green));
+			bg.setCornerRadius(24 * getResources().getDisplayMetrics().density); privateBackHint.setBackground(bg);
+			privateBackHint.setElevation(12 * getResources().getDisplayMetrics().density);
+			privateBackHint.setOnClickListener(v -> closePrivateChat());
+		}
+		if (privateBackHint.getParent() == null && binding.messages.getParent() instanceof FrameLayout) {
+			FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+			lp.topMargin = (int)(12 * getResources().getDisplayMetrics().density);
+			((FrameLayout) binding.messages.getParent()).addView(privateBackHint, lp);
+		}
+		privateBackHint.setVisibility(View.VISIBLE); privateBackHint.setTranslationX(-18f);
+		privateBackHint.animate().translationX(18f).setDuration(320).withEndAction(() ->
+			privateBackHint.animate().translationX(-8f).setDuration(260).start()).start();
+	}
 	private void closePrivateChat() {
 		if (activePrivatePartner != null) privateDrafts.put(activePrivatePartner, binding.messageInput.getText().toString());
 		activePrivatePartner = null;
+		if (privateBackHint != null) privateBackHint.setVisibility(View.GONE);
 		if (privateHeader != null && privateHeader.getParent() instanceof ViewGroup)
 			((ViewGroup) privateHeader.getParent()).removeView(privateHeader);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.VISIBLE);
