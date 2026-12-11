@@ -88,6 +88,7 @@ import android.view.MotionEvent;
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
 	private static final String DELIVERED_MARKER = "[[OR_DELIVERED]]";
+	private static final String DATE_MARKER = "[[OR_DATE]]";
 	private static final String LOCATION_MARKER = "[[OR_LOC:";
 	private static final String LOCATION_PAYLOAD_PREFIX = "ORLOC1|";
 	private static final int LOCATION_PERMISSION_REQUEST = 42;
@@ -135,6 +136,22 @@ public class MainActivity extends AppCompatActivity {
 				
 			String item = getItem(position);
 			if (item == null) item = "";
+			if (item.startsWith(DATE_MARKER)) {
+				meta = row.findViewById(R.id.message_meta);
+				TextView dateText = row.findViewById(R.id.message_text);
+				View dateBubble = row.findViewById(R.id.message_bubble);
+				LinearLayout dateContainer = row.findViewById(R.id.message_row);
+				TextView dateDelivery = row.findViewById(R.id.message_delivery);
+				if (meta != null) meta.setVisibility(View.GONE);
+				if (dateDelivery != null) dateDelivery.setVisibility(View.GONE);
+				if (dateBubble != null) dateBubble.setBackgroundColor(Color.TRANSPARENT);
+				dateContainer.setGravity(Gravity.CENTER);
+				dateText.setText("━━━━━━━━━━━━━━━━━━━━\n" + item.substring(DATE_MARKER.length()));
+				dateText.setTextColor(getColor(R.color.or_green));
+				dateText.setTextSize(13); dateText.setTypeface(null, android.graphics.Typeface.BOLD);
+				dateText.setGravity(Gravity.CENTER);
+				return row;
+			}
 			boolean delivered = item.startsWith(OUTGOING_MARKER + DELIVERED_MARKER);
 			if (delivered) item = item.substring((OUTGOING_MARKER + DELIVERED_MARKER).length());
 			boolean outgoing = item.startsWith(OUTGOING_MARKER);
@@ -554,10 +571,17 @@ public class MainActivity extends AppCompatActivity {
 		addString(str, false);
 	}
 
+	private String currentDateLabel() { return new SimpleDateFormat("yyyy. MMMM d. EEEE", new Locale("hu", "HU")).format(new Date()); }
 	private void addString(String str, boolean outgoing) {
+		String today = currentDateLabel();
+		String lastDate = "";
+		for (int i = messages.getCount() - 1; i >= 0; i--) {
+			String previous = messages.getItem(i);
+			if (previous != null && previous.startsWith(DATE_MARKER)) { lastDate = previous.substring(DATE_MARKER.length()); break; }
+		}
+		if (!today.equals(lastDate)) messages.add(DATE_MARKER + today);
 		int count = 100;
-		if (messages.getCount() >= count)
-			messages.remove(messages.getItem(0));
+		while (messages.getCount() > count - 2) messages.remove(messages.getItem(0));
 		messages.add((outgoing ? OUTGOING_MARKER : "") + str);
 		storeSettings();
 		// Always bring the newest message into view, including messages received while
@@ -1059,7 +1083,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 	private String encodePrivateItem(String direction, String id, String body, String state) {
 		String encoded = android.util.Base64.encodeToString(body.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-		return direction + "|" + id + "|" + encoded + "|" + state;
+		return direction + "|" + id + "|" + encoded + "|" + state + "|" + new SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()).format(new Date());
 	}
 	private String decodePrivateBody(String item) {
 		try { String[] parts = item.split("\\|", 4); return new String(android.util.Base64.decode(parts[2], android.util.Base64.NO_WRAP), StandardCharsets.UTF_8); }
@@ -1318,9 +1342,15 @@ public class MainActivity extends AppCompatActivity {
 		if (activePrivatePartner == null) return;
 		privateChatMessages.clear(); privateChatMessages.addAll(loadPrivateMessages(activePrivatePartner));
 		privateDisplayMessages.clear();
+		String previousDate = "";
 		for (String item : privateChatMessages) {
-			String[] parts = item.split("\\|", 4);
+			String[] parts = item.split("\\|", 5);
 			if (parts.length < 3) continue;
+			String itemDate = parts.length >= 5 ? parts[4] : todayDatePrefix();
+			if (!itemDate.equals(previousDate)) {
+				privateDisplayMessages.add(DATE_MARKER + itemDate);
+				previousDate = itemDate;
+			}
 			String sender = parts[0].equals("O") ? (callSign == null ? "" : callSign.trim()) : activePrivatePartner;
 			String entry = getString(R.string.title_message, "", sender,
 					parts[0].equals("O") ? getString(R.string.transmitted) : getString(R.string.received), decodePrivateBody(item));
