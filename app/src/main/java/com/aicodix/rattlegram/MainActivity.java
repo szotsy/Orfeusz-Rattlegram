@@ -908,6 +908,12 @@ public class MainActivity extends AppCompatActivity {
 					}
 				}
 				edit.putString(ARCHIVE_URI_KEY, tree.toString()).apply();
+				SharedPreferences restored = getPreferences(Context.MODE_PRIVATE);
+				messages.clear();
+				for (int i = 0; i < 100; i++) { String item = restored.getString("m" + i, null); if (item != null) messages.add(item); }
+				Set<String> restoredPartners = restored.getStringSet("or_partners", new LinkedHashSet<>());
+				partners.clear(); if (restoredPartners != null) partners.addAll(restoredPartners);
+				if (binding != null && binding.messages != null) { binding.messages.setAdapter(messages); }
 				new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle("Üzenetek visszaállítva").setMessage("A mentett beszélgetések sikeresen visszaálltak.").setPositiveButton("Rendben", null).show();
 			}
 		} catch (Exception e) { android.util.Log.e("OrfeuszArchive", "Archive restore failed", e); }
@@ -1241,6 +1247,7 @@ public class MainActivity extends AppCompatActivity {
 		if (partners.add(key)) {
 			getSenderColor(key);
 			getPreferences(Context.MODE_PRIVATE).edit().putStringSet("or_partners", new LinkedHashSet<>(partners)).apply();
+			saveConversationArchive();
 		}
 	}
 	private String privateStoreKey(String partner) { return "or_dm_" + partner.toUpperCase(Locale.ROOT); }
