@@ -181,7 +181,7 @@ public class MainActivity extends AppCompatActivity {
 			}
 			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
 			int textBackground = (activePrivatePartner != null && !outgoing && !sender.isEmpty())
-					? getSenderColor(sender) : (outgoing ? getColor(R.color.or_outgoing_bubble) : getColor(R.color.message_incoming_bubble));
+					? getSenderColor(sender) : (outgoing ? Color.rgb(105, 240, 46) : Color.rgb(48, 56, 61));
 			text.setTextColor(contrastingTextColor(textBackground));
 			return row;
 		}
