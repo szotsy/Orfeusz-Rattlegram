@@ -137,12 +137,12 @@ public class MainActivity extends AppCompatActivity {
 			String item = getItem(position);
 			if (item == null) item = "";
 			if (item.startsWith(DATE_MARKER)) {
-				meta = row.findViewById(R.id.message_meta);
+				TextView dateMeta = row.findViewById(R.id.message_meta);
 				TextView dateText = row.findViewById(R.id.message_text);
 				View dateBubble = row.findViewById(R.id.message_bubble);
 				LinearLayout dateContainer = row.findViewById(R.id.message_row);
 				TextView dateDelivery = row.findViewById(R.id.message_delivery);
-				if (meta != null) meta.setVisibility(View.GONE);
+				if (dateMeta != null) dateMeta.setVisibility(View.GONE);
 				if (dateDelivery != null) dateDelivery.setVisibility(View.GONE);
 				if (dateBubble != null) dateBubble.setBackgroundColor(Color.TRANSPARENT);
 				dateContainer.setGravity(Gravity.CENTER);
