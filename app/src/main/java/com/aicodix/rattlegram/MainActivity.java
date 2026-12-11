@@ -1193,6 +1193,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner);
 		privateChannelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
+		showPrivateChannelDialog(activePrivatePartner);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
 		LinearLayout root = (LinearLayout) binding.getRoot();
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
@@ -1206,6 +1207,44 @@ public class MainActivity extends AppCompatActivity {
 			sendPrivateMessage(activePrivatePartner, body);
 			binding.messageInput.setText("");
 		});
+	}
+	private void showPrivateChannelDialog(String partner) {
+		LinearLayout content = new LinearLayout(this);
+		content.setOrientation(LinearLayout.VERTICAL);
+		content.setPadding(24, 8, 24, 4);
+		TextView warning = new TextView(this);
+		warning.setText("A privát beszélgetéshez át kell tekerned a rádiót egy másik csatornára.");
+		warning.setTextColor(getColor(R.color.white)); warning.setTextSize(16);
+		content.addView(warning);
+		TextView target = new TextView(this);
+		target.setText("Kiválasztott hívójel: " + partner);
+		target.setTextColor(getColor(R.color.or_green)); target.setTextSize(15);
+		target.setTypeface(null, android.graphics.Typeface.BOLD); target.setPadding(0, 12, 0, 2);
+		content.addView(target);
+		TextView arrow = new TextView(this);
+		arrow.setText("↓  Ide írd a privát beszélgetés csatornaszámát (CH)");
+		arrow.setTextColor(getColor(R.color.or_green)); arrow.setTextSize(14);
+		arrow.setTypeface(null, android.graphics.Typeface.BOLD); arrow.setPadding(0, 10, 0, 8);
+		content.addView(arrow);
+		EditText channel = new EditText(this);
+		channel.setSingleLine(true); channel.setInputType(InputType.TYPE_CLASS_NUMBER);
+		channel.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+		channel.setTextColor(getColor(R.color.white)); channel.setHintTextColor(getColor(R.color.or_text_secondary));
+		channel.setHint("CH – legfeljebb 3 számjegy"); channel.setTextSize(18); channel.setGravity(Gravity.CENTER);
+		channel.setBackground(privateChannelInput.getBackground().getConstantState().newDrawable().mutate());
+		channel.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + partner, ""));
+		content.addView(channel, new LinearLayout.LayoutParams(-1, (int)(52 * getResources().getDisplayMetrics().density)));
+		AlertDialog dialog = new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle("Csatornaváltás szükséges")
+			.setView(content)
+			.setPositiveButton("Rendben", (d, which) -> {
+				String value = channel.getText().toString().replaceAll("[^0-9]", "");
+				getPreferences(Context.MODE_PRIVATE).edit().putString("privateChannel_" + partner, value).apply();
+				if (partner.equals(activePrivatePartner) && privateChannelInput != null) privateChannelInput.setText(value);
+			})
+			.setNegativeButton("Később", null).create();
+		dialog.setOnShowListener(d -> channel.requestFocus());
+		dialog.show();
 	}
 	private void showPrivateBackHint() {
 		if (activePrivatePartner == null) return;
