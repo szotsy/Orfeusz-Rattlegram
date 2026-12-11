@@ -1623,7 +1623,7 @@ public class MainActivity extends AppCompatActivity {
 		List<String> keep = new ArrayList<>();
 		for (int i = 0; i < messages.getCount(); i++) {
 			String item = messages.getItem(i);
-			if (item != null && !item.contains(today)) keep.add(item);
+			if (item != null && !item.contains(today.replace(".", "-"))) keep.add(item);
 		}
 		messages.clear(); for (String item : keep) messages.add(item);
 		storeSettings();
