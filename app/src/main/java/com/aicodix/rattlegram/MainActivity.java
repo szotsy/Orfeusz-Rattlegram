@@ -1144,14 +1144,44 @@ public class MainActivity extends AppCompatActivity {
 			privateHeader.setOrientation(LinearLayout.HORIZONTAL);
 			privateHeader.setPadding(8, 0, 8, 0);
 			TextView back = new TextView(this);
-			back.setText("‹"); back.setTextSize(34); back.setTextColor(getColor(R.color.or_green));
-			back.setGravity(Gravity.CENTER); back.setPadding(8, 0, 18, 0);
+			back.setText("←"); back.setTextSize(27); back.setTextColor(getColor(R.color.or_green));
+			back.setGravity(Gravity.CENTER); back.setPadding(4, 0, 12, 0);
 			back.setOnClickListener(v -> closePrivateChat());
-			privateHeader.addView(back, new LinearLayout.LayoutParams(48, 48));
+			privateHeader.addView(back, new LinearLayout.LayoutParams(42, 48));
 			privateHeaderTitle = new TextView(this);
 			privateHeaderTitle.setTextColor(getColor(R.color.white)); privateHeaderTitle.setTextSize(17);
 			privateHeaderTitle.setTypeface(null, android.graphics.Typeface.BOLD);
 			privateHeader.addView(privateHeaderTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+			TextView channelLabel = new TextView(this);
+			channelLabel.setText("CH"); channelLabel.setTextColor(getColor(R.color.or_text_secondary));
+			channelLabel.setTextSize(14); channelLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+			channelLabel.setPadding(6, 0, 5, 0);
+			privateHeader.addView(channelLabel, new LinearLayout.LayoutParams(-2, 48));
+			EditText channelInput = new EditText(this);
+			channelInput.setSingleLine(true);
+			channelInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+			channelInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+			channelInput.setTextColor(getColor(R.color.white));
+			channelInput.setTextSize(16);
+			channelInput.setGravity(Gravity.CENTER);
+			channelInput.setHint("—");
+			channelInput.setHintTextColor(getColor(R.color.or_text_secondary));
+			channelInput.setPadding(4, 0, 4, 0);
+			GradientDrawable channelBackground = new GradientDrawable();
+			channelBackground.setColor(getColor(R.color.or_surface));
+			channelBackground.setCornerRadius(8 * getResources().getDisplayMetrics().density);
+			channelBackground.setStroke(Math.max(1, (int)getResources().getDisplayMetrics().density), getColor(R.color.or_green));
+			channelInput.setBackground(channelBackground);
+			LinearLayout.LayoutParams channelParams = new LinearLayout.LayoutParams((int)(58 * getResources().getDisplayMetrics().density), (int)(40 * getResources().getDisplayMetrics().density));
+			privateHeader.addView(channelInput, channelParams);
+			channelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
+			channelInput.addTextChangedListener(new TextWatcher() {
+				@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+				@Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+					getPreferences(Context.MODE_PRIVATE).edit().putString("privateChannel_" + activePrivatePartner, s.toString()).apply();
+				}
+				@Override public void afterTextChanged(Editable s) { }
+			});
 		}
 		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
