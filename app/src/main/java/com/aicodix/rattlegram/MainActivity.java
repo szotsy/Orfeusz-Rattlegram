@@ -296,6 +296,12 @@ public class MainActivity extends AppCompatActivity {
 	private HandlerThread audioCallbackThread;
 	private Handler audioCallbackHandler;
 	private AudioTrack audioTrack;
+	private AudioTrack notificationTrack;
+	private static final int ROUTE_AUTO = 0;
+	private static final int ROUTE_JACK = 1;
+	private static final int ROUTE_INTERNAL = 2;
+	private int audioRouteMode = ROUTE_AUTO;
+	private boolean messageSoundEnabled = true;
 	private int noiseSymbols;
 	private int recordRate;
 	private int outputRate;
