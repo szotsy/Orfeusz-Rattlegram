@@ -5,6 +5,7 @@
     <item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
     <item android:id="@+id/action_privacy_policy" android:title="@string/privacy_policy" />
     <item android:id="@+id/action_about" android:title="@string/about" />
+    <item android:id="@+id/action_call_sign" android:title="Hívójel beállítása" />
     <item android:id="@+id/action_force_quit" android:title="@string/quit" />
     <item android:id="@+id/action_update" android:title="@string/check_updates" />
 </menu>
