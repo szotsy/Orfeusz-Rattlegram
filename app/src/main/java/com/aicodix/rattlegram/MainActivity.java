@@ -85,6 +85,7 @@ import android.view.MotionEvent;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
+	private static final String DELIVERED_MARKER = "[[OR_DELIVERED]]";
 	private static final String LOCATION_MARKER = "[[OR_LOC:";
 	private static final String LOCATION_PAYLOAD_PREFIX = "ORLOC1|";
 	private static final int LOCATION_PERMISSION_REQUEST = 42;
@@ -129,6 +130,8 @@ public class MainActivity extends AppCompatActivity {
 				
 			String item = getItem(position);
 			if (item == null) item = "";
+			boolean delivered = item.startsWith(OUTGOING_MARKER + DELIVERED_MARKER);
+			if (delivered) item = item.substring((OUTGOING_MARKER + DELIVERED_MARKER).length());
 			boolean outgoing = item.startsWith(OUTGOING_MARKER);
 			if (outgoing) item = item.substring(OUTGOING_MARKER.length());
 			boolean locationMessage = item.startsWith(LOCATION_MARKER);
@@ -149,6 +152,12 @@ public class MainActivity extends AppCompatActivity {
 				body = getString(R.string.ping);
 
 			TextView meta = row.findViewById(R.id.message_meta);
+			TextView delivery = row.findViewById(R.id.message_delivery);
+			if (delivery != null) {
+				delivery.setVisibility(delivered ? View.VISIBLE : View.GONE);
+				delivery.setText("✓");
+				delivery.setTextColor(Color.rgb(0, 220, 70));
+			}
 			TextView text = row.findViewById(R.id.message_text);
 			View bubble = row.findViewById(R.id.message_bubble);
 			LinearLayout container = row.findViewById(R.id.message_row);
@@ -1029,11 +1038,11 @@ public class MainActivity extends AppCompatActivity {
 	private List<String> loadPrivateMessages(String partner) {
 		String raw = getPreferences(Context.MODE_PRIVATE).getString(privateStoreKey(partner), "");
 		List<String> items = new ArrayList<>();
-		if (!raw.isEmpty()) for (String line : raw.split("\\n")) if (!line.isEmpty()) items.add(line);
+		if (!raw.isEmpty()) for (String line : raw.split("\\\\n|\\n")) if (!line.isEmpty()) items.add(line);
 		return items;
 	}
 	private void savePrivateMessages(String partner, List<String> items) {
-		getPreferences(Context.MODE_PRIVATE).edit().putString(privateStoreKey(partner), android.text.TextUtils.join("\\n", items)).apply();
+		getPreferences(Context.MODE_PRIVATE).edit().putString(privateStoreKey(partner), android.text.TextUtils.join("\n", items)).apply();
 	}
 	private String encodePrivateItem(String direction, String id, String body, String state) {
 		String encoded = android.util.Base64.encodeToString(body.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
@@ -1183,7 +1192,7 @@ public class MainActivity extends AppCompatActivity {
 			String sender = parts[0].equals("O") ? (callSign == null ? "" : callSign.trim()) : activePrivatePartner;
 			String entry = getString(R.string.title_message, "", sender,
 					parts[0].equals("O") ? getString(R.string.transmitted) : getString(R.string.received), decodePrivateBody(item));
-			privateDisplayMessages.add((parts[0].equals("O") ? OUTGOING_MARKER : "") + entry);
+			privateDisplayMessages.add((parts[0].equals("O") ? OUTGOING_MARKER + (parts.length == 4 && parts[3].equals("delivered") ? DELIVERED_MARKER : "") : "") + entry);
 		}
 		if (privateMessageAdapter != null) privateMessageAdapter.notifyDataSetChanged();
 		binding.messages.post(() -> { int last = privateDisplayMessages.size() - 1; if (last >= 0) binding.messages.setSelection(last); });
