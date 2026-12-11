@@ -18,7 +18,10 @@ public class BackgroundReceptionService extends Service {
     private static volatile MainActivity receiverActivity;
     private PowerManager.WakeLock wakeLock;
 
-    public static void retainActivity(MainActivity activity) {
+    public static synchronized void retainActivity(MainActivity activity) {
+        MainActivity previous = receiverActivity;
+        if (previous != null && previous != activity)
+            previous.detachAudioForReplacement();
         receiverActivity = activity;
     }
 
