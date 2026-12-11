@@ -1,10 +1,10 @@
-# Orpheus Radio Chat
+# Orfeusz Radio Chat
 
 **Android radio text messaging with GPS position sharing.**
 
-Orpheus Radio Chat (OR) is an independent Android application built on the audio modem from the original [Rattlegram](https://github.com/aicodix/rattlegram) project. It extends Rattlegram's radio text messaging with a practical operator interface, background reception and radio-based position sharing.
+Orfeusz Radio Chat (OR) is an independent Android application built on the audio modem from the original [Rattlegram](https://github.com/aicodix/rattlegram) project. It extends Rattlegram's radio text messaging with a practical operator interface, background reception and radio-based position sharing.
 
-> **Status:** Orpheus Radio Chat 1.0.3 – prepared for release.
+> **Status:** Orfeusz Radio Chat 1.0.3 – prepared for release.
 
 ## Screenshots
 
@@ -40,7 +40,7 @@ The original Rattlegram provides the audio-frequency modem transport. Orfeusz bu
 
 ## Orfeusz vs. original Rattlegram
 
-| Feature | Original Rattlegram | Orpheus Radio Chat |
+| Feature | Original Rattlegram | Orfeusz Radio Chat |
 |---|---|---|
 | Rattlegram audio modem | Yes | Yes, based on the original modem |
 | Radio text messaging | Yes | Yes |
@@ -90,7 +90,7 @@ GitHub Actions builds a debug APK automatically. A signed release build requires
 
 ## Original project and licensing
 
-Orpheus Radio Chat is based on the Android/C++ source code of **Rattlegram**, created by Ahmet Inan.
+Orfeusz Radio Chat is based on the Android/C++ source code of **Rattlegram**, created by Ahmet Inan.
 
 - Upstream project: [aicodix/rattlegram](https://github.com/aicodix/rattlegram)
 - Imported upstream version: **1.19**
