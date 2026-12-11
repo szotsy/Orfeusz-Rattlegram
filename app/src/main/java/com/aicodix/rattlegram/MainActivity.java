@@ -169,13 +169,20 @@ public class MainActivity extends AppCompatActivity {
 			text.setText(body);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
 			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
-			if (!outgoing && !sender.isEmpty()) {
+			if (!sender.isEmpty()) {
 				int senderColor = getSenderColor(sender);
-				GradientDrawable coloredBorder = (GradientDrawable) bubble.getBackground().mutate();
-				coloredBorder.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
+				GradientDrawable coloredBubble = (GradientDrawable) bubble.getBackground().mutate();
+				if (activePrivatePartner != null && !outgoing) {
+					coloredBubble.setColor(senderColor);
+					coloredBubble.setStroke(0, Color.TRANSPARENT);
+				} else if (!outgoing) {
+					coloredBubble.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
+				}
 			}
 			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
-			text.setTextColor(getColor(outgoing ? R.color.black : R.color.white));
+			int textBackground = (activePrivatePartner != null && !outgoing && !sender.isEmpty())
+					? getSenderColor(sender) : (outgoing ? getColor(R.color.or_outgoing_bubble) : getColor(R.color.message_incoming_bubble));
+			text.setTextColor(contrastingTextColor(textBackground));
 			return row;
 		}
 	}
@@ -844,7 +851,17 @@ public class MainActivity extends AppCompatActivity {
 		binding.messages.setAdapter(messages);
 		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
 			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
-				if (e1.getX() - e2.getX() > 100 && lastPrivatePartner != null && activePrivatePartner == null) { openPrivateChat(lastPrivatePartner); return true; }
+				float dx = e2.getX() - e1.getX();
+				if (Math.abs(dx) < 100 || Math.abs(e2.getY() - e1.getY()) > Math.abs(dx)) return false;
+				if (dx < 0) {
+					if (activePrivatePartner == null) {
+						String next = lastPrivatePartner;
+						if (next == null && !partners.isEmpty()) next = new ArrayList<>(partners).get(0);
+						if (next != null) openPrivateChat(next);
+					} else openNextPrivateChat();
+					return true;
+				}
+				if (activePrivatePartner != null) { closePrivateChat(); return true; }
 				return false;
 			}
 		});
@@ -941,8 +958,8 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	@Override public void onBackPressed() {
-		if (activePrivatePartner != null) { closePrivateChat(); return; }
-		super.onBackPressed();
+		if (activePrivatePartner != null) closePrivateChat();
+		// The Android Back action always returns to the shared chat; it never exits here.
 	}
 
 	private void handleInsets() {
@@ -1096,7 +1113,7 @@ public class MainActivity extends AppCompatActivity {
 		ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {
 			@Override public View getView(int position, View recycled, ViewGroup parent) {
 				TextView row = (TextView)(recycled == null ? getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false) : recycled);
-				String name = getItem(position); row.setText(name); row.setTextColor(Color.BLACK);
+				String name = getItem(position); row.setText(name); row.setTextColor(contrastingTextColor(getSenderColor(name)));
 				row.setTypeface(null, android.graphics.Typeface.BOLD); row.setTextSize(16); row.setPadding(22, 16, 22, 16);
 				GradientDrawable bg = new GradientDrawable(); bg.setColor(getSenderColor(name));
 				bg.setCornerRadius(16 * getResources().getDisplayMetrics().density); row.setBackground(bg);
@@ -1127,7 +1144,7 @@ public class MainActivity extends AppCompatActivity {
 			privateHeaderTitle.setTypeface(null, android.graphics.Typeface.BOLD);
 			privateHeader.addView(privateHeaderTitle, new LinearLayout.LayoutParams(0, -2, 1f));
 		}
-		privateHeaderTitle.setText(activePrivatePartner);
+		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
 		LinearLayout root = (LinearLayout) binding.getRoot();
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
@@ -1170,6 +1187,22 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (privateMessageAdapter != null) privateMessageAdapter.notifyDataSetChanged();
 		binding.messages.post(() -> { int last = privateDisplayMessages.size() - 1; if (last >= 0) binding.messages.setSelection(last); });
+	}
+
+	private int contrastingTextColor(int backgroundColor) {
+		int red = Color.red(backgroundColor), green = Color.green(backgroundColor), blue = Color.blue(backgroundColor);
+		double luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255.0;
+		return luminance >= 0.58 ? Color.BLACK : Color.WHITE;
+	}
+
+	private void openNextPrivateChat() {
+		if (partners.isEmpty()) return;
+		List<String> ordered = new ArrayList<>(partners);
+		Collections.sort(ordered);
+		int current = ordered.indexOf(activePrivatePartner);
+		String next = ordered.get((current + 1 + ordered.size()) % ordered.size());
+		if (next.equals(activePrivatePartner) && ordered.size() == 1) return;
+		openPrivateChat(next);
 	}
 
 	private int getSenderColor(String sender) {
