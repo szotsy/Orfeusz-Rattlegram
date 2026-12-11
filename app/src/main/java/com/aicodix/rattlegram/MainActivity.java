@@ -790,7 +790,7 @@ public class MainActivity extends AppCompatActivity {
 		try {
 			String treeId = DocumentsContract.getTreeDocumentId(tree);
 			String normalized = treeId.toLowerCase(Locale.ROOT);
-			if (!normalized.contains("download") || !normalized.endsWith("orpheus radio chat")) {
+			if (!normalized.contains("download") || !normalized.endsWith("orpheusz radio chat")) {
 				new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 					.setTitle("Nem megfelelő mappa")
 					.setMessage("Kizárólag a Letöltések/Orpheusz Radio Chat mappát válaszd ki.")
