@@ -49,6 +49,8 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.graphics.Color;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -107,6 +109,7 @@ public class MainActivity extends AppCompatActivity {
 	private TextView privateHeaderTitle;
 	private EditText privateChannelInput;
 	private TextView privateBackHint;
+	private ObjectAnimator privateBackHintAnimator;
 
 	private ActivityMainBinding binding;
 
@@ -1153,11 +1156,6 @@ public class MainActivity extends AppCompatActivity {
 			privateHeader.setGravity(Gravity.CENTER_VERTICAL);
 			privateHeader.setOrientation(LinearLayout.HORIZONTAL);
 			privateHeader.setPadding(8, 0, 8, 0);
-			TextView back = new TextView(this);
-			back.setText("←"); back.setTextSize(27); back.setTextColor(getColor(R.color.or_green));
-			back.setGravity(Gravity.CENTER); back.setPadding(4, 0, 12, 0);
-			back.setOnClickListener(v -> closePrivateChat());
-			privateHeader.addView(back, new LinearLayout.LayoutParams(42, 48));
 			privateHeaderTitle = new TextView(this);
 			privateHeaderTitle.setTextColor(getColor(R.color.white)); privateHeaderTitle.setTextSize(17);
 			privateHeaderTitle.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1213,8 +1211,8 @@ public class MainActivity extends AppCompatActivity {
 		if (activePrivatePartner == null) return;
 		if (privateBackHint == null) {
 			privateBackHint = new TextView(this);
-			privateBackHint.setText("➜  Vissza a csoportos beszélgetéshez");
-			privateBackHint.setTextColor(Color.BLACK); privateBackHint.setTextSize(14);
+			privateBackHint.setText("➜  Csúsztass jobbra\na csoportos beszélgetéshez");
+			privateBackHint.setTextColor(Color.BLACK); privateBackHint.setTextSize(14); privateBackHint.setLineSpacing(0, 1.0f);
 			privateBackHint.setTypeface(null, android.graphics.Typeface.BOLD);
 			privateBackHint.setGravity(Gravity.CENTER); privateBackHint.setPadding(16, 10, 16, 10);
 			GradientDrawable bg = new GradientDrawable(); bg.setColor(getColor(R.color.or_green));
@@ -1227,14 +1225,20 @@ public class MainActivity extends AppCompatActivity {
 			lp.topMargin = (int)(12 * getResources().getDisplayMetrics().density);
 			((android.widget.FrameLayout) binding.messages.getParent()).addView(privateBackHint, lp);
 		}
-		privateBackHint.setVisibility(View.VISIBLE); privateBackHint.setTranslationX(-18f);
-		privateBackHint.animate().translationX(18f).setDuration(320).withEndAction(() ->
-			privateBackHint.animate().translationX(-8f).setDuration(260).start()).start();
+		privateBackHint.setVisibility(View.VISIBLE);
+		if (privateBackHintAnimator == null) {
+			privateBackHintAnimator = ObjectAnimator.ofFloat(privateBackHint, View.TRANSLATION_X, -14f, 14f);
+			privateBackHintAnimator.setDuration(700);
+			privateBackHintAnimator.setRepeatMode(ValueAnimator.REVERSE);
+			privateBackHintAnimator.setRepeatCount(ValueAnimator.INFINITE);
+		}
+		if (!privateBackHintAnimator.isRunning()) privateBackHintAnimator.start();
 	}
 	private void closePrivateChat() {
 		if (activePrivatePartner != null) privateDrafts.put(activePrivatePartner, binding.messageInput.getText().toString());
 		activePrivatePartner = null;
-		if (privateBackHint != null) privateBackHint.setVisibility(View.GONE);
+		if (privateBackHintAnimator != null) privateBackHintAnimator.cancel();
+		if (privateBackHint != null) { privateBackHint.setVisibility(View.GONE); privateBackHint.setTranslationX(0f); }
 		if (privateHeader != null && privateHeader.getParent() instanceof ViewGroup)
 			((ViewGroup) privateHeader.getParent()).removeView(privateHeader);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.VISIBLE);
