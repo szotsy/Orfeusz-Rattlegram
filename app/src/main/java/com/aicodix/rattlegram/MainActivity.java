@@ -803,7 +803,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 			.setTitle("Üzenetek mentése")
-			.setMessage("Az üzenetek megőrzéséhez válaszd ki a Letöltések mappában az „Orpheusz Radio Chat” mappát. Ha még nincs ilyen, előbb hozd létre a fájlkezelőben. A mentés ide automatikusan történik.")
+			.setMessage("Válaszd ki azt a mappát, ahová a beszélgetések mentését kéred. Az elküldött és beérkezett üzenetek ide automatikusan mentődnek. A gépelés alatt álló szöveg nem kerül az archívumba.")
 			.setPositiveButton("Mappa kiválasztása", (d,w) -> {
 				Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
 				intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -817,15 +817,7 @@ public class MainActivity extends AppCompatActivity {
 		if (requestCode != ARCHIVE_TREE_REQUEST || resultCode != RESULT_OK || data == null || data.getData() == null) return;
 		Uri tree = data.getData();
 		try {
-			String treeId = DocumentsContract.getTreeDocumentId(tree);
-			String normalized = treeId.toLowerCase(Locale.ROOT);
-			if (!normalized.contains("download") || !normalized.endsWith("orpheusz radio chat")) {
-				new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-					.setTitle("Nem megfelelő mappa")
-					.setMessage("Kizárólag a Letöltések/Orpheusz Radio Chat mappát válaszd ki.")
-					.setPositiveButton("Újra", (d,w) -> requestArchiveFolder()).show();
-				return;
-			}
+			// The user may choose any document-tree folder supported by Android.
 			getContentResolver().takePersistableUriPermission(tree, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
 			getPreferences(Context.MODE_PRIVATE).edit().putString(ARCHIVE_URI_KEY, tree.toString()).apply();
 			archiveRestoreAttempted = false;
@@ -967,7 +959,6 @@ public class MainActivity extends AppCompatActivity {
 		for (int i = 0; i < messages.getCount(); ++i)
 			edit.putString("m" + i, messages.getItem(i));
 		edit.apply();
-		scheduleConversationArchiveSave();
 	}
 
 	private void scheduleConversationArchiveSave() {
