@@ -375,6 +375,7 @@ public class MainActivity extends AppCompatActivity {
 		int extendedLength = symbolLength + guardLength;
 		int bufferSize = 5 * extendedLength * sampleSize * channelCount;
 		audioTrack = new AudioTrack(AudioManager.STREAM_MUSIC, outputRate, channelConfig, audioFormat, bufferSize, AudioTrack.MODE_STREAM);
+		applyOutputRoute(audioTrack);
 		initializedOutputChannel = outputChannel;
 		outputBuffer = new short[extendedLength * channelCount];
 		audioTrack.setPlaybackPositionUpdateListener(outputListener);
@@ -617,6 +618,11 @@ public class MainActivity extends AppCompatActivity {
 		LinearLayout panel = new LinearLayout(this);
 		panel.setOrientation(LinearLayout.VERTICAL);
 		panel.setPadding(24, 8, 24, 8);
+		CheckBox soundEnabled = new CheckBox(this);
+		soundEnabled.setText(R.string.message_sound_enabled);
+		soundEnabled.setTextColor(getColor(R.color.white));
+		soundEnabled.setChecked(messageSoundEnabled);
+		panel.addView(soundEnabled);
 		CheckBox enabled = new CheckBox(this);
 		enabled.setText(R.string.vibration_enabled);
 		enabled.setTextColor(getColor(R.color.white));
@@ -649,6 +655,7 @@ public class MainActivity extends AppCompatActivity {
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 			.setTitle(R.string.vibration_settings).setView(panel)
 			.setPositiveButton(R.string.okay, (dialog, which) -> {
+				messageSoundEnabled = soundEnabled.isChecked();
 				vibrationEnabled = enabled.isChecked();
 				vibrationDuration = duration.getProgress() + 100;
 				vibrationPause = pause.getProgress() + 100;
@@ -790,6 +797,7 @@ public class MainActivity extends AppCompatActivity {
 						audioCallbackThread.start();
 						audioCallbackHandler = new Handler(audioCallbackThread.getLooper());
 					}
+					applyInputRoute(audioRecord);
 					audioRecord.setRecordPositionUpdateListener(recordListener, audioCallbackHandler);
 					audioRecord.setPositionNotificationPeriod(recordCount);
 					if (restart)
@@ -1030,6 +1038,8 @@ public class MainActivity extends AppCompatActivity {
 		edit.putInt("noiseSymbols", noiseSymbols);
 		edit.putString("callSign", callSign);
 		edit.putBoolean("vibrationEnabled", vibrationEnabled);
+		edit.putBoolean("messageSoundEnabled", messageSoundEnabled);
+		edit.putInt("audioRouteMode", audioRouteMode);
 		edit.putInt("vibrationDuration", vibrationDuration);
 		edit.putInt("vibrationPause", vibrationPause);
 		edit.putInt("vibrationRepeats", vibrationRepeats);
@@ -1067,6 +1077,8 @@ public class MainActivity extends AppCompatActivity {
 			callSign = pref.getString("callSign", defaultCallSign);
 			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
 			vibrationEnabled = pref.getBoolean("vibrationEnabled", true);
+			messageSoundEnabled = pref.getBoolean("messageSoundEnabled", true);
+			audioRouteMode = pref.getInt("audioRouteMode", ROUTE_AUTO);
 			vibrationDuration = pref.getInt("vibrationDuration", 180);
 			vibrationPause = pref.getInt("vibrationPause", 120);
 			vibrationRepeats = pref.getInt("vibrationRepeats", 2);
@@ -1732,13 +1744,39 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void showAudioSettingsMenu() {
-		String[] rows = {getString(R.string.input), getString(R.string.output)};
+		String[] rows = {getString(R.string.input), getString(R.string.output), getString(R.string.audio_route)};
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
 				.setTitle(R.string.audio_settings)
 				.setItems(rows, (dialog, which) -> {
 					if (which == 0) showInputSettingsMenu();
-					else showOutputSettingsMenu();
+					else if (which == 1) showOutputSettingsMenu();
+					else showAudioRouteSettings();
 				}).setNegativeButton(R.string.close, null).show();
+	}
+
+	private void showAudioRouteSettings() {
+		String[] options = {getString(R.string.audio_route_auto), getString(R.string.audio_route_jack), getString(R.string.audio_route_internal)};
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle(R.string.audio_route)
+				.setSingleChoiceItems(options, audioRouteMode, (dialog, which) -> {
+					audioRouteMode = which;
+					storeSettings();
+					releaseAudioRecord();
+					initAudioRecord(true);
+					if (audioTrack != null) {
+						if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) audioTrack.stop();
+						audioTrack.release();
+						audioTrack = null;
+					}
+					initAudioTrack();
+					applyOutputRoute(audioTrack);
+					dialog.dismiss();
+					if (audioRouteMode == ROUTE_JACK && (findAudioDevice(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, true) == null
+							|| (findAudioDevice(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, false) == null
+							&& findAudioDevice(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, false) == null))) {
+						new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setMessage(R.string.audio_route_jack_missing)
+								.setPositiveButton(R.string.okay, null).show();
+					}
+				}).setNegativeButton(R.string.back, (dialog, which) -> showAudioSettingsMenu()).show();
 	}
 
 	private void showInputSettingsMenu() {
