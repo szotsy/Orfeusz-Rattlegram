@@ -27,7 +27,13 @@ Der Mikrofonzugriff ist eine sensible Berechtigung. Du hast das Recht zu erfahre
 Der vom Mikrofon aufgenommene Ton wird ausschließlich vom COFDMTV-Decoder zum Empfang von Textnachrichten verwendet.
 Die App nutzt einen kleinen temporären Puffer im Arbeitsspeicher, der fortlaufend mit neuen Mikrofondaten überschrieben wird.
 Nur die decodierten Textnachrichten werden dauerhaft auf deinem Gerät gespeichert.</string>
-    <string name="audio_settings">Audioeinstellungen</string>
+        <string name="audio_route">Audioausgabe</string>
+    <string name="audio_route_auto">Automatisch</string>
+    <string name="audio_route_jack">3,5-mm-Klinke erzwingen</string>
+    <string name="audio_route_internal">Internes Mikrofon und Lautsprecher</string>
+    <string name="audio_route_jack_missing">Das Gerät hat kein 3,5-mm-Headset erkannt. Kabel anschließen und erneut versuchen.</string>
+    <string name="message_sound_enabled">Nachrichtenton über den Gerätelautsprecher abspielen</string>
+	<string name="audio_settings">Audioeinstellungen</string>
     <string name="input">Eingang</string>
     <string name="output">Ausgang</string>
     <string name="input_channel">Eingangskanal</string>
