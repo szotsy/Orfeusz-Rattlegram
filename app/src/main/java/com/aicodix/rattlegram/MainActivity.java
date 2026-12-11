@@ -1192,8 +1192,9 @@ public class MainActivity extends AppCompatActivity {
 			});
 		}
 		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner);
-		privateChannelInput.setText(getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, ""));
-		showPrivateChannelDialog(activePrivatePartner);
+		String savedPrivateChannel = getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, "");
+		privateChannelInput.setText(savedPrivateChannel);
+		if (savedPrivateChannel.trim().isEmpty()) showPrivateChannelDialog(activePrivatePartner);
 		((View) binding.callsignLayout.getParent()).setVisibility(View.GONE);
 		LinearLayout root = (LinearLayout) binding.getRoot();
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
@@ -1213,7 +1214,7 @@ public class MainActivity extends AppCompatActivity {
 		content.setOrientation(LinearLayout.VERTICAL);
 		content.setPadding(24, 8, 24, 4);
 		TextView warning = new TextView(this);
-		warning.setText("A privát beszélgetéshez át kell tekerned a rádiót egy másik csatornára.");
+		warning.setText("A „privát” beszélgetéshez át kell állítanod a rádiódat egy másik csatornára.\n\nElőtte a csoportos beszélgetésben egyeztessétek, melyik csatornát vagy frekvenciát használjátok!");
 		warning.setTextColor(getColor(R.color.white)); warning.setTextSize(16);
 		content.addView(warning);
 		TextView target = new TextView(this);
@@ -1222,7 +1223,7 @@ public class MainActivity extends AppCompatActivity {
 		target.setTypeface(null, android.graphics.Typeface.BOLD); target.setPadding(0, 12, 0, 2);
 		content.addView(target);
 		TextView arrow = new TextView(this);
-		arrow.setText("↓  Ide írd a privát beszélgetés csatornaszámát (CH)");
+		arrow.setText("↓  Ide írd a „privát” beszélgetés csatornaszámát (CH)");
 		arrow.setTextColor(getColor(R.color.or_green)); arrow.setTextSize(14);
 		arrow.setTypeface(null, android.graphics.Typeface.BOLD); arrow.setPadding(0, 10, 0, 8);
 		content.addView(arrow);
@@ -1293,6 +1294,18 @@ public class MainActivity extends AppCompatActivity {
 			if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170 || !ensureCallSign()) return;
 			transmitMessage(text); binding.messageInput.setText("");
 		});
+		showGroupChannelDialog();
+	}
+	private void showGroupChannelDialog() {
+		String groupChannel = getPreferences(Context.MODE_PRIVATE).getString("groupChannel", "").trim();
+		String message = "Most állítsd vissza a rádiódat a csoportos beszélgetés csatornájára.";
+		if (!groupChannel.isEmpty()) message += "\n\nCsoportos csatorna: CH " + groupChannel;
+		message += "\n\nA csoportos kommunikáció folytatásához válts vissza erre a csatornára.";
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle("Vissza a csoportos csatornára")
+			.setMessage(message)
+			.setPositiveButton("Rendben", null)
+			.show();
 	}
 	private void refreshPrivateChat() {
 		if (activePrivatePartner == null) return;
