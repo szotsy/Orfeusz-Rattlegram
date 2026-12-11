@@ -1,10 +1,10 @@
-# Orpheus Rádió Chat
+# Orfeusz Radio Chat
 
 **Rádiós szöveges üzenetküldés és GPS-pozíció-megosztás Androidra.**
 
-Az Orpheus Rádió Chat (OR) az eredeti [Rattlegram](https://github.com/aicodix/rattlegram) hangmodemre épülő, önálló Android-alkalmazás. A cél, hogy a hagyományos Rattlegram szöveges rádiós adatátvitelét praktikus rádiós kezelőfelülettel, háttérvétellel és helyzetmegosztással egészítse ki.
+Az Orfeusz Radio Chat (OR) az eredeti [Rattlegram](https://github.com/aicodix/rattlegram) hangmodemre épülő, önálló Android-alkalmazás. A cél, hogy a hagyományos Rattlegram szöveges rádiós adatátvitelét praktikus rádiós kezelőfelülettel, háttérvétellel és helyzetmegosztással egészítse ki.
 
-> **Állapot:** Orpheus Rádió Chat 1.0.3 – kiadásra előkészítve.
+> **Állapot:** Orfeusz Radio Chat 1.0.3 – kiadásra előkészítve.
 
 ## Képernyőképek
 
@@ -40,7 +40,7 @@ Az eredeti Rattlegram biztosítja a hangfrekvenciás modemes átvitelt. Az Orfeu
 
 ## Orfeusz és az eredeti Rattlegram
 
-| Funkció | Eredeti Rattlegram | Orpheus Rádió Chat |
+| Funkció | Eredeti Rattlegram | Orfeusz Radio Chat |
 |---|---|---|
 | Rattlegram hangmodem | Igen | Igen, az eredeti modemre épül |
 | Szöveges rádiós üzenet | Igen | Igen |
@@ -90,7 +90,7 @@ A GitHub Actions munkafolyamat automatikusan készít debug buildet. A kiadási 
 
 ## Eredeti projekt és licenc
 
-Az Orpheus Rádió Chat az [Ahmet Inan által készített Rattlegram](https://github.com/aicodix/rattlegram) Android/C++ forrására épül.
+Az Orfeusz Radio Chat az [Ahmet Inan által készített Rattlegram](https://github.com/aicodix/rattlegram) Android/C++ forrására épül.
 
 - Eredeti projekt: [aicodix/rattlegram](https://github.com/aicodix/rattlegram)
 - Beemelt upstream verzió: **1.19**
