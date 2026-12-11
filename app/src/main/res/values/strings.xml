@@ -1,4 +1,5 @@
 <resources>
+    <string name="group_channel">CH</string>
 	<string name="app_name" translatable="false">Orfeusz Rattlegram</string>
     <string name="or_subtitle">OFFLINE RADIO MESSAGES</string>
     <string name="or_badge">ORFEUSZ • RADIO</string>
