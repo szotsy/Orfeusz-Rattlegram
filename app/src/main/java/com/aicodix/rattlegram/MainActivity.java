@@ -1196,7 +1196,6 @@ public class MainActivity extends AppCompatActivity {
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
 		privateMessageAdapter = new MessageAdapter(this, privateDisplayMessages);
 		binding.messages.setAdapter(privateMessageAdapter);
-		binding.callsignInput.setText("");
 		binding.messageInput.setText(privateDrafts.getOrDefault(activePrivatePartner, ""));
 		refreshPrivateChat();
 		binding.sendMessage.setOnClickListener(v -> {
