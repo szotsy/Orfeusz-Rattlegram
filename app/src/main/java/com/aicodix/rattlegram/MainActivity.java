@@ -1215,7 +1215,11 @@ public class MainActivity extends AppCompatActivity {
 				@Override public void afterTextChanged(Editable s) { }
 			});
 		}
-		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner);
+		List<String> orderedPartners = new ArrayList<>(partners);
+		Collections.sort(orderedPartners);
+		int partnerPosition = orderedPartners.indexOf(activePrivatePartner) + 1;
+		String partnerCounter = orderedPartners.size() > 1 ? "  (" + partnerPosition + "/" + orderedPartners.size() + ")" : "";
+		privateHeaderTitle.setText("Közvetlen " + activePrivatePartner + partnerCounter);
 		String savedPrivateChannel = getPreferences(Context.MODE_PRIVATE).getString("privateChannel_" + activePrivatePartner, "");
 		privateChannelInput.setText(savedPrivateChannel);
 		if (savedPrivateChannel.trim().isEmpty()) showPrivateChannelDialog(activePrivatePartner);
@@ -1282,7 +1286,9 @@ public class MainActivity extends AppCompatActivity {
 		if (activePrivatePartner == null) return;
 		if (privateBackHint == null) {
 			privateBackHint = new TextView(this);
-			privateBackHint.setText("➜  Csúsztass jobbra\na csoportos beszélgetéshez");
+			privateBackHint.setText(partners.size() > 1
+					? "←  Balra: következő partner\n➜  Jobbra: csoportos beszélgetés"
+					: "➜  Csúsztass jobbra\na csoportos beszélgetéshez");
 			privateBackHint.setTextColor(Color.BLACK); privateBackHint.setTextSize(14); privateBackHint.setLineSpacing(0, 1.0f);
 			privateBackHint.setTypeface(null, android.graphics.Typeface.BOLD);
 			privateBackHint.setGravity(Gravity.CENTER); privateBackHint.setPadding(16, 10, 16, 10);
