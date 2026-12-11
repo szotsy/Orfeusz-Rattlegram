@@ -36,6 +36,25 @@ import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Bundle;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.database.Cursor;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.provider.OpenableColumns;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.MessageDigest;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Vibrator;
@@ -111,6 +130,10 @@ public class MainActivity extends AppCompatActivity {
 	private EditText privateChannelInput;
 	private TextView privateBackHint;
 	private ObjectAnimator privateBackHintAnimator;
+	private static final int ARCHIVE_TREE_REQUEST = 731;
+	private static final String ARCHIVE_NAME = "orfeusz_conversations.orc";
+	private static final String ARCHIVE_URI_KEY = "or_archive_tree_uri";
+	private boolean archiveRestoreAttempted;
 
 	private ActivityMainBinding binding;
 
@@ -743,6 +766,153 @@ public class MainActivity extends AppCompatActivity {
 		super.onSaveInstanceState(state);
 	}
 
+
+	private void requestArchiveFolder() {
+		if (getPreferences(Context.MODE_PRIVATE).getString(ARCHIVE_URI_KEY, null) != null) {
+			tryRestoreArchive();
+			return;
+		}
+		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+			.setTitle("Üzenetek mentése")
+			.setMessage("Az üzenetek megőrzéséhez válaszd ki a Letöltések mappában az „Orpheusz Radio Chat” mappát. Ha még nincs ilyen, előbb hozd létre a fájlkezelőben. A mentés ide automatikusan történik.")
+			.setPositiveButton("Mappa kiválasztása", (d,w) -> {
+				Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+				intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+				startActivityForResult(intent, ARCHIVE_TREE_REQUEST);
+			})
+			.setNegativeButton("Később", null).show();
+	}
+	@Override
+	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+		super.onActivityResult(requestCode, resultCode, data);
+		if (requestCode != ARCHIVE_TREE_REQUEST || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+		Uri tree = data.getData();
+		try {
+			String treeId = DocumentsContract.getTreeDocumentId(tree);
+			String normalized = treeId.toLowerCase(Locale.ROOT);
+			if (!normalized.contains("download") || !normalized.endsWith("orpheus radio chat")) {
+				new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
+					.setTitle("Nem megfelelő mappa")
+					.setMessage("Kizárólag a Letöltések/Orpheusz Radio Chat mappát válaszd ki.")
+					.setPositiveButton("Újra", (d,w) -> requestArchiveFolder()).show();
+				return;
+			}
+			getContentResolver().takePersistableUriPermission(tree, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+			getPreferences(Context.MODE_PRIVATE).edit().putString(ARCHIVE_URI_KEY, tree.toString()).apply();
+			archiveRestoreAttempted = false;
+			tryRestoreArchive();
+			saveConversationArchive();
+		} catch (Exception e) {
+			new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setMessage("A mappahozzáférés nem sikerült.").setPositiveButton("Rendben", null).show();
+		}
+	}
+	private SecretKeySpec archiveKey(String ownerCallSign, byte[] salt) throws Exception {
+		PBEKeySpec spec = new PBEKeySpec(ownerCallSign.trim().toUpperCase(Locale.ROOT).toCharArray(), salt, 120000, 256);
+		byte[] key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+		spec.clearPassword();
+		return new SecretKeySpec(key, "AES");
+	}
+	private byte[] archiveCallSignHash(String ownerCallSign) throws Exception {
+		return MessageDigest.getInstance("SHA-256").digest(ownerCallSign.trim().toUpperCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+	}
+	private Uri findArchiveFile(Uri tree) throws Exception {
+		String treeId = DocumentsContract.getTreeDocumentId(tree);
+		Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId);
+		try (Cursor cursor = getContentResolver().query(children, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+			if (cursor != null) while (cursor.moveToNext()) {
+				String name = cursor.getString(1);
+				if (ARCHIVE_NAME.equals(name)) return DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0));
+			}
+		}
+		return null;
+	}
+	private void saveConversationArchive() {
+		String owner = callSign == null ? "" : callSign.trim();
+		String treeValue = getPreferences(Context.MODE_PRIVATE).getString(ARCHIVE_URI_KEY, null);
+		if (owner.isEmpty() || treeValue == null) return;
+		try {
+			Uri tree = Uri.parse(treeValue);
+			SharedPreferences prefs = getPreferences(Context.MODE_PRIVATE);
+			ByteArrayOutputStream plainBytes = new ByteArrayOutputStream();
+			try (DataOutputStream out = new DataOutputStream(plainBytes)) {
+				Map<String,?> all = prefs.getAll();
+				out.writeInt(all.size());
+				for (Map.Entry<String,?> entry : all.entrySet()) {
+					Object value = entry.getValue(); out.writeUTF(entry.getKey());
+					if (value instanceof String) { out.writeByte(1); out.writeUTF((String)value); }
+					else if (value instanceof Integer) { out.writeByte(2); out.writeInt((Integer)value); }
+					else if (value instanceof Boolean) { out.writeByte(3); out.writeBoolean((Boolean)value); }
+					else if (value instanceof Long) { out.writeByte(4); out.writeLong((Long)value); }
+					else if (value instanceof Float) { out.writeByte(5); out.writeFloat((Float)value); }
+					else if (value instanceof Set) { out.writeByte(6); Set<?> set=(Set<?>)value; out.writeInt(set.size()); for(Object item:set) out.writeUTF(String.valueOf(item)); }
+					else { out.writeByte(0); }
+				}
+			}
+			byte[] salt = new byte[16], nonce = new byte[12];
+			java.security.SecureRandom random = new java.security.SecureRandom(); random.nextBytes(salt); random.nextBytes(nonce);
+			Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+			cipher.init(Cipher.ENCRYPT_MODE, archiveKey(owner, salt), new GCMParameterSpec(128, nonce));
+			cipher.updateAAD(archiveCallSignHash(owner));
+			byte[] encrypted = cipher.doFinal(plainBytes.toByteArray());
+			ByteArrayOutputStream fileBytes = new ByteArrayOutputStream();
+			try (DataOutputStream out = new DataOutputStream(fileBytes)) {
+				out.write(new byte[]{'O','R','C','H'}); out.writeInt(1); out.write(archiveCallSignHash(owner)); out.write(salt); out.write(nonce); out.writeInt(encrypted.length); out.write(encrypted);
+			}
+			ContentResolver resolver = getContentResolver();
+			Uri existing = findArchiveFile(tree);
+			if (existing != null) DocumentsContract.deleteDocument(resolver, existing);
+			Uri created = DocumentsContract.createDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)), "application/octet-stream", ARCHIVE_NAME);
+			if (created == null) throw new IllegalStateException("Archive create failed");
+			try (OutputStream out = resolver.openOutputStream(created, "w")) { if (out == null) throw new IllegalStateException("Archive stream failed"); out.write(fileBytes.toByteArray()); out.flush(); }
+		} catch (Exception e) { android.util.Log.e("OrfeuszArchive", "Archive save failed", e); }
+	}
+	private void tryRestoreArchive() {
+		if (archiveRestoreAttempted) return;
+		String owner = callSign == null ? "" : callSign.trim();
+		String treeValue = getPreferences(Context.MODE_PRIVATE).getString(ARCHIVE_URI_KEY, null);
+		if (owner.isEmpty() || treeValue == null) return;
+		archiveRestoreAttempted = true;
+		try {
+			Uri tree = Uri.parse(treeValue), file = findArchiveFile(tree);
+			if (file == null) { saveConversationArchive(); return; }
+			byte[] bytes;
+			try (InputStream in = getContentResolver().openInputStream(file); ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+				if (in == null) return; byte[] chunk = new byte[8192]; int n; while ((n=in.read(chunk))>0) buffer.write(chunk,0,n); bytes=buffer.toByteArray();
+			}
+			try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
+				byte[] magic=new byte[4]; in.readFully(magic);
+				if (magic[0]!='O'||magic[1]!='R'||magic[2]!='C'||magic[3]!='H'||in.readInt()!=1) return;
+				byte[] hash=new byte[32]; in.readFully(hash);
+				if (!MessageDigest.isEqual(hash, archiveCallSignHash(owner))) {
+					new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle("Másik hívójel").setMessage("A mentés másik hívójelhez tartozik, ezért nem állítható vissza.").setPositiveButton("Rendben", null).show(); return;
+				}
+				byte[] salt=new byte[16], nonce=new byte[12]; in.readFully(salt); in.readFully(nonce);
+				int length=in.readInt(); if(length<0||length>bytes.length) return; byte[] encrypted=new byte[length]; in.readFully(encrypted);
+				Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+				cipher.init(Cipher.DECRYPT_MODE, archiveKey(owner,salt), new GCMParameterSpec(128,nonce)); cipher.updateAAD(hash);
+				byte[] plain=cipher.doFinal(encrypted);
+				SharedPreferences.Editor edit=getPreferences(Context.MODE_PRIVATE).edit();
+				try(DataInputStream data=new DataInputStream(new ByteArrayInputStream(plain))) {
+					int count=data.readInt(); if(count<0||count>10000) return;
+					for(int i=0;i<count;i++) {
+						String key=data.readUTF(); int type=data.readByte();
+						switch(type) {
+							case 1: edit.putString(key,data.readUTF()); break;
+							case 2: edit.putInt(key,data.readInt()); break;
+							case 3: edit.putBoolean(key,data.readBoolean()); break;
+							case 4: edit.putLong(key,data.readLong()); break;
+							case 5: edit.putFloat(key,data.readFloat()); break;
+							case 6: int size=data.readInt(); if(size<0||size>10000)return; Set<String> set=new LinkedHashSet<>(); for(int j=0;j<size;j++)set.add(data.readUTF()); edit.putStringSet(key,set); break;
+							default: break;
+						}
+					}
+				}
+				edit.putString(ARCHIVE_URI_KEY, tree.toString()).apply();
+				new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle("Üzenetek visszaállítva").setMessage("A mentett beszélgetések sikeresen visszaálltak.").setPositiveButton("Rendben", null).show();
+			}
+		} catch (Exception e) { android.util.Log.e("OrfeuszArchive", "Archive restore failed", e); }
+	}
+
 	private void storeSettings() {
 		SharedPreferences pref = getPreferences(Context.MODE_PRIVATE);
 		SharedPreferences.Editor edit = pref.edit();
@@ -762,6 +932,7 @@ public class MainActivity extends AppCompatActivity {
 		for (int i = 0; i < messages.getCount(); ++i)
 			edit.putString("m" + i, messages.getItem(i));
 		edit.apply();
+		saveConversationArchive();
 	}
 
 	@Override
@@ -1001,6 +1172,7 @@ public class MainActivity extends AppCompatActivity {
 			binding.messageInput.setText(message);
 		if (callSign == null || callSign.trim().isEmpty())
 			showStartupCallSignDialog();
+		else requestArchiveFolder();
 	}
 
 	@Override public void onBackPressed() {
@@ -1080,6 +1252,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 	private void savePrivateMessages(String partner, List<String> items) {
 		getPreferences(Context.MODE_PRIVATE).edit().putString(privateStoreKey(partner), android.text.TextUtils.join("\n", items)).apply();
+		saveConversationArchive();
 	}
 	private String encodePrivateItem(String direction, String id, String body, String state) {
 		String encoded = android.util.Base64.encodeToString(body.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
@@ -1442,6 +1615,7 @@ public class MainActivity extends AppCompatActivity {
 			binding.callsignInput.setText(normalized);
 			binding.callsignLayout.setError(null);
 			storeSettings();
+			if (getPreferences(Context.MODE_PRIVATE).getString(ARCHIVE_URI_KEY, null) == null) requestArchiveFolder(); else tryRestoreArchive();
 			dialog.dismiss();
 		}));
 		dialog.show();
