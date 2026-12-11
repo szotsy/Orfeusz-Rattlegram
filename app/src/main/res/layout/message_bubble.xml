@@ -50,4 +50,15 @@
             app:autoSizeMaxTextSize="16sp"
             app:autoSizeStepGranularity="1sp" />
     </LinearLayout>
+    <TextView
+        android:id="@+id/message_delivery"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="6dp"
+        android:text="✓"
+        android:textColor="#FF00DC46"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>
