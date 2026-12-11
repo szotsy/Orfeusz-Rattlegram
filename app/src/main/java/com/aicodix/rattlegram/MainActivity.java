@@ -1102,6 +1102,8 @@ public class MainActivity extends AppCompatActivity {
 			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = state.getString("callSign", defaultCallSign);
+			audioRouteMode = getPreferences(Context.MODE_PRIVATE).getInt("audioRouteMode", ROUTE_AUTO);
+			messageSoundEnabled = getPreferences(Context.MODE_PRIVATE).getBoolean("messageSoundEnabled", true);
 			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
 			SharedPreferences savedPrefs = getPreferences(Context.MODE_PRIVATE);
 			for (Map.Entry<String,?> entry : savedPrefs.getAll().entrySet())
