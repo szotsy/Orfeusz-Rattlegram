@@ -16,10 +16,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="13dp"
-        android:paddingEnd="13dp"
-        android:paddingTop="9dp"
-        android:paddingBottom="10dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="11dp">
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/message_meta"
@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:maxWidth="420dp"
             android:textColor="@color/or_text_secondary"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:maxLines="1"
             android:ellipsize="end"
             app:autoSizeTextType="uniform"
@@ -42,8 +42,8 @@
             android:maxWidth="420dp"
             android:layout_marginTop="3dp"
             android:textColor="@color/white"
-            android:textSize="15sp"
-            android:lineSpacingExtra="2dp"
+            android:textSize="16sp"
+            android:lineSpacingExtra="3dp"
             android:breakStrategy="high_quality"
             app:autoSizeTextType="uniform"
             app:autoSizeMinTextSize="12sp"

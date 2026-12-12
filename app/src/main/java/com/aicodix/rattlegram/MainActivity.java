@@ -1304,17 +1304,14 @@ public class MainActivity extends AppCompatActivity {
 			}
 			@Override public void afterTextChanged(Editable s) { }
 		});
-		binding.sendMessage.setOnClickListener(v -> {
-			String text = binding.messageInput.getText().toString().trim();
-			if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170) return;
-			if (!ensureCallSign()) return;
-			transmitMessage(text);
-			binding.messageInput.setText("");
-		});
 		binding.messageInput.setOnEditorActionListener((view, actionId, event) -> {
 			boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN;
 			if (actionId == EditorInfo.IME_ACTION_SEND || enter) {
-				binding.sendMessage.performClick();
+				String text = binding.messageInput.getText().toString().trim();
+				if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170) return true;
+				if (!ensureCallSign()) return true;
+				transmitMessage(text);
+				binding.messageInput.setText("");
 				return true;
 			}
 			return false;
