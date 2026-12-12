@@ -1334,22 +1334,24 @@ public class MainActivity extends AppCompatActivity {
 			} catch (NumberFormatException ignored) { }
 		});
 		binding.messages.setOnItemLongClickListener((parent, view, position, id) -> {
-			if (position < 0 || position >= messages.getCount()) return true;
+			boolean privateMode = activePrivatePartner != null;
+			int itemCount = privateMode ? privateDisplayMessages.size() : messages.getCount();
+			if (position < 0 || position >= itemCount) return true;
 
-			// Only the newest actual chat entry may be retransmitted.
-			// Skip a trailing date divider if one is ever present.
-			int latestMessage = messages.getCount() - 1;
+			// Only the newest actual message in the currently open conversation may be resent.
+			int latestMessage = itemCount - 1;
 			while (latestMessage >= 0) {
-				String candidate = messages.getItem(latestMessage);
+				String candidate = privateMode ? privateDisplayMessages.get(latestMessage) : messages.getItem(latestMessage);
 				if (candidate == null || !candidate.startsWith(DATE_MARKER)) break;
 				latestMessage--;
 			}
 			if (position != latestMessage) return true;
 
-			String stored = messages.getItem(position);
-			// Incoming messages and date dividers are never retransmitted.
+			String stored = privateMode ? privateDisplayMessages.get(position) : messages.getItem(position);
+			// Only our own latest message can be resent.
 			if (stored == null || !stored.startsWith(OUTGOING_MARKER)) return true;
 			String raw = stored.substring(OUTGOING_MARKER.length());
+			if (raw.startsWith(DELIVERED_MARKER)) raw = raw.substring(DELIVERED_MARKER.length());
 			// GPS reports have their own location-sharing workflow.
 			if (raw.startsWith(LOCATION_MARKER)) return true;
 
@@ -1357,7 +1359,8 @@ public class MainActivity extends AppCompatActivity {
 			String[] headerParts = parts[0].split(" - ", 3);
 			String info = headerParts.length > 2 ? headerParts[2].replaceFirst(":$", "") : "";
 			String resendText = info.equals(getString(R.string.sent_ping)) ? "" : (parts.length > 1 ? parts[1] : "");
-			transmitMessage(resendText);
+			if (privateMode) sendPrivateMessage(activePrivatePartner, resendText);
+			else transmitMessage(resendText);
 			return true;
 		});
 		binding.messageInput.setText(draftText);
