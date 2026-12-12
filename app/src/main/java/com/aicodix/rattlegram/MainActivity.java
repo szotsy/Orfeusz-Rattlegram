@@ -34,6 +34,8 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -225,6 +227,10 @@ public class MainActivity extends AppCompatActivity {
 	private byte[] stagedCall;
 	private String callSign;
 	private String draftText;
+	private static final int NOTIFICATION_VIBRATION = 0;
+	private static final int NOTIFICATION_SOUND = 1;
+	private static final int NOTIFICATION_OFF = 2;
+	private int notificationMode = NOTIFICATION_VIBRATION;
 	private boolean vibrationEnabled = true;
 	private int vibrationDuration = 180;
 	private int vibrationPause = 120;
@@ -398,9 +404,27 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void notifyForMessage() {
-		// Keep notification playback off the live receive path: on some Samsung
-		// devices speaker playback can disturb the microphone input route.
-		vibrateForMessage();
+		// Called only after a message has been decoded and posted to the UI.
+		// The alert is independent of AudioRecord and the modem decoder.
+		if (notificationMode == NOTIFICATION_VIBRATION) {
+			vibrateForMessage();
+		} else if (notificationMode == NOTIFICATION_SOUND) {
+			playNotificationSound();
+		}
+	}
+
+	private void playNotificationSound() {
+		try {
+			android.net.Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+			if (soundUri == null) return;
+			Ringtone ringtone = RingtoneManager.getRingtone(getApplicationContext(), soundUri);
+			if (ringtone == null) return;
+			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+				ringtone.setStreamType(AudioManager.STREAM_NOTIFICATION);
+			ringtone.play();
+		} catch (RuntimeException ignored) {
+			// An alert failure must never affect radio reception or decoding.
+		}
 	}
 
 	private void vibrateForMessage() {
@@ -429,11 +453,20 @@ public class MainActivity extends AppCompatActivity {
 		LinearLayout panel = new LinearLayout(this);
 		panel.setOrientation(LinearLayout.VERTICAL);
 		panel.setPadding(24, 8, 24, 8);
-		CheckBox enabled = new CheckBox(this);
-		enabled.setText(R.string.vibration_enabled);
-		enabled.setTextColor(getColor(R.color.white));
-		enabled.setChecked(vibrationEnabled);
-		panel.addView(enabled);
+		android.widget.RadioGroup modes = new android.widget.RadioGroup(this);
+		modes.setOrientation(android.widget.RadioGroup.VERTICAL);
+		int[] modeValues = {NOTIFICATION_VIBRATION, NOTIFICATION_SOUND, NOTIFICATION_OFF};
+		int[] modeLabels = {R.string.notification_vibration, R.string.notification_sound, R.string.notification_off};
+		for (int i = 0; i < modeValues.length; i++) {
+			android.widget.RadioButton option = new android.widget.RadioButton(this);
+			option.setId(View.generateViewId());
+			option.setText(modeLabels[i]);
+			option.setTextColor(getColor(R.color.white));
+			option.setTag(modeValues[i]);
+			modes.addView(option);
+			if (notificationMode == modeValues[i]) modes.check(option.getId());
+		}
+		panel.addView(modes);
 		TextView durationLabel = new TextView(this);
 		durationLabel.setText(getString(R.string.vibration_length, vibrationDuration));
 		durationLabel.setTextColor(getColor(R.color.white));
@@ -459,14 +492,19 @@ public class MainActivity extends AppCompatActivity {
 		pause.setOnSeekBarChangeListener(simpleSeekBar(value -> pauseLabel.setText(getString(R.string.vibration_pause, value + 100))));
 		repeats.setOnSeekBarChangeListener(simpleSeekBar(value -> repeatLabel.setText(getString(R.string.vibration_repeats, value + 1))));
 		new AlertDialog.Builder(this, R.style.Theme_AlertDialog)
-			.setTitle(R.string.vibration_settings).setView(panel)
+			.setTitle(R.string.notification_settings).setView(panel)
 			.setPositiveButton(R.string.okay, (dialog, which) -> {
-				vibrationEnabled = enabled.isChecked();
+				int checkedId = modes.getCheckedRadioButtonId();
+				View checked = modes.findViewById(checkedId);
+				if (checked != null && checked.getTag() instanceof Integer)
+					notificationMode = (Integer) checked.getTag();
+				vibrationEnabled = notificationMode == NOTIFICATION_VIBRATION;
 				vibrationDuration = duration.getProgress() + 100;
 				vibrationPause = pause.getProgress() + 100;
 				vibrationRepeats = repeats.getProgress() + 1;
 				storeSettings();
-				vibrateForMessage();
+				if (notificationMode == NOTIFICATION_VIBRATION) vibrateForMessage();
+				else if (notificationMode == NOTIFICATION_SOUND) playNotificationSound();
 			}).setNegativeButton(R.string.cancel, null).show();
 	}
 
@@ -655,6 +693,7 @@ public class MainActivity extends AppCompatActivity {
 		state.putInt("audioSource", audioSource);
 		state.putInt("carrierFrequency", carrierFrequency);
 		state.putInt("noiseSymbols", noiseSymbols);
+		state.putInt("notificationMode", notificationMode);
 		state.putString("callSign", callSign);
 		state.putString("draftText", draftText);
 		for (int i = 0; i < messages.getCount(); ++i)
@@ -673,6 +712,7 @@ public class MainActivity extends AppCompatActivity {
 		edit.putInt("carrierFrequency", carrierFrequency);
 		edit.putInt("noiseSymbols", noiseSymbols);
 		edit.putString("callSign", callSign);
+		edit.putInt("notificationMode", notificationMode);
 		edit.putBoolean("vibrationEnabled", vibrationEnabled);
 		edit.putInt("vibrationDuration", vibrationDuration);
 		edit.putInt("vibrationPause", vibrationPause);
@@ -705,7 +745,8 @@ public class MainActivity extends AppCompatActivity {
 			noiseSymbols = pref.getInt("noiseSymbols", defaultNoiseSymbols);
 			callSign = pref.getString("callSign", defaultCallSign);
 			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
-			vibrationEnabled = pref.getBoolean("vibrationEnabled", true);
+			notificationMode = pref.getInt("notificationMode", pref.getBoolean("vibrationEnabled", true) ? NOTIFICATION_VIBRATION : NOTIFICATION_OFF);
+			vibrationEnabled = notificationMode == NOTIFICATION_VIBRATION;
 			vibrationDuration = pref.getInt("vibrationDuration", 180);
 			vibrationPause = pref.getInt("vibrationPause", 120);
 			vibrationRepeats = pref.getInt("vibrationRepeats", 2);
@@ -727,6 +768,8 @@ public class MainActivity extends AppCompatActivity {
 			audioSource = state.getInt("audioSource", MediaRecorder.AudioSource.DEFAULT);
 			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
 			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
+			notificationMode = state.getInt("notificationMode", NOTIFICATION_VIBRATION);
+			vibrationEnabled = notificationMode == NOTIFICATION_VIBRATION;
 			callSign = state.getString("callSign", defaultCallSign);
 			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
 			SharedPreferences savedPrefs = getPreferences(Context.MODE_PRIVATE);
@@ -1222,7 +1265,6 @@ public class MainActivity extends AppCompatActivity {
 		String marker = LOCATION_MARKER + String.format(Locale.US, "%.6f,%.6f", latitude, longitude) + "]]";
 		String entry = marker + getString(R.string.title_message, currentTime(), sender, info, getString(R.string.location_shared));
 		addString(entry, outgoing);
-		if (!outgoing) vibrateForMessage();
 	}
 
 	private void displayReceivedLocation(String sender, String encoded) {
