@@ -2037,13 +2037,12 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void updateMessageCapacity(TextView view, String text) {
-		int characters = text.codePointCount(0, text.length());
-		int bytes = text.getBytes(StandardCharsets.UTF_8).length;
-		boolean withinPacket = activePrivatePartner == null
-				? bytes <= 170
-				: ("ORMSG1|D|" + activePrivatePartner + "|12345678|" + text).getBytes(StandardCharsets.UTF_8).length <= 170;
-		view.setText(getString(R.string.characters_remaining, Math.max(0, 170 - characters)));
-		view.setTextColor(getColor(characters > 170 || !withinPacket ? android.R.color.holo_red_light : R.color.or_text_secondary));
+		int usedBytes = text.getBytes(StandardCharsets.UTF_8).length;
+		int overheadBytes = activePrivatePartner == null ? 0
+				: ("ORMSG1|D|" + activePrivatePartner + "|12345678|").getBytes(StandardCharsets.UTF_8).length;
+		int remainingAsciiCharacters = Math.max(0, 170 - overheadBytes - usedBytes);
+		view.setText(String.valueOf(remainingAsciiCharacters));
+		view.setTextColor(getColor(remainingAsciiCharacters == 0 ? android.R.color.holo_red_light : R.color.or_text_secondary));
 	}
 	private void sendCurrentMessage() {
 		String text = binding.messageInput.getText().toString().trim();
