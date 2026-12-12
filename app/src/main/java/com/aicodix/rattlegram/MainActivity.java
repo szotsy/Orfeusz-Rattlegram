@@ -2075,26 +2075,46 @@ public class MainActivity extends AppCompatActivity {
 	}
 	private boolean isChatListAtBottom(android.widget.AbsListView view) {
 		int last = view.getCount() - 1;
-		if (last < 0 || view.getLastVisiblePosition() < last) return last < 0;
-		View lastChild = view.getChildAt(view.getChildCount() - 1);
-		return lastChild == null || lastChild.getBottom() <= view.getHeight() - view.getPaddingBottom() + 2;
+		if (last < 0) return true;
+		if (view.getLastVisiblePosition() < last) return false;
+		View lastChild = view.getChildAt(view.getLastVisiblePosition() - view.getFirstVisiblePosition());
+		return lastChild != null && lastChild.getBottom() <= view.getHeight() - view.getPaddingBottom() + 2;
 	}
 	private void scrollChatToLatest() {
 		if (binding == null || binding.messages == null) return;
 		binding.messages.post(() -> {
 			if (binding == null) return;
-			int last = binding.messages.getCount() - 1;
-			if (last >= 0) binding.messages.setSelection(last);
-			upwardScrollGestures = 0;
-			gestureStartFirst = -1;
-			gestureStartTop = Integer.MIN_VALUE;
-			setChatChromeVisible(true);
+			android.widget.ListView list = binding.messages;
+			int last = list.getCount() - 1;
+			if (last < 0) {
+				upwardScrollGestures = 0;
+				setChatChromeVisible(true);
+				return;
+			}
+			list.setSelection(last);
+			list.post(() -> {
+				if (binding == null || binding.messages.getCount() == 0) return;
+				android.widget.ListView current = binding.messages;
+				int finalPosition = current.getCount() - 1;
+				int childIndex = finalPosition - current.getFirstVisiblePosition();
+				View lastChild = childIndex >= 0 ? current.getChildAt(childIndex) : null;
+				if (lastChild != null) {
+					int targetTop = current.getHeight() - current.getPaddingBottom() - lastChild.getHeight();
+					current.setSelectionFromTop(finalPosition, Math.max(current.getPaddingTop(), targetTop));
+				} else current.setSelection(finalPosition);
+				upwardScrollGestures = 0;
+				gestureStartFirst = -1;
+				gestureStartTop = Integer.MIN_VALUE;
+				setChatChromeVisible(true);
+			});
 		});
 	}
 	private void resetChatScrollChrome() {
 		lastChatFirstVisible = -1;
 		lastChatFirstTop = Integer.MIN_VALUE;
 		upwardScrollGestures = 0;
+		gestureStartFirst = -1;
+		gestureStartTop = Integer.MIN_VALUE;
 		setChatChromeVisible(true);
 		scrollChatToLatest();
 	}
@@ -2116,10 +2136,7 @@ public class MainActivity extends AppCompatActivity {
 						int endTop = child == null ? 0 : child.getTop();
 						boolean movedToOlder = endFirst > gestureStartFirst
 								|| (endFirst == gestureStartFirst && endTop < gestureStartTop);
-						if (movedToOlder) {
-							upwardScrollGestures++;
-							if (upwardScrollGestures >= 2) setChatChromeVisible(false);
-						}
+						if (movedToOlder && ++upwardScrollGestures >= 2) setChatChromeVisible(false);
 					}
 					gestureStartFirst = -1;
 					gestureStartTop = Integer.MIN_VALUE;
