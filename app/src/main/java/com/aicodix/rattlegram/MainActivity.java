@@ -2046,7 +2046,7 @@ public class MainActivity extends AppCompatActivity {
 		if (text.isEmpty()) return;
 		if (activePrivatePartner != null) {
 			int wireBytes = ("ORMSG1|D|" + activePrivatePartner + "|12345678|" + text).getBytes(StandardCharsets.UTF_8).length;
-			if (wireBytes > 170 || text.codePointCount(0, text.length()) > 170) return;
+			if (wireBytes > 170 || text.codePointCount(0, text.length()) > 170 || !ensureCallSign()) return;
 			sendPrivateMessage(activePrivatePartner, text);
 			if (wireBytes <= 170) binding.messageInput.setText("");
 		} else {
