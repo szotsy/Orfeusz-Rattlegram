@@ -140,6 +140,9 @@ public class MainActivity extends AppCompatActivity {
 	private boolean archiveRestoreAttempted;
 	private int lastChatFirstVisible = -1;
 	private int lastChatFirstTop = Integer.MIN_VALUE;
+	private int upwardScrollGestures;
+	private int gestureStartFirst = -1;
+	private int gestureStartTop = Integer.MIN_VALUE;
 
 	private ActivityMainBinding binding;
 
@@ -2073,35 +2076,56 @@ public class MainActivity extends AppCompatActivity {
 	private void resetChatScrollChrome() {
 		lastChatFirstVisible = -1;
 		lastChatFirstTop = Integer.MIN_VALUE;
+		upwardScrollGestures = 0;
 		setChatChromeVisible(true);
+		if (binding != null) binding.messages.post(() -> {
+			int last = binding.messages.getCount() - 1;
+			if (last >= 0) binding.messages.setSelection(last);
+			setChatChromeVisible(true);
+		});
 	}
 	private void installChatScrollChrome() {
 		binding.messages.setTranscriptMode(android.widget.AbsListView.TRANSCRIPT_MODE_DISABLED);
 		binding.messages.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
 			@Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
-				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE
-						&& (view.getCount() == 0 || view.getLastVisiblePosition() >= view.getCount() - 1)) {
+				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) {
+					gestureStartFirst = view.getFirstVisiblePosition();
+					View child = view.getChildAt(0);
+					gestureStartTop = child == null ? 0 : child.getTop();
+				} else if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+					int last = view.getCount() - 1;
+					boolean atBottom = last < 0 || view.getLastVisiblePosition() >= last;
+					if (atBottom) {
+						upwardScrollGestures = 0;
 						setChatChromeVisible(true);
+					} else if (gestureStartFirst >= 0) {
+						int endFirst = view.getFirstVisiblePosition();
+						View child = view.getChildAt(0);
+						int endTop = child == null ? 0 : child.getTop();
+						boolean movedToOlder = endFirst > gestureStartFirst
+								|| (endFirst == gestureStartFirst && endTop < gestureStartTop);
+						if (movedToOlder && ++upwardScrollGestures >= 2) setChatChromeVisible(false);
+					}
+					gestureStartFirst = -1;
+					gestureStartTop = Integer.MIN_VALUE;
 				}
 			}
 			@Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-				if (totalItemCount == 0) { setChatChromeVisible(true); lastChatFirstVisible = 0; lastChatFirstTop = 0; return; }
-				boolean atBottom = firstVisibleItem + visibleItemCount >= totalItemCount;
-				View firstChild = view.getChildAt(0);
-				int firstTop = firstChild == null ? 0 : firstChild.getTop();
-				if (atBottom) {
+				if (totalItemCount == 0) {
+					upwardScrollGestures = 0;
 					setChatChromeVisible(true);
-				} else if (lastChatFirstVisible >= 0 &&
-						(firstVisibleItem < lastChatFirstVisible ||
-						(firstVisibleItem == lastChatFirstVisible && firstTop > lastChatFirstTop))) {
-					setChatChromeVisible(false);
+					return;
 				}
-				lastChatFirstVisible = firstVisibleItem;
-				lastChatFirstTop = firstTop;
+				if (firstVisibleItem + visibleItemCount >= totalItemCount) {
+					upwardScrollGestures = 0;
+					setChatChromeVisible(true);
+				}
 			}
 		});
 		binding.messages.post(() -> {
-			resetChatScrollChrome();
+			int last = binding.messages.getCount() - 1;
+			if (last >= 0) binding.messages.setSelection(last);
+			setChatChromeVisible(true);
 		});
 	}
 
