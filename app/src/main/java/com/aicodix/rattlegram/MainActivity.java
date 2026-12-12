@@ -497,11 +497,35 @@ public class MainActivity extends AppCompatActivity {
 			int written = track.write(samples, 0, samples.length);
 			if (written != samples.length) return;
 			track.play();
-			AudioDeviceInfo routed = track.getRoutedDevice();
-			if (routed == null || routed.getType() != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-				try { track.pause(); track.flush(); } catch (IllegalStateException ignored) { }
+			// Android may report a null routed device briefly while the preferred
+			// speaker route is being established. Do not mistake that transition
+			// for a wrong route and silence every alert immediately.
+			long routeDeadline = android.os.SystemClock.elapsedRealtime() + 350L;
+			boolean speakerConfirmed = false;
+			while (android.os.SystemClock.elapsedRealtime() < routeDeadline
+					&& track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
+				AudioDeviceInfo currentRoute = track.getRoutedDevice();
+				if (currentRoute != null) {
+					if (currentRoute.getType() != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+						track.pause();
+						track.flush();
+						return;
+					}
+					speakerConfirmed = true;
+					break;
+				}
+				try { Thread.sleep(15L); } catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					return;
+				}
 			}
-			// The short alert runs on this dedicated worker; decoder callbacks never wait for it.
+			if (!speakerConfirmed) {
+				track.pause();
+				track.flush();
+				return;
+			}
+			// Monitor the route for the complete alert; stop immediately if Android
+			// changes it to a headset or another output while the tone is playing.
 			while (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
 				AudioDeviceInfo currentRoute = track.getRoutedDevice();
 				if (currentRoute == null || currentRoute.getType() != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
@@ -841,24 +865,28 @@ public class MainActivity extends AppCompatActivity {
 			}
 		} else {
 			AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+			SharedPreferences savedPrefs = getPreferences(Context.MODE_PRIVATE);
 			outputRate = defaultSampleRate;
 			recordRate = outputRate;
-			outputChannel = state.getInt("outputChannel", 0);
-			recordChannel = state.getInt("recordChannel", 0);
-			audioSource = state.getInt("audioSource", MediaRecorder.AudioSource.DEFAULT);
-			carrierFrequency = state.getInt("carrierFrequency", defaultCarrierFrequency);
-			noiseSymbols = state.getInt("noiseSymbols", defaultNoiseSymbols);
-			callSign = state.getString("callSign", defaultCallSign);
+			outputChannel = state.getInt("outputChannel", savedPrefs.getInt("outputChannel", 0));
+			recordChannel = state.getInt("recordChannel", savedPrefs.getInt("recordChannel", 0));
+			audioSource = state.getInt("audioSource", savedPrefs.getInt("audioSource", MediaRecorder.AudioSource.DEFAULT));
+			carrierFrequency = state.getInt("carrierFrequency", savedPrefs.getInt("carrierFrequency", defaultCarrierFrequency));
+			noiseSymbols = state.getInt("noiseSymbols", savedPrefs.getInt("noiseSymbols", defaultNoiseSymbols));
+			callSign = state.getString("callSign", savedPrefs.getString("callSign", defaultCallSign));
 			if ("ANONYMOUS".equalsIgnoreCase(callSign)) callSign = "";
-			SharedPreferences savedPrefs = getPreferences(Context.MODE_PRIVATE);
+			vibrationEnabled = savedPrefs.getBoolean("vibrationEnabled", true);
+			vibrationDuration = savedPrefs.getInt("vibrationDuration", 180);
+			vibrationPause = savedPrefs.getInt("vibrationPause", 120);
+			vibrationRepeats = savedPrefs.getInt("vibrationRepeats", 2);
 			for (Map.Entry<String,?> entry : savedPrefs.getAll().entrySet())
 				if (entry.getKey().startsWith(SENDER_COLOR_PREFIX) && entry.getValue() instanceof Integer)
 					senderColors.put(entry.getKey().substring(SENDER_COLOR_PREFIX.length()), (Integer) entry.getValue());
-			draftText = state.getString("draftText", defaultDraftText);
+			draftText = state.getString("draftText", savedPrefs.getString("draftText", defaultDraftText));
 			for (int i = 0; i < 100; ++i) {
 				String mesg = state.getString("m" + i, null);
-				if (mesg != null)
-					messages.add(mesg);
+				if (mesg == null) mesg = savedPrefs.getString("m" + i, null);
+				if (mesg != null) messages.add(mesg);
 			}
 		}
 		EdgeToEdge.enable(this);
