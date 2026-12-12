@@ -1293,8 +1293,9 @@ public class MainActivity extends AppCompatActivity {
 		binding.messageInput.addTextChangedListener(new TextWatcher() {
 			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 			@Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-				if (activePrivatePartner == null) { draftText = s.toString(); updateMessageCapacity(binding.messageCapacity, draftText); }
+				if (activePrivatePartner == null) draftText = s.toString();
 				else privateDrafts.put(activePrivatePartner, s.toString());
+				updateMessageCapacity(binding.messageCapacity, s.toString());
 				storeSettings();
 			}
 			@Override public void afterTextChanged(Editable s) { }
@@ -1302,11 +1303,7 @@ public class MainActivity extends AppCompatActivity {
 		binding.messageInput.setOnEditorActionListener((view, actionId, event) -> {
 			boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN;
 			if (actionId == EditorInfo.IME_ACTION_SEND || enter) {
-				String text = binding.messageInput.getText().toString().trim();
-				if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170) return true;
-				if (!ensureCallSign()) return true;
-				transmitMessage(text);
-				binding.messageInput.setText("");
+				sendCurrentMessage();
 				return true;
 			}
 			return false;
@@ -1570,12 +1567,7 @@ public class MainActivity extends AppCompatActivity {
 		binding.messages.setAdapter(privateMessageAdapter);
 		binding.messageInput.setText(privateDrafts.getOrDefault(activePrivatePartner, ""));
 		refreshPrivateChat();
-		binding.sendMessage.setOnClickListener(v -> {
-			String body = binding.messageInput.getText().toString().trim();
-			if (body.isEmpty()) return;
-			sendPrivateMessage(activePrivatePartner, body);
-			binding.messageInput.setText("");
-		});
+
 	}
 	private void showPrivateChannelDialog(String partner) {
 		LinearLayout content = new LinearLayout(this);
@@ -1665,11 +1657,7 @@ public class MainActivity extends AppCompatActivity {
 		binding.callsignInput.setText(getPreferences(Context.MODE_PRIVATE).getString("groupChannel", ""));
 		binding.messages.setAdapter(messages);
 		binding.messageInput.setText(draftText);
-		binding.sendMessage.setOnClickListener(v -> {
-			String text = binding.messageInput.getText().toString().trim();
-			if (text.isEmpty() || text.getBytes(StandardCharsets.UTF_8).length > 170 || !ensureCallSign()) return;
-			transmitMessage(text); binding.messageInput.setText("");
-		});
+
 		showGroupChannelDialog();
 	}
 	private void showGroupChannelDialog() {
@@ -2044,7 +2032,29 @@ public class MainActivity extends AppCompatActivity {
 			.show();
 	}
 
-	private void updateMessageCapacity(TextView view, String text) { int bytes = text.getBytes(StandardCharsets.UTF_8).length; view.setText(getString(R.string.bytes_remaining, Math.max(0, 170 - bytes))); view.setTextColor(getColor(bytes > 170 ? android.R.color.holo_red_light : R.color.or_text_secondary)); }
+	private void updateMessageCapacity(TextView view, String text) {
+		int characters = text.codePointCount(0, text.length());
+		int bytes = text.getBytes(StandardCharsets.UTF_8).length;
+		boolean withinPacket = activePrivatePartner == null
+				? bytes <= 170
+				: ("ORMSG1|D|" + activePrivatePartner + "|12345678|" + text).getBytes(StandardCharsets.UTF_8).length <= 170;
+		view.setText(getString(R.string.characters_remaining, Math.max(0, 170 - characters)));
+		view.setTextColor(getColor(characters > 170 || !withinPacket ? android.R.color.holo_red_light : R.color.or_text_secondary));
+	}
+	private void sendCurrentMessage() {
+		String text = binding.messageInput.getText().toString().trim();
+		if (text.isEmpty()) return;
+		if (activePrivatePartner != null) {
+			int wireBytes = ("ORMSG1|D|" + activePrivatePartner + "|12345678|" + text).getBytes(StandardCharsets.UTF_8).length;
+			if (wireBytes > 170 || text.codePointCount(0, text.length()) > 170) return;
+			sendPrivateMessage(activePrivatePartner, text);
+			if (wireBytes <= 170) binding.messageInput.setText("");
+		} else {
+			if (text.getBytes(StandardCharsets.UTF_8).length > 170 || text.codePointCount(0, text.length()) > 170 || !ensureCallSign()) return;
+			transmitMessage(text);
+			binding.messageInput.setText("");
+		}
+	}
 
 	private void addLocationMessage(String sender, String info, double latitude, double longitude, boolean outgoing) {
 		String marker = LOCATION_MARKER + String.format(Locale.US, "%.6f,%.6f", latitude, longitude) + "]]";

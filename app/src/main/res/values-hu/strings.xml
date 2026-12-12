@@ -82,7 +82,7 @@
     <string name="send">Küldés</string>
     <string name="callsign_required">Üzenetküldés előtt add meg a hívójeledet!</string>
     <string name="message_forwarded">Üzenet továbbítva</string>
-    <string name="bytes_remaining">%1$d bájt maradt</string>
+    <string name="characters_remaining">%1$d karakter maradt</string>
     <string name="carrier_frequency">Vivőfrekvencia</string>
     <string name="listening">Figyelés</string>
     <string name="transmitting">Adás</string>
