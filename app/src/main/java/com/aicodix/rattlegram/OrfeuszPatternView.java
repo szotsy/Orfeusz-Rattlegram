@@ -37,7 +37,11 @@ public class OrfeuszPatternView extends View {
                 int size = (int)(radius * 1.35f);
                 mark.setBounds((int)cx-size/2, (int)cy-size/2, (int)cx+size/2, (int)cy+size/2);
                 mark.setAlpha(23 + seed % 12);
+                int iconSave = canvas.save();
+                float tilt = -18f - (seed % 13);
+                canvas.rotate(tilt, cx, cy);
                 mark.draw(canvas);
+                canvas.restoreToCount(iconSave);
             }
         }
         mark.setAlpha(255);

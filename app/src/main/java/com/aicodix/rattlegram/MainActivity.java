@@ -1168,6 +1168,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 		EdgeToEdge.enable(this);
 		binding = ActivityMainBinding.inflate(getLayoutInflater());
+		installChatScrollChrome();
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
 		AppUpdater.cleanupAfterSuccessfulInstall(this);
@@ -2043,6 +2044,37 @@ public class MainActivity extends AppCompatActivity {
 	private void storeChannelSetting(String key, String value) {
 		getPreferences(Context.MODE_PRIVATE).edit().putString(key, value).apply();
 		scheduleConversationArchiveSave();
+	}
+
+	private void setChatChromeVisible(boolean visible) {
+		if (binding == null) return;
+		setChromeViewVisible(binding.topControls, visible);
+		setChromeViewVisible(binding.messageComposer, visible);
+		if (privateHeader != null) setChromeViewVisible(privateHeader, visible);
+	}
+	private void setChromeViewVisible(View view, boolean visible) {
+		if (view == null) return;
+		if (visible) {
+			if (view.getVisibility() == View.VISIBLE) return;
+			view.setVisibility(View.VISIBLE);
+			view.setAlpha(0f);
+			view.setTranslationY(view == binding.messageComposer ? 24f : -24f);
+			view.animate().alpha(1f).translationY(0f).setDuration(180).start();
+		} else if (view.getVisibility() == View.VISIBLE) {
+			view.animate().alpha(0f).translationY(view == binding.messageComposer ? 24f : -24f).setDuration(140)
+				.withEndAction(() -> view.setVisibility(View.GONE)).start();
+		}
+	}
+	private void installChatScrollChrome() {
+		binding.messages.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+			@Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) { }
+			@Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
+				boolean atBottom = totalItemCount == 0 || firstVisibleItem + visibleItemCount >= totalItemCount;
+				setChatChromeVisible(atBottom);
+			}
+		});
+		binding.messages.post(() -> setChatChromeVisible(binding.messages.getCount() == 0
+				|| binding.messages.getLastVisiblePosition() >= binding.messages.getCount() - 1));
 	}
 
 	private void updateMessageCapacity(TextView view, String text) {
