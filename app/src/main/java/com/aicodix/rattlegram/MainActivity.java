@@ -218,8 +218,8 @@ public class MainActivity extends AppCompatActivity {
 				gpsCard.setVisibility(locationMessage ? View.VISIBLE : View.GONE);
 				if (locationMessage) {
 					final String coordinatesForMap = gpsCoordinates;
-					gpsSenderView.setText(sender + (clock.isEmpty() ? "" : "  •  " + clock));
-					gpsCoordinatesView.setText(coordinatesForMap.replace(",", "\\n"));
+					gpsSenderView.setText(sender);
+					gpsCoordinatesView.setText(coordinatesForMap.replace(",", "\n"));
 					gpsCard.setContentDescription("Helyzetjelentés GPS. Küldő: " + sender + ". Koordináták: " + coordinatesForMap + ". Érintsd meg a térkép megnyitásához.");
 					gpsCard.setOnClickListener(v -> {
 						try {
@@ -253,6 +253,7 @@ public class MainActivity extends AppCompatActivity {
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
+			if (gpsSenderView != null && locationMessage) gpsSenderView.setText(sender + (clock.isEmpty() ? "" : "  •  " + clock));
 			String metaText = locationMessage ? (sender + "  •  " + clock) :
 				(outgoing ? (position == getCount() - 1 ? clock : "") :
 				(position == getCount() - 1 ? clock + " • " + sender : sender));
