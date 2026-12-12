@@ -1725,6 +1725,10 @@ public class MainActivity extends AppCompatActivity {
 		binding.callsignInput.setText(getPreferences(Context.MODE_PRIVATE).getString("groupChannel", ""));
 		binding.messages.setAdapter(messages);
 		binding.messageInput.setText(draftText);
+		// Adapter replacement resets ListView selection to the first row.
+		// Re-apply the chat's newest-message position after the group adapter is attached.
+		resetChatScrollChrome();
+		binding.messages.post(this::scrollChatToLatest);
 
 		showGroupChannelDialog();
 	}
