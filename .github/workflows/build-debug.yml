@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/offline-map-simplification
+      - fix/notification-and-archive-mainline
     paths:
       - "app/**"
       - "gradle/**"
