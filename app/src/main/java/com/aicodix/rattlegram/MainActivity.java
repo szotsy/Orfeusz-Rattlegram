@@ -189,9 +189,13 @@ public class MainActivity extends AppCompatActivity {
 			boolean outgoing = item.startsWith(OUTGOING_MARKER);
 			if (outgoing) item = item.substring(OUTGOING_MARKER.length());
 			boolean locationMessage = item.startsWith(LOCATION_MARKER);
+			String gpsCoordinates = "";
 			if (locationMessage) {
 				int markerEnd = item.indexOf("]]");
-				if (markerEnd >= 0) item = item.substring(markerEnd + 2);
+				if (markerEnd >= 0) {
+					gpsCoordinates = item.substring(LOCATION_MARKER.length(), markerEnd);
+					item = item.substring(markerEnd + 2);
+				}
 			}
 			String[] lines = item.split("\\n", 2);
 			String[] fields = lines[0].split(" - ", 3);
@@ -206,6 +210,27 @@ public class MainActivity extends AppCompatActivity {
 				body = getString(R.string.ping);
 
 			TextView meta = row.findViewById(R.id.message_meta);
+			LinearLayout gpsCard = row.findViewById(R.id.gps_card);
+			TextView gpsCoordinatesView = row.findViewById(R.id.gps_coordinates);
+			TextView gpsOpenMap = row.findViewById(R.id.gps_open_map);
+			if (gpsCard != null) {
+				gpsCard.setVisibility(locationMessage ? View.VISIBLE : View.GONE);
+				if (locationMessage) {
+					gpsCoordinatesView.setText(gpsCoordinates.replace(",", "  •  "));
+					gpsCard.setContentDescription("Helyzetjelentés GPS. Küldő: " + sender + ". Koordináták: " + gpsCoordinates + ". Érintsd meg a térkép megnyitásához.");
+					gpsCard.setOnClickListener(v -> {
+						try {
+							Uri mapUri = Uri.parse("geo:" + gpsCoordinates + "?q=" + Uri.encode(gpsCoordinates));
+							Intent mapIntent = new Intent(Intent.ACTION_VIEW, mapUri);
+							startActivity(Intent.createChooser(mapIntent, "Helyzet megnyitása térképen"));
+						} catch (android.content.ActivityNotFoundException e) {
+							android.widget.Toast.makeText(MainActivity.this, "Nem található térképalkalmazás.", android.widget.Toast.LENGTH_LONG).show();
+						}
+					});
+				} else {
+					gpsCard.setOnClickListener(null);
+				}
+			}
 			TextView delivery = row.findViewById(R.id.message_delivery);
 			if (delivery != null) {
 				delivery.setVisibility(delivered ? View.VISIBLE : View.GONE);
@@ -225,11 +250,13 @@ public class MainActivity extends AppCompatActivity {
 			meta.setMaxWidth(maxBubbleWidth);
 			text.setMaxWidth(maxBubbleWidth);
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
-			String metaText = outgoing ? (position == getCount() - 1 ? clock : "") :
-				(position == getCount() - 1 ? clock + " • " + sender : sender);
+			String metaText = locationMessage ? (sender + "  •  " + clock) :
+				(outgoing ? (position == getCount() - 1 ? clock : "") :
+				(position == getCount() - 1 ? clock + " • " + sender : sender));
 			meta.setText(metaText);
 			meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
 			text.setText(body);
+			text.setVisibility(locationMessage ? View.GONE : View.VISIBLE);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
 			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
 			if (!sender.isEmpty()) {
@@ -239,7 +266,8 @@ public class MainActivity extends AppCompatActivity {
 					coloredBubble.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
 				}
 			}
-			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
+			meta.setTextColor(locationMessage ? getColor(R.color.or_green) :
+				(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta)));
 			int textBackground = outgoing ? Color.rgb(105, 240, 46) : Color.rgb(48, 56, 61);
 			text.setTextColor(contrastingTextColor(textBackground));
 			return row;
