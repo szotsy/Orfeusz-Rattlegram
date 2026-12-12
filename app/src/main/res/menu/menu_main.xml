@@ -2,7 +2,7 @@
     <item android:id="@+id/action_map" android:title="@string/map_title" />
     <item android:id="@+id/action_radar" android:title="@string/radar_title" />
     <item android:id="@+id/action_audio_settings" android:title="@string/audio_settings" />
-    <item android:id="@+id/action_vibration_settings" android:title="@string/vibration_settings" />
+    <item android:id="@+id/action_vibration_settings" android:title="@string/notification_settings" />
     <item android:id="@+id/action_privacy_policy" android:title="@string/privacy_policy" />
     <item android:id="@+id/action_about" android:title="@string/about" />
     <item android:id="@+id/action_force_quit" android:title="@string/quit" />
