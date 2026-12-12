@@ -228,19 +228,23 @@
                     android:id="@+id/message_input"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="26dp"
+                    android:minHeight="52dp"
                     android:maxLines="1"
                     android:singleLine="true"
+                    android:gravity="center_vertical"
                     android:hint="@string/message_hint"
-                    android:inputType="textCapSentences"
+                    android:inputType="textCapSentences|textNoSuggestions"
                     android:imeOptions="actionSend"
                     android:textColor="@color/white"
                     android:textColorHint="@color/or_text_secondary"
-                    android:textSize="12sp"
-                    android:paddingTop="0dp"
-                    android:paddingBottom="0dp"
-                    android:paddingStart="5dp"
-                    android:paddingEnd="7dp" />
+                    android:textSize="18sp"
+                    android:textCursorDrawable="@drawable/or_text_cursor"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:cursorVisible="true"
+                    android:selectAllOnFocus="false" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
