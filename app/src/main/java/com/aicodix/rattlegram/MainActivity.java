@@ -1070,7 +1070,7 @@ public class MainActivity extends AppCompatActivity {
 				for (int i = 0; i < 100; i++) { String item = restored.getString("m" + i, null); if (item != null) messages.add(item); }
 				Set<String> restoredPartners = restored.getStringSet("or_partners", new LinkedHashSet<>());
 				partners.clear(); if (restoredPartners != null) partners.addAll(restoredPartners);
-				if (binding != null && binding.messages != null) { binding.messages.setAdapter(messages); }
+				if (binding != null && binding.messages != null) { binding.messages.setAdapter(messages); scrollChatToLatest(); }
 				if (!restored.getBoolean("archiveRestoreNoticeShown", false)) {
 					restored.edit().putBoolean("archiveRestoreNoticeShown", true).apply();
 					scheduleConversationArchiveSave();
@@ -1707,7 +1707,7 @@ public class MainActivity extends AppCompatActivity {
 			privateDisplayMessages.add((parts[0].equals("O") ? OUTGOING_MARKER + (parts.length == 4 && parts[3].equals("delivered") ? DELIVERED_MARKER : "") : "") + entry);
 		}
 		if (privateMessageAdapter != null) privateMessageAdapter.notifyDataSetChanged();
-		binding.messages.post(() -> { int last = privateDisplayMessages.size() - 1; if (last >= 0) binding.messages.setSelection(last); });
+		scrollChatToLatest();
 	}
 
 	private int contrastingTextColor(int backgroundColor) {
@@ -2073,16 +2073,30 @@ public class MainActivity extends AppCompatActivity {
 				.withEndAction(() -> view.setVisibility(View.GONE)).start();
 		}
 	}
+	private boolean isChatListAtBottom(android.widget.AbsListView view) {
+		int last = view.getCount() - 1;
+		if (last < 0 || view.getLastVisiblePosition() < last) return last < 0;
+		View lastChild = view.getChildAt(view.getChildCount() - 1);
+		return lastChild == null || lastChild.getBottom() <= view.getHeight() - view.getPaddingBottom() + 2;
+	}
+	private void scrollChatToLatest() {
+		if (binding == null || binding.messages == null) return;
+		binding.messages.post(() -> {
+			if (binding == null) return;
+			int last = binding.messages.getCount() - 1;
+			if (last >= 0) binding.messages.setSelection(last);
+			upwardScrollGestures = 0;
+			gestureStartFirst = -1;
+			gestureStartTop = Integer.MIN_VALUE;
+			setChatChromeVisible(true);
+		});
+	}
 	private void resetChatScrollChrome() {
 		lastChatFirstVisible = -1;
 		lastChatFirstTop = Integer.MIN_VALUE;
 		upwardScrollGestures = 0;
 		setChatChromeVisible(true);
-		if (binding != null) binding.messages.post(() -> {
-			int last = binding.messages.getCount() - 1;
-			if (last >= 0) binding.messages.setSelection(last);
-			setChatChromeVisible(true);
-		});
+		scrollChatToLatest();
 	}
 	private void installChatScrollChrome() {
 		binding.messages.setTranscriptMode(android.widget.AbsListView.TRANSCRIPT_MODE_DISABLED);
@@ -2093,9 +2107,7 @@ public class MainActivity extends AppCompatActivity {
 					View child = view.getChildAt(0);
 					gestureStartTop = child == null ? 0 : child.getTop();
 				} else if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
-					int last = view.getCount() - 1;
-					boolean atBottom = last < 0 || view.getLastVisiblePosition() >= last;
-					if (atBottom) {
+					if (isChatListAtBottom(view)) {
 						upwardScrollGestures = 0;
 						setChatChromeVisible(true);
 					} else if (gestureStartFirst >= 0) {
@@ -2104,29 +2116,23 @@ public class MainActivity extends AppCompatActivity {
 						int endTop = child == null ? 0 : child.getTop();
 						boolean movedToOlder = endFirst > gestureStartFirst
 								|| (endFirst == gestureStartFirst && endTop < gestureStartTop);
-						if (movedToOlder && ++upwardScrollGestures >= 2) setChatChromeVisible(false);
+						if (movedToOlder) {
+							upwardScrollGestures++;
+							if (upwardScrollGestures >= 2) setChatChromeVisible(false);
+						}
 					}
 					gestureStartFirst = -1;
 					gestureStartTop = Integer.MIN_VALUE;
 				}
 			}
 			@Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-				if (totalItemCount == 0) {
-					upwardScrollGestures = 0;
-					setChatChromeVisible(true);
-					return;
-				}
-				if (firstVisibleItem + visibleItemCount >= totalItemCount) {
+				if (totalItemCount == 0 || isChatListAtBottom(view)) {
 					upwardScrollGestures = 0;
 					setChatChromeVisible(true);
 				}
 			}
 		});
-		binding.messages.post(() -> {
-			int last = binding.messages.getCount() - 1;
-			if (last >= 0) binding.messages.setSelection(last);
-			setChatChromeVisible(true);
-		});
+		scrollChatToLatest();
 	}
 
 	private void updateMessageCapacity(TextView view, String text) {
