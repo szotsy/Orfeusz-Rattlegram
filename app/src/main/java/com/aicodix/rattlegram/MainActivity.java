@@ -33,6 +33,8 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Bundle;
@@ -74,6 +76,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Random;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String OUTGOING_MARKER = "[[OR_OUT]]";
@@ -226,6 +230,12 @@ public class MainActivity extends AppCompatActivity {
 	private String callSign;
 	private String draftText;
 	private boolean vibrationEnabled = true;
+	// Notification playback is isolated from the real-time decoder callback.
+	private final ExecutorService notificationExecutor = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "Orfeusz-Message-Alert");
+		thread.setDaemon(true);
+		return thread;
+	});
 	private int vibrationDuration = 180;
 	private int vibrationPause = 120;
 	private int vibrationRepeats = 2;
@@ -398,9 +408,120 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void notifyForMessage() {
-		// Keep notification playback off the live receive path: on some Samsung
-		// devices speaker playback can disturb the microphone input route.
+		// Queue sound playback away from the decoder and UI callback threads.
 		vibrateForMessage();
+		try {
+			notificationExecutor.execute(this::playMessageAlertOnSpeaker);
+		} catch (RuntimeException ignored) {
+			// Notification failure must never affect message reception.
+		}
+	}
+
+	private short[] createMessageAlertSamples() {
+		final int sourceRate = 48000;
+		final int playedRate = 48000;
+		final double[] frequencies = {1850.0, 1850.0, 1850.0};
+		final int toneSamples = (int) (sourceRate * 0.115);
+		final int gapSamples = (int) (sourceRate * 0.055);
+		final int repeatGapSamples = (int) (playedRate * 0.120);
+		short[][] tones = new short[frequencies.length][];
+		for (int part = 0; part < frequencies.length; part++) {
+			int n = toneSamples;
+			double[] source = new double[n];
+			for (int i = 0; i < n; i++) {
+				double t = (double) i / sourceRate;
+				double signal = 0.66 * Math.sin(2.0 * Math.PI * frequencies[part] * t)
+						+ 0.34 * Math.sin(2.0 * Math.PI * 2460.0 * t);
+				signal *= 1.0 + 0.012 * Math.sin(2.0 * Math.PI * 7.0 * t);
+				double envelope = 1.0;
+				int attack = Math.min((int) (0.006 * sourceRate), n / 4);
+				int release = Math.min((int) (0.014 * sourceRate), n / 3);
+				if (i < attack) envelope = Math.pow(Math.sin((Math.PI / 2.0) * i / Math.max(1, attack - 1)), 2.0);
+				if (i >= n - release) envelope = Math.pow(Math.cos((Math.PI / 2.0) * (i - (n - release)) / Math.max(1, release - 1)), 2.0);
+				source[i] = signal * envelope * 0.78;
+			}
+			// Original alert is played at 2x speed by dropping every second sample.
+			tones[part] = new short[(n + 1) / 2];
+			for (int i = 0; i < tones[part].length; i++)
+				tones[part][i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE,
+						Math.round(source[i * 2] * 32767.0)));
+		}
+		int oneAlertLength = tones[0].length * 3 + gapSamples / 2 * 2;
+		int totalLength = oneAlertLength * 3 + repeatGapSamples * 2;
+		short[] result = new short[totalLength];
+		int cursor = 0;
+		for (int repeat = 0; repeat < 3; repeat++) {
+			for (int part = 0; part < tones.length; part++) {
+				System.arraycopy(tones[part], 0, result, cursor, tones[part].length);
+				cursor += tones[part].length;
+				if (part < tones.length - 1) cursor += gapSamples / 2;
+			}
+			if (repeat < 2) cursor += repeatGapSamples;
+		}
+		return result;
+	}
+
+	private void playMessageAlertOnSpeaker() {
+		AudioTrack track = null;
+		try {
+			AudioManager manager = (AudioManager) getSystemService(AUDIO_SERVICE);
+			if (manager == null) return;
+			AudioDeviceInfo speaker = null;
+			for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+				if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+					speaker = device;
+					break;
+				}
+			}
+			if (speaker == null) return;
+
+			short[] samples = createMessageAlertSamples();
+			AudioAttributes attributes = new AudioAttributes.Builder()
+					.setUsage(AudioAttributes.USAGE_NOTIFICATION)
+					.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+					.build();
+			AudioFormat format = new AudioFormat.Builder()
+					.setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+					.setSampleRate(48000)
+					.setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+					.build();
+			track = new AudioTrack.Builder()
+					.setAudioAttributes(attributes)
+					.setAudioFormat(format)
+					.setTransferMode(AudioTrack.MODE_STATIC)
+					.setBufferSizeInBytes(samples.length * 2)
+					.build();
+			if (track.getState() != AudioTrack.STATE_INITIALIZED) return;
+			// Never allow the system's normal headset/jack fallback.
+			if (!track.setPreferredDevice(speaker)) return;
+			int written = track.write(samples, 0, samples.length);
+			if (written != samples.length) return;
+			track.play();
+			AudioDeviceInfo routed = track.getRoutedDevice();
+			if (routed == null || routed.getType() != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+				try { track.pause(); track.flush(); } catch (IllegalStateException ignored) { }
+			}
+			// The short alert runs on this dedicated worker; decoder callbacks never wait for it.
+			while (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
+				AudioDeviceInfo currentRoute = track.getRoutedDevice();
+				if (currentRoute == null || currentRoute.getType() != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+					track.pause();
+					track.flush();
+					break;
+				}
+				try { Thread.sleep(20L); } catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					break;
+				}
+			}
+		} catch (Exception ignored) {
+			// Audio routing or playback errors must never interrupt decoding.
+		} finally {
+			if (track != null) {
+				try { if (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.stop(); } catch (IllegalStateException ignored) { }
+				try { track.release(); } catch (Exception ignored) { }
+			}
+		}
 	}
 
 	private void vibrateForMessage() {
@@ -1222,7 +1343,6 @@ public class MainActivity extends AppCompatActivity {
 		String marker = LOCATION_MARKER + String.format(Locale.US, "%.6f,%.6f", latitude, longitude) + "]]";
 		String entry = marker + getString(R.string.title_message, currentTime(), sender, info, getString(R.string.location_shared));
 		addString(entry, outgoing);
-		if (!outgoing) vibrateForMessage();
 	}
 
 	private void displayReceivedLocation(String sender, String encoded) {
