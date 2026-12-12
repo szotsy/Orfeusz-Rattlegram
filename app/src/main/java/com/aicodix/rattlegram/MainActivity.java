@@ -146,6 +146,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private ActivityMainBinding binding;
 	private static final long RESEND_HINT_DELAY_MS = 30000L;
+	private ArrayAdapter<String> messages;
 	private final Handler resendHintHandler = new Handler(Looper.getMainLooper());
 	private final Runnable resendHintRunnable = () -> {
 		if (messages != null) messages.notifyDataSetChanged();
@@ -417,7 +418,6 @@ public class MainActivity extends AppCompatActivity {
 	private final Handler archiveDebounceHandler = new Handler(Looper.getMainLooper());
 	private final Runnable archiveSaveRunnable = () -> archiveExecutor.execute(this::saveConversationArchive);
 			private byte[] payload;
-	private ArrayAdapter<String> messages;
 	private float[] stagedCFO;
 	private int[] stagedMode;
 	private byte[] stagedCall;
