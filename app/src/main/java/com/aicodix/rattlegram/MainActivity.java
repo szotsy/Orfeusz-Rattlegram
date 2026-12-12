@@ -1066,7 +1066,11 @@ public class MainActivity extends AppCompatActivity {
 				Set<String> restoredPartners = restored.getStringSet("or_partners", new LinkedHashSet<>());
 				partners.clear(); if (restoredPartners != null) partners.addAll(restoredPartners);
 				if (binding != null && binding.messages != null) { binding.messages.setAdapter(messages); }
-				new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle("Üzenetek visszaállítva").setMessage("A mentett beszélgetések sikeresen visszaálltak.").setPositiveButton("Rendben", null).show();
+				if (!restored.getBoolean("archiveRestoreNoticeShown", false)) {
+					restored.edit().putBoolean("archiveRestoreNoticeShown", true).apply();
+					scheduleConversationArchiveSave();
+					new AlertDialog.Builder(this, R.style.Theme_AlertDialog).setTitle("Üzenetek visszaállítva").setMessage("A mentett beszélgetések sikeresen visszaálltak.").setPositiveButton("Rendben", null).show();
+				}
 			}
 		} catch (Exception e) { android.util.Log.e("OrfeuszArchive", "Archive restore failed", e); }
 	}
@@ -1216,7 +1220,7 @@ public class MainActivity extends AppCompatActivity {
 				if (activePrivatePartner == null) {
 					String channel = value.toString().replaceAll("[^0-9]", "");
 					if (!channel.equals(value.toString())) { binding.callsignInput.setText(channel); binding.callsignInput.setSelection(channel.length()); return; }
-					getPreferences(Context.MODE_PRIVATE).edit().putString("groupChannel", channel).apply();
+					storeChannelSetting("groupChannel", channel);
 					return;
 				}
 				String normalized = value.toString().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9/]", "");
@@ -1550,7 +1554,7 @@ public class MainActivity extends AppCompatActivity {
 			privateChannelInput.addTextChangedListener(new TextWatcher() {
 				@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 				@Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-					getPreferences(Context.MODE_PRIVATE).edit().putString("privateChannel_" + activePrivatePartner, s.toString()).apply();
+					storeChannelSetting("privateChannel_" + activePrivatePartner, s.toString());
 				}
 				@Override public void afterTextChanged(Editable s) { }
 			});
@@ -1604,7 +1608,7 @@ public class MainActivity extends AppCompatActivity {
 			.setView(content)
 			.setPositiveButton("Rendben", (d, which) -> {
 				String value = channel.getText().toString().replaceAll("[^0-9]", "");
-				getPreferences(Context.MODE_PRIVATE).edit().putString("privateChannel_" + partner, value).apply();
+				storeChannelSetting("privateChannel_" + partner, value);
 				if (partner.equals(activePrivatePartner) && privateChannelInput != null) privateChannelInput.setText(value);
 			})
 			.setNegativeButton("Később", null).create();
@@ -2034,6 +2038,11 @@ public class MainActivity extends AppCompatActivity {
 			.setPositiveButton(R.string.quit, (dialog, which) -> exitNormally())
 			.setNegativeButton(R.string.cancel, null)
 			.show();
+	}
+
+	private void storeChannelSetting(String key, String value) {
+		getPreferences(Context.MODE_PRIVATE).edit().putString(key, value).apply();
+		scheduleConversationArchiveSave();
 	}
 
 	private void updateMessageCapacity(TextView view, String text) {
