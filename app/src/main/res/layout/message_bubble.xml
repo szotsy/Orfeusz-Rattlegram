@@ -35,6 +35,47 @@
             app:autoSizeMaxTextSize="10sp"
             app:autoSizeStepGranularity="1sp" />
 
+        <LinearLayout
+            android:id="@+id/gps_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:background="@drawable/bg_message_gps"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="◎  HELYZETJELENTÉS (GPS)"
+                android:textColor="@color/or_green"
+                android:textStyle="bold"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/gps_coordinates"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                android:textSize="18sp"
+                android:fontFamily="monospace" />
+
+            <TextView
+                android:id="@+id/gps_open_map"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="⌖  TÉRKÉP MEGNYITÁSA  ›"
+                android:textColor="@color/or_green"
+                android:textStyle="bold"
+                android:textSize="12sp" />
+        </LinearLayout>
+
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/message_text"
             android:layout_width="wrap_content"
