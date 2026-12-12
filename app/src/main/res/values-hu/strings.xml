@@ -2,7 +2,11 @@
     <string name="or_messages">ÜZENETNAPLÓ</string>
     <string name="or_message_hint">Üzenetek</string>
     <string name="or_new_message">Új üzenet</string>
-    <string name="vibration_settings">Üzenetjelzés rezgéssel</string>
+    <string name="vibration_settings">Üzenetjelzés</string>
+    <string name="notification_settings">Üzenetjelzés</string>
+    <string name="notification_vibration">Rezgés</string>
+    <string name="notification_sound">Hangjelzés</string>
+    <string name="notification_off">Kikapcsolva</string>
     <string name="vibration_enabled">Rezgés bejövő üzenetnél</string>
     <string name="vibration_length">Rezgés hossza: %1$d ms</string>
     <string name="vibration_pause">Szünet: %1$d ms</string>
