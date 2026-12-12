@@ -17,7 +17,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginBottom="8dp"
         app:cardBackgroundColor="@color/or_surface"
-        app:cardCornerRadius="18dp"
+        app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
         app:strokeColor="@color/or_outline"
         app:strokeWidth="1dp">
@@ -35,6 +35,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
+                android:gravity="center"
                 android:hint="@string/group_channel"
                 app:boxBackgroundMode="outline"
                 app:boxBackgroundColor="@color/or_surface_high"
@@ -43,12 +44,15 @@
                 app:boxCornerRadiusTopEnd="12dp"
                 app:boxCornerRadiusBottomStart="12dp"
                 app:boxCornerRadiusBottomEnd="12dp"
-                app:hintTextColor="@color/or_green">
+                app:hintTextColor="@color/or_green"
+                app:boxStrokeWidth="1dp"
+                app:boxStrokeWidthFocused="2dp">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/callsign_input"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
+                    android:minHeight="52dp"
+                    android:gravity="center_vertical"
                     android:maxLength="10"
                     android:singleLine="true"
                     android:ellipsize="end"
@@ -126,7 +130,7 @@
                 android:backgroundTint="@color/or_surface_high"
                 app:strokeColor="@color/or_outline"
                 app:icon="@drawable/or_trash"
-                app:iconTint="@color/or_text_secondary"
+                app:iconTint="@color/or_green"
                 app:iconSize="21dp"
                 app:cornerRadius="14dp" />
         </LinearLayout>
@@ -142,8 +146,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:src="@drawable/orfeusz_logo"
-            android:scaleType="fitCenter"
-            android:alpha="0.10"
+            android:scaleType="centerInside"
+            android:alpha="0.035"
             android:contentDescription="@null"
             android:importantForAccessibility="no" />
 
