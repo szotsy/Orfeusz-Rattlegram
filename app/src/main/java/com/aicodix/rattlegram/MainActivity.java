@@ -2066,11 +2066,18 @@ public class MainActivity extends AppCompatActivity {
 		}
 	}
 	private void installChatScrollChrome() {
+		binding.messages.setTranscriptMode(android.widget.AbsListView.TRANSCRIPT_MODE_DISABLED);
 		binding.messages.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-			@Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) { }
+			@Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
+				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+					boolean atBottom = view.getCount() == 0 || view.getLastVisiblePosition() >= view.getCount() - 1;
+					setChatChromeVisible(atBottom);
+				}
+			}
 			@Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-				boolean atBottom = totalItemCount == 0 || firstVisibleItem + visibleItemCount >= totalItemCount;
-				setChatChromeVisible(atBottom);
+				if (totalItemCount == 0) { setChatChromeVisible(true); return; }
+				boolean atBottom = firstVisibleItem + visibleItemCount >= totalItemCount;
+				if (!atBottom && view.getScrollY() >= 0) setChatChromeVisible(false);
 			}
 		});
 		binding.messages.post(() -> setChatChromeVisible(binding.messages.getCount() == 0

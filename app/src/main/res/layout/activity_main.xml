@@ -182,7 +182,7 @@
             android:paddingTop="6dp"
             android:paddingBottom="10dp"
             android:scrollbarStyle="outsideOverlay"
-            android:transcriptMode="alwaysScroll"
+            android:transcriptMode="disabled"
             android:listSelector="@android:color/transparent" />
     </FrameLayout>
 
