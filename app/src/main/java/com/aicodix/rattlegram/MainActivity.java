@@ -1261,7 +1261,9 @@ public class MainActivity extends AppCompatActivity {
 		});
 		binding.messages.setOnTouchListener((v, event) -> {
 			if (activePrivatePartner != null && event.getAction() == MotionEvent.ACTION_DOWN) showPrivateBackHint();
-			return chatSwipe.onTouchEvent(event);
+			trackChatChromeTouch(event);
+			chatSwipe.onTouchEvent(event);
+			return false;
 		});
 		binding.messages.setOnItemClickListener((parent, view, position, id) -> {
 			if (position < 0 || position >= messages.getCount()) return;
@@ -1531,9 +1533,9 @@ public class MainActivity extends AppCompatActivity {
 			privateHeader = new LinearLayout(this);
 			privateHeader.setGravity(Gravity.CENTER_VERTICAL);
 			privateHeader.setOrientation(LinearLayout.HORIZONTAL);
-			privateHeader.setPadding(8, 0, 8, 0);
+			privateHeader.setPadding(6, 0, 6, 0);
 			privateHeaderTitle = new TextView(this);
-			privateHeaderTitle.setTextColor(getColor(R.color.white)); privateHeaderTitle.setTextSize(17);
+			privateHeaderTitle.setTextColor(getColor(R.color.white)); privateHeaderTitle.setTextSize(15);
 			privateHeaderTitle.setTypeface(null, android.graphics.Typeface.BOLD);
 			privateHeader.addView(privateHeaderTitle, new LinearLayout.LayoutParams(0, -2, 1f));
 			TextView channelLabel = new TextView(this);
@@ -2118,32 +2120,38 @@ public class MainActivity extends AppCompatActivity {
 		setChatChromeVisible(true);
 		scrollChatToLatest();
 	}
+	private float chatSwipeStartY = Float.NaN;
+	private void trackChatChromeTouch(MotionEvent event) {
+		if (event.getAction() == MotionEvent.ACTION_DOWN) {
+			chatSwipeStartY = event.getY();
+		} else if (event.getAction() == MotionEvent.ACTION_UP) {
+			if (!Float.isNaN(chatSwipeStartY)) {
+				float distance = event.getY() - chatSwipeStartY;
+				float threshold = 40f * getResources().getDisplayMetrics().density;
+				// With newest messages at the bottom, a downward finger swipe reveals older messages.
+				if (distance >= threshold) {
+					upwardScrollGestures++;
+					if (upwardScrollGestures >= 2) setChatChromeVisible(false);
+				}
+			}
+			chatSwipeStartY = Float.NaN;
+		} else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+			chatSwipeStartY = Float.NaN;
+		}
+	}
+
 	private void installChatScrollChrome() {
 		binding.messages.setTranscriptMode(android.widget.AbsListView.TRANSCRIPT_MODE_DISABLED);
 		binding.messages.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
 			@Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
-				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) {
-					gestureStartFirst = view.getFirstVisiblePosition();
-					View child = view.getChildAt(0);
-					gestureStartTop = child == null ? 0 : child.getTop();
-				} else if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
-					if (isChatListAtBottom(view)) {
-						upwardScrollGestures = 0;
-						setChatChromeVisible(true);
-					} else if (gestureStartFirst >= 0) {
-						int endFirst = view.getFirstVisiblePosition();
-						View child = view.getChildAt(0);
-						int endTop = child == null ? 0 : child.getTop();
-						boolean movedToOlder = endFirst < gestureStartFirst
-								|| (endFirst == gestureStartFirst && endTop > gestureStartTop);
-						if (movedToOlder && ++upwardScrollGestures >= 2) setChatChromeVisible(false);
-					}
-					gestureStartFirst = -1;
-					gestureStartTop = Integer.MIN_VALUE;
+				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE
+						&& isChatListAtBottom(view)) {
+					upwardScrollGestures = 0;
+					setChatChromeVisible(true);
 				}
 			}
 			@Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-				if (totalItemCount == 0 || isChatListAtBottom(view)) {
+				if (totalItemCount == 0) {
 					upwardScrollGestures = 0;
 					setChatChromeVisible(true);
 				}
