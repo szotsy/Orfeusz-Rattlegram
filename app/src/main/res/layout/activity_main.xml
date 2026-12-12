@@ -256,4 +256,5 @@
                 android:textSize="9sp"
                 tools:text="170" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView></LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>
