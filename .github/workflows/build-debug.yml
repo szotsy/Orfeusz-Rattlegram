@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/offline-map-simplification
+      - fix/v1.0.3-notification-speaker
     paths:
       - "app/**"
       - "gradle/**"
