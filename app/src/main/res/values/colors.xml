@@ -7,4 +7,5 @@
     <color name="or_surface_high">#FF182127</color><color name="or_text_secondary">#FF9AA7A0</color>
     <color name="message_incoming_meta">#FFBFCAC4</color>
     <color name="or_outgoing_meta">#FF26331E</color>
+    <color name="or_outline">#FF29363D</color>
 </resources>
