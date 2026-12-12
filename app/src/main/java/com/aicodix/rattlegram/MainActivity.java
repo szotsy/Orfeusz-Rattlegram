@@ -211,13 +211,15 @@ public class MainActivity extends AppCompatActivity {
 
 			TextView meta = row.findViewById(R.id.message_meta);
 			LinearLayout gpsCard = row.findViewById(R.id.gps_card);
+			TextView gpsSenderView = row.findViewById(R.id.gps_sender);
 			TextView gpsCoordinatesView = row.findViewById(R.id.gps_coordinates);
 			TextView gpsOpenMap = row.findViewById(R.id.gps_open_map);
 			if (gpsCard != null) {
 				gpsCard.setVisibility(locationMessage ? View.VISIBLE : View.GONE);
 				if (locationMessage) {
 					final String coordinatesForMap = gpsCoordinates;
-					gpsCoordinatesView.setText(coordinatesForMap.replace(",", "  •  "));
+					gpsSenderView.setText(sender + (clock.isEmpty() ? "" : "  •  " + clock));
+					gpsCoordinatesView.setText(coordinatesForMap.replace(",", "\\n"));
 					gpsCard.setContentDescription("Helyzetjelentés GPS. Küldő: " + sender + ". Koordináták: " + coordinatesForMap + ". Érintsd meg a térkép megnyitásához.");
 					gpsCard.setOnClickListener(v -> {
 						try {
@@ -255,11 +257,19 @@ public class MainActivity extends AppCompatActivity {
 				(outgoing ? (position == getCount() - 1 ? clock : "") :
 				(position == getCount() - 1 ? clock + " • " + sender : sender));
 			meta.setText(metaText);
-			meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
+			meta.setVisibility(locationMessage || metaText.isEmpty() ? View.GONE : View.VISIBLE);
 			text.setText(body);
 			text.setVisibility(locationMessage ? View.GONE : View.VISIBLE);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
-			bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
+			if (locationMessage) {
+				bubble.setBackgroundColor(Color.TRANSPARENT);
+				bubble.setPadding(0, 0, 0, 0);
+				LinearLayout.LayoutParams gpsParams = (LinearLayout.LayoutParams) gpsCard.getLayoutParams();
+				gpsParams.width = maxBubbleWidth;
+				gpsCard.setLayoutParams(gpsParams);
+			} else {
+				bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
+			}
 			if (!sender.isEmpty()) {
 				int senderColor = getSenderColor(sender);
 				GradientDrawable coloredBubble = (GradientDrawable) bubble.getBackground().mutate();
@@ -1971,7 +1981,7 @@ public class MainActivity extends AppCompatActivity {
 			AppUpdater.check(this);
 			return true;
 		}
-		if (id == R.id.action_map || id == R.id.action_radar) {
+		if (id == R.id.action_radar) {
 			Intent mapIntent = new Intent(this, MapActivity.class);
 			mapIntent.putExtra("open_radar", id == R.id.action_radar);
 			startActivity(mapIntent);
