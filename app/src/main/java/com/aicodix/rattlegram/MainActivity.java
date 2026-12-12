@@ -2134,8 +2134,8 @@ public class MainActivity extends AppCompatActivity {
 						int endFirst = view.getFirstVisiblePosition();
 						View child = view.getChildAt(0);
 						int endTop = child == null ? 0 : child.getTop();
-						boolean movedToOlder = endFirst > gestureStartFirst
-								|| (endFirst == gestureStartFirst && endTop < gestureStartTop);
+						boolean movedToOlder = endFirst < gestureStartFirst
+								|| (endFirst == gestureStartFirst && endTop > gestureStartTop);
 						if (movedToOlder && ++upwardScrollGestures >= 2) setChatChromeVisible(false);
 					}
 					gestureStartFirst = -1;
