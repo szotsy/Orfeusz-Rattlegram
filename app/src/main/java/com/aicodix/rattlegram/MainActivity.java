@@ -1335,16 +1335,24 @@ public class MainActivity extends AppCompatActivity {
 		});
 		binding.messages.setOnItemLongClickListener((parent, view, position, id) -> {
 			if (position < 0 || position >= messages.getCount()) return true;
-			int latestOutgoing = -1;
-			for (int i = messages.getCount() - 1; i >= 0; --i) {
-				String candidate = messages.getItem(i);
-				if (candidate != null && candidate.startsWith(OUTGOING_MARKER)) { latestOutgoing = i; break; }
+
+			// Only the newest actual chat entry may be retransmitted.
+			// Skip a trailing date divider if one is ever present.
+			int latestMessage = messages.getCount() - 1;
+			while (latestMessage >= 0) {
+				String candidate = messages.getItem(latestMessage);
+				if (candidate == null || !candidate.startsWith(DATE_MARKER)) break;
+				latestMessage--;
 			}
-			if (position != latestOutgoing) return true;
+			if (position != latestMessage) return true;
+
 			String stored = messages.getItem(position);
-			if (stored == null) return true;
+			// Incoming messages and date dividers are never retransmitted.
+			if (stored == null || !stored.startsWith(OUTGOING_MARKER)) return true;
 			String raw = stored.substring(OUTGOING_MARKER.length());
+			// GPS reports have their own location-sharing workflow.
 			if (raw.startsWith(LOCATION_MARKER)) return true;
+
 			String[] parts = raw.split("\\n", 2);
 			String[] headerParts = parts[0].split(" - ", 3);
 			String info = headerParts.length > 2 ? headerParts[2].replaceFirst(":$", "") : "";
