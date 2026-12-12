@@ -28,6 +28,8 @@ public final class AppUpdater {
     private static final String API = "https://api.github.com/repos/szotsy/Orfeusz-Rattlegram/releases/latest";
     private static final String PREFS = "orfeusz_update_state";
     private static final String PENDING_VERSION = "pending_version";
+    private static final String LAST_AUTO_CHECK = "last_auto_check";
+    private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
     private AppUpdater() { }
@@ -44,8 +46,19 @@ public final class AppUpdater {
         }
     }
 
-    public static void check(Activity activity) {
-        Toast.makeText(activity, R.string.update_checking, Toast.LENGTH_SHORT).show();
+    public static void checkAutomaticallyIfDue(Activity activity) {
+        android.content.SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long lastCheck = prefs.getLong(LAST_AUTO_CHECK, 0L);
+        long now = System.currentTimeMillis();
+        if (now - lastCheck < AUTO_CHECK_INTERVAL_MS) return;
+        prefs.edit().putLong(LAST_AUTO_CHECK, now).apply();
+        check(activity, true);
+    }
+
+    public static void check(Activity activity) { check(activity, false); }
+
+    private static void check(Activity activity, boolean automatic) {
+        if (!automatic) Toast.makeText(activity, R.string.update_checking, Toast.LENGTH_SHORT).show();
         EXECUTOR.execute(() -> {
             HttpURLConnection connection = null;
             try {
@@ -80,7 +93,7 @@ public final class AppUpdater {
                 }
                 if (version.isEmpty()) throw new Exception("Missing release version");
                 if (compareVersions(version, installedVersion(activity)) <= 0) {
-                    activity.runOnUiThread(() -> Toast.makeText(activity, R.string.update_latest, Toast.LENGTH_LONG).show());
+                    if (!automatic) activity.runOnUiThread(() -> Toast.makeText(activity, R.string.update_latest, Toast.LENGTH_LONG).show());
                     return;
                 }
                 if (downloadUrl == null) {
@@ -88,15 +101,18 @@ public final class AppUpdater {
                     return;
                 }
                 String finalDownloadUrl = downloadUrl;
-                activity.runOnUiThread(() -> new AlertDialog.Builder(activity, R.style.Theme_AlertDialog)
+                activity.runOnUiThread(() -> {
+                    if (activity.isFinishing() || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && activity.isDestroyed())) return;
+                    new AlertDialog.Builder(activity, R.style.Theme_AlertDialog)
                         .setTitle(R.string.check_updates)
                         .setMessage(activity.getString(R.string.update_available, version))
                         .setNegativeButton(R.string.cancel, null)
                         .setPositiveButton(R.string.update_install, (dialog, which) -> downloadAndInstall(activity, version, finalDownloadUrl))
-                        .show());
+                        .show();
+                });
             } catch (Exception error) {
                 String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
-                activity.runOnUiThread(() -> Toast.makeText(activity,
+                if (!automatic) activity.runOnUiThread(() -> Toast.makeText(activity,
                         activity.getString(R.string.update_download_failed, message), Toast.LENGTH_LONG).show());
             } finally {
                 if (connection != null) connection.disconnect();

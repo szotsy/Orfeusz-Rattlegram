@@ -149,4 +149,5 @@ A készülék tartós tárhelyére kizárólag a dekódolt szöveges üzenetek k
     <string name="update_install_permission">Engedélyezd az Orfeusz Rattlegram számára az alkalmazások telepítését, majd próbáld újra.</string>
     <string name="update_no_apk">A legutóbbi kiadás nem tartalmaz APK-fájlt.</string>
     <string name="update_install">Letöltés és telepítés</string>
+    <string name="resend_hint">Nem érkezett válasz? Tartsd nyomva az újraküldéshez.</string>
 </resources>

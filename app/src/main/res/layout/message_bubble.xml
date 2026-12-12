@@ -11,6 +11,18 @@
     android:paddingTop="5dp"
     android:paddingBottom="5dp">
 
+    <TextView
+        android:id="@+id/message_resend_hint"
+        android:layout_width="112dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="5dp"
+        android:textColor="@color/or_green"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:gravity="end|center_vertical"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/message_bubble"
         android:layout_width="wrap_content"

@@ -177,4 +177,5 @@ The resulting text message from the COFDMTV decoder is the only data that gets s
     <string name="update_install_permission">Allow Orfeusz Radio Chat to install updates, then try again.</string>
     <string name="update_no_apk">The latest release does not contain an APK.</string>
     <string name="update_install">Download and install</string>
+    <string name="resend_hint">No reply? Long-press to resend.</string>
 </resources>

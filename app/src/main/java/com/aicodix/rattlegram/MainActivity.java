@@ -145,6 +145,16 @@ public class MainActivity extends AppCompatActivity {
 	private int gestureStartTop = Integer.MIN_VALUE;
 
 	private ActivityMainBinding binding;
+	private static final long RESEND_HINT_DELAY_MS = 30000L;
+	private final Handler resendHintHandler = new Handler(Looper.getMainLooper());
+	private final Runnable resendHintRunnable = () -> {
+		if (messages != null) messages.notifyDataSetChanged();
+		if (privateMessageAdapter != null) privateMessageAdapter.notifyDataSetChanged();
+	};
+	private void scheduleResendHint() {
+		resendHintHandler.removeCallbacks(resendHintRunnable);
+		resendHintHandler.postDelayed(resendHintRunnable, RESEND_HINT_DELAY_MS);
+	}
 
 	// Used to load the 'rattlegram' library on application startup.
 	static {
@@ -168,6 +178,46 @@ public class MainActivity extends AppCompatActivity {
 				
 			String item = getItem(position);
 			if (item == null) item = "";
+			TextView resendHint = row.findViewById(R.id.message_resend_hint);
+			boolean isLatestRealMessage = true;
+			int latestIndex = getCount() - 1;
+			while (latestIndex >= 0) {
+				String candidate = getItem(latestIndex);
+				if (candidate == null || !candidate.startsWith(DATE_MARKER)) break;
+				latestIndex--;
+			}
+			isLatestRealMessage = position == latestIndex;
+			boolean showResendHint = false;
+			if (isLatestRealMessage && item.startsWith(OUTGOING_MARKER)) {
+				String rawHint = item.substring(OUTGOING_MARKER.length());
+				if (rawHint.startsWith(DELIVERED_MARKER)) rawHint = rawHint.substring(DELIVERED_MARKER.length());
+				if (!rawHint.startsWith(LOCATION_MARKER)) {
+					long sentAt = 0L;
+					if (alternateItems == null) {
+						sentAt = getPreferences(Context.MODE_PRIVATE).getLong("or_last_group_outgoing_at", 0L);
+					} else if (!privateChatMessages.isEmpty()) {
+						String[] privateParts = privateChatMessages.get(privateChatMessages.size() - 1).split("\\|", 6);
+						if (privateParts.length > 5) try { sentAt = Long.parseLong(privateParts[5]); } catch (NumberFormatException ignored) { }
+					}
+					showResendHint = sentAt > 0L && System.currentTimeMillis() - sentAt >= RESEND_HINT_DELAY_MS;
+				}
+			}
+			if (resendHint != null) {
+				resendHint.setVisibility(showResendHint ? View.VISIBLE : View.GONE);
+				if (showResendHint) {
+					resendHint.setText(R.string.resend_hint);
+					Object tag = resendHint.getTag();
+					if (!(tag instanceof ObjectAnimator)) {
+						ObjectAnimator pulse = ObjectAnimator.ofFloat(resendHint, View.ALPHA, 0.45f, 1f);
+						pulse.setDuration(850L); pulse.setRepeatMode(ValueAnimator.REVERSE); pulse.setRepeatCount(ValueAnimator.INFINITE);
+						resendHint.setTag(pulse); pulse.start();
+					} else if (!((ObjectAnimator) tag).isRunning()) ((ObjectAnimator) tag).start();
+				} else {
+					Object tag = resendHint.getTag();
+					if (tag instanceof ObjectAnimator) ((ObjectAnimator) tag).cancel();
+					resendHint.setAlpha(1f);
+				}
+			}
 			if (item.startsWith(DATE_MARKER)) {
 				TextView dateMeta = row.findViewById(R.id.message_meta);
 				TextView dateText = row.findViewById(R.id.message_text);
@@ -804,6 +854,10 @@ public class MainActivity extends AppCompatActivity {
 		int count = 100;
 		while (messages.getCount() > count - 2) messages.remove(messages.getItem(0));
 		messages.add((outgoing ? OUTGOING_MARKER : "") + str);
+		if (outgoing && !str.startsWith(LOCATION_MARKER)) {
+			getPreferences(Context.MODE_PRIVATE).edit().putLong("or_last_group_outgoing_at", System.currentTimeMillis()).apply();
+			scheduleResendHint();
+		}
 		storeSettings();
 		scheduleConversationArchiveSave();
 		// Always bring the newest message into view, including messages received while
@@ -1557,7 +1611,8 @@ public class MainActivity extends AppCompatActivity {
 			return;
 		}
 		List<String> saved = loadPrivateMessages(partner);
-		saved.add(encodePrivateItem("O", id, body, "sent"));
+		saved.add(encodePrivateItem("O", id, body, "sent") + "|" + System.currentTimeMillis());
+		scheduleResendHint();
 		savePrivateMessages(partner, saved);
 		refreshPrivateChat();
 		transmitRawPayload(wire);
@@ -2447,6 +2502,9 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	protected void onResume() {
 		super.onResume();
+		AppUpdater.checkAutomaticallyIfDue(this);
+		resendHintHandler.removeCallbacks(resendHintRunnable);
+		resendHintHandler.post(resendHintRunnable);
 		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
 			BackgroundReceptionService.retainActivity(this);
 			if (audioRecord == null) initAudioRecord(false);
@@ -2464,6 +2522,7 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
+		resendHintHandler.removeCallbacks(resendHintRunnable);
 		if (notificationTrack != null) {
 			try { notificationTrack.stop(); } catch (IllegalStateException ignored) { }
 			notificationTrack.release();
