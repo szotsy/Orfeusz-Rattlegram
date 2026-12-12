@@ -29,6 +29,8 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
@@ -206,6 +208,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private AudioRecord audioRecord;
 	private AudioTrack audioTrack;
+	private AudioTrack messageAlertTrack;
 	private int noiseSymbols;
 	private int recordRate;
 	private int outputRate;
@@ -398,9 +401,75 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void notifyForMessage() {
-		// Keep notification playback off the live receive path: on some Samsung
-		// devices speaker playback can disturb the microphone input route.
 		vibrateForMessage();
+		// The notification must always use the phone/tablet's built-in speaker,
+		// even when a 3.5 mm headset/radio cable is connected.
+		if (handler != null) handler.postDelayed(this::playMessageAlertOnSpeaker, 250L);
+	}
+
+	private void playMessageAlertOnSpeaker() {
+		final int sampleRate = 16000;
+		final int sampleCount = sampleRate / 7; // approximately 140 ms
+		short[] samples = new short[sampleCount];
+		for (int i = 0; i < sampleCount; i++) {
+			double phase = 2.0 * Math.PI * 880.0 * i / sampleRate;
+			double envelope = Math.min(1.0, Math.min(i / 160.0, (sampleCount - i) / 320.0));
+			samples[i] = (short) (Math.sin(phase) * 6500.0 * Math.max(0.0, envelope));
+		}
+
+		AudioTrack alert = null;
+		try {
+			if (messageAlertTrack != null) {
+				try { messageAlertTrack.stop(); } catch (IllegalStateException ignored) { }
+				messageAlertTrack.release();
+				messageAlertTrack = null;
+			}
+			AudioAttributes attributes = new AudioAttributes.Builder()
+					.setUsage(AudioAttributes.USAGE_NOTIFICATION)
+					.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+					.build();
+			AudioFormat format = new AudioFormat.Builder()
+					.setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+					.setSampleRate(sampleRate)
+					.setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+					.build();
+			alert = new AudioTrack.Builder()
+					.setAudioAttributes(attributes)
+					.setAudioFormat(format)
+					.setTransferMode(AudioTrack.MODE_STATIC)
+					.setBufferSizeInBytes(samples.length * 2)
+					.build();
+
+			AudioDeviceInfo speaker = null;
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+				AudioManager manager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+				if (manager != null) {
+					for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+						if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+							speaker = device;
+							break;
+						}
+					}
+				}
+				if (speaker != null) alert.setPreferredDevice(speaker);
+			}
+			alert.write(samples, 0, samples.length);
+			messageAlertTrack = alert;
+			alert.setNotificationMarkerPosition(samples.length);
+			alert.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
+				@Override public void onMarkerReached(AudioTrack track) {
+					track.release();
+					if (messageAlertTrack == track) messageAlertTrack = null;
+				}
+				@Override public void onPeriodicNotification(AudioTrack track) { }
+			});
+			alert.play();
+		} catch (RuntimeException error) {
+			if (alert != null) {
+				try { alert.release(); } catch (RuntimeException ignored) { }
+			}
+			messageAlertTrack = null;
+		}
 	}
 
 	private void vibrateForMessage() {
