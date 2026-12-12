@@ -134,4 +134,19 @@
     <plurals name="normal_bytes_left"><item quantity="one">Остался %d байт для обычной защиты</item><item quantity="few">Осталось %d байта для обычной защиты</item><item quantity="many">Осталось %d байтов для обычной защиты</item><item quantity="other">Осталось %d байта для обычной защиты</item></plurals>
     <plurals name="over_capacity"><item quantity="one">Превышение ёмкости на %d байт</item><item quantity="few">Превышение ёмкости на %d байта</item><item quantity="many">Превышение ёмкости на %d байтов</item><item quantity="other">Превышение ёмкости на %d байта</item></plurals>
     <plurals name="bits_flipped"><item quantity="one">Исправлена %d битовая ошибка</item><item quantity="few">Исправлены %d битовые ошибки</item><item quantity="many">Исправлено %d битовых ошибок</item><item quantity="other">Исправлено %d битовых ошибки</item></plurals>
+    <string name="map_radar_title">КАРТА • РАДАР</string>
+    <string name="organic_maps_export">Экспортировать точки в Organic Maps</string>
+    <string name="no_partner_points_export">Нет подходящих координат партнёров для экспорта.</string>
+    <string name="organic_maps_not_installed">Organic Maps не установлено. Открываем Google Play.</string>
+    <string name="play_store_unavailable">Не удалось открыть Google Play на этом устройстве.</string>
+    <string name="organic_maps_export_failed">Не удалось экспортировать точки: %1$s</string>
+    <string name="check_updates">Проверить обновления</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_available">Доступна версия %1$s. Скачать и установить?</string>
+    <string name="update_latest">Установлена последняя версия приложения.</string>
+    <string name="update_download_failed">Не удалось скачать обновление: %1$s</string>
+    <string name="update_install_permission">Разрешите Orfeusz Rattlegram устанавливать обновления и повторите попытку.</string>
+    <string name="update_no_apk">В последнем релизе отсутствует APK-файл.</string>
+    <string name="update_install">Скачать и установить</string>
+    <string name="resend_hint">Нет ответа? Нажмите и удерживайте, чтобы отправить повторно.</string>
 </resources>
