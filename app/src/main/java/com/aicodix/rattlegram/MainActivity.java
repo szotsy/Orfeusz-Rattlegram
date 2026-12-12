@@ -263,19 +263,29 @@ public class MainActivity extends AppCompatActivity {
 			text.setVisibility(locationMessage ? View.GONE : View.VISIBLE);
 			container.setGravity(outgoing ? Gravity.END : Gravity.START);
 			if (locationMessage) {
+				// GPS uses its own glow card; keep the outer message container transparent.
+				// Do not cast this ColorDrawable to GradientDrawable below.
 				bubble.setBackgroundColor(Color.TRANSPARENT);
 				bubble.setPadding(0, 0, 0, 0);
-				LinearLayout.LayoutParams gpsParams = (LinearLayout.LayoutParams) gpsCard.getLayoutParams();
-				gpsParams.width = maxBubbleWidth;
-				gpsCard.setLayoutParams(gpsParams);
+				if (gpsCard != null) {
+					LinearLayout.LayoutParams gpsParams = (LinearLayout.LayoutParams) gpsCard.getLayoutParams();
+					gpsParams.width = maxBubbleWidth;
+					gpsCard.setLayoutParams(gpsParams);
+				}
 			} else {
 				bubble.setBackgroundResource(outgoing ? R.drawable.bg_message_outgoing : R.drawable.bg_message_incoming);
-			}
-			if (!sender.isEmpty()) {
-				int senderColor = getSenderColor(sender);
-				GradientDrawable coloredBubble = (GradientDrawable) bubble.getBackground().mutate();
-				if (!outgoing) {
-					coloredBubble.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
+				int horizontalPadding = (int) (14f * density);
+				int topPadding = (int) (10f * density);
+				int bottomPadding = (int) (11f * density);
+				bubble.setPadding(horizontalPadding, topPadding, horizontalPadding, bottomPadding);
+				if (!sender.isEmpty()) {
+					int senderColor = getSenderColor(sender);
+					if (bubble.getBackground() instanceof GradientDrawable) {
+						GradientDrawable coloredBubble = (GradientDrawable) bubble.getBackground().mutate();
+						if (!outgoing) {
+							coloredBubble.setStroke(Math.max(2, (int)(2 * density)), senderColor);
+						}
+					}
 				}
 			}
 			meta.setTextColor(locationMessage ? getColor(R.color.or_green) :
