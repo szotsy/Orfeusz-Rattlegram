@@ -2072,7 +2072,7 @@ public class MainActivity extends AppCompatActivity {
 			view.animate().alpha(1f).translationY(0f).setDuration(180).start();
 		} else if (view.getVisibility() == View.VISIBLE) {
 			view.animate().alpha(0f).translationY(view == binding.messageComposer ? 24f : -24f).setDuration(140)
-				.withEndAction(() -> view.setVisibility(View.INVISIBLE)).start();
+				.withEndAction(() -> view.setVisibility(View.GONE)).start();
 		}
 	}
 	private boolean isChatListAtBottom(android.widget.AbsListView view) {
