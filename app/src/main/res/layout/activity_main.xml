@@ -195,6 +195,8 @@
             android:listSelector="@android:color/transparent" />
     </FrameLayout>
 
+    </FrameLayout>
+
         <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -254,5 +256,4 @@
                 android:textSize="9sp"
                 tools:text="170" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-</LinearLayout>
+    </com.google.android.material.card.MaterialCardView></LinearLayout>
