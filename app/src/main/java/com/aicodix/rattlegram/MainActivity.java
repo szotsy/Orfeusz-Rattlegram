@@ -255,8 +255,7 @@ public class MainActivity extends AppCompatActivity {
 			String clock = timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
 			if (gpsSenderView != null && locationMessage) gpsSenderView.setText(sender + (clock.isEmpty() ? "" : "  •  " + clock));
 			String metaText = locationMessage ? (sender + "  •  " + clock) :
-				(outgoing ? (position == getCount() - 1 ? clock : "") :
-				(position == getCount() - 1 ? clock + " • " + sender : sender));
+				(outgoing ? clock : (clock.isEmpty() ? sender : clock + "  •  " + sender));
 			meta.setText(metaText);
 			meta.setVisibility(locationMessage || metaText.isEmpty() ? View.GONE : View.VISIBLE);
 			text.setText(body);
