@@ -1290,6 +1290,13 @@ public class MainActivity extends AppCompatActivity {
 			return true;
 		});
 		binding.messageInput.setText(draftText);
+		binding.messageInput.setFilters(new android.text.InputFilter[]{(source, start, finish, dest, dstart, dend) -> {
+			String current = dest.toString();
+			String candidate = current.substring(0, dstart) + source.subSequence(start, finish) + current.substring(dend);
+			int bytes = candidate.getBytes(StandardCharsets.UTF_8).length;
+			int overhead = activePrivatePartner == null ? 0 : ("ORMSG1|D|" + activePrivatePartner + "|12345678|").getBytes(StandardCharsets.UTF_8).length;
+			return bytes + overhead > 170 ? "" : null;
+		}});
 		binding.messageInput.addTextChangedListener(new TextWatcher() {
 			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 			@Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -1302,10 +1309,7 @@ public class MainActivity extends AppCompatActivity {
 		});
 		binding.messageInput.setOnEditorActionListener((view, actionId, event) -> {
 			boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN;
-			if (actionId == EditorInfo.IME_ACTION_SEND || enter) {
-				sendCurrentMessage();
-				return true;
-			}
+			if (actionId == EditorInfo.IME_ACTION_SEND || enter) { sendCurrentMessage(); return true; }
 			return false;
 		});
 		updateMessageCapacity(binding.messageCapacity, draftText);
