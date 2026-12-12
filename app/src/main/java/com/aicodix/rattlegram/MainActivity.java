@@ -216,11 +216,12 @@ public class MainActivity extends AppCompatActivity {
 			if (gpsCard != null) {
 				gpsCard.setVisibility(locationMessage ? View.VISIBLE : View.GONE);
 				if (locationMessage) {
-					gpsCoordinatesView.setText(gpsCoordinates.replace(",", "  •  "));
-					gpsCard.setContentDescription("Helyzetjelentés GPS. Küldő: " + sender + ". Koordináták: " + gpsCoordinates + ". Érintsd meg a térkép megnyitásához.");
+					final String coordinatesForMap = gpsCoordinates;
+					gpsCoordinatesView.setText(coordinatesForMap.replace(",", "  •  "));
+					gpsCard.setContentDescription("Helyzetjelentés GPS. Küldő: " + sender + ". Koordináták: " + coordinatesForMap + ". Érintsd meg a térkép megnyitásához.");
 					gpsCard.setOnClickListener(v -> {
 						try {
-							Uri mapUri = Uri.parse("geo:" + gpsCoordinates + "?q=" + Uri.encode(gpsCoordinates));
+							Uri mapUri = Uri.parse("geo:" + coordinatesForMap + "?q=" + Uri.encode(coordinatesForMap));
 							Intent mapIntent = new Intent(Intent.ACTION_VIEW, mapUri);
 							startActivity(Intent.createChooser(mapIntent, "Helyzet megnyitása térképen"));
 						} catch (android.content.ActivityNotFoundException e) {
