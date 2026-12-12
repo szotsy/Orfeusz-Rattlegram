@@ -553,7 +553,10 @@ public class MainActivity extends AppCompatActivity {
 
 	private void playMessageNotificationTone() {
 		if (!messageSoundEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+		AudioTrack toneTrack = null;
 		try {
+			// Message alerts are hard-routed to the built-in loudspeaker, regardless of
+			// the radio input/output route selected by the user. Never fall back to jack.
 			android.media.AudioDeviceInfo speaker = findAudioDevice(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, false);
 			if (speaker == null) return;
 			if (notificationTrack != null) {
@@ -561,24 +564,70 @@ public class MainActivity extends AppCompatActivity {
 				notificationTrack.release();
 				notificationTrack = null;
 			}
-			final int sampleRate = 16000;
-			final int sampleCount = sampleRate / 7;
-			short[] tone = new short[sampleCount];
-			for (int i = 0; i < sampleCount; i++) {
-				double envelope = Math.min(1.0, Math.min(i / 180.0, (sampleCount - i) / 350.0));
-				tone[i] = (short)(Math.sin(2.0 * Math.PI * 880.0 * i / sampleRate) * 6500.0 * Math.max(0.0, envelope));
+			byte[] wav;
+			try (InputStream input = getResources().openRawResource(R.raw.orfeusz_triple_chirp);
+					ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+				byte[] buffer = new byte[4096];
+				int count;
+				while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+				wav = output.toByteArray();
+			}
+			if (wav.length < 44 || !new String(wav, 0, 4, StandardCharsets.US_ASCII).equals("RIFF")
+					|| !new String(wav, 8, 4, StandardCharsets.US_ASCII).equals("WAVE")) return;
+			int sampleRate = 0, channels = 0, bitsPerSample = 0, audioFormat = 0, dataOffset = -1, dataSize = 0;
+			int offset = 12;
+			while (offset + 8 <= wav.length) {
+				String chunk = new String(wav, offset, 4, StandardCharsets.US_ASCII);
+				long chunkSizeLong = ((long)wav[offset + 4] & 255) | (((long)wav[offset + 5] & 255) << 8)
+						| (((long)wav[offset + 6] & 255) << 16) | (((long)wav[offset + 7] & 255) << 24);
+				if (chunkSizeLong > Integer.MAX_VALUE) return;
+				int chunkSize = (int)chunkSizeLong;
+				int chunkData = offset + 8;
+				if (chunkData + (long)chunkSize > wav.length) return;
+				if ("fmt ".equals(chunk) && chunkSize >= 16) {
+					audioFormat = ((wav[chunkData] & 255) | ((wav[chunkData + 1] & 255) << 8));
+					channels = (wav[chunkData + 2] & 255) | ((wav[chunkData + 3] & 255) << 8);
+					sampleRate = (wav[chunkData + 4] & 255) | ((wav[chunkData + 5] & 255) << 8)
+						| ((wav[chunkData + 6] & 255) << 16) | ((wav[chunkData + 7] & 255) << 24);
+					bitsPerSample = (wav[chunkData + 14] & 255) | ((wav[chunkData + 15] & 255) << 8);
+				} else if ("data".equals(chunk)) {
+					dataOffset = chunkData;
+					dataSize = chunkSize;
+				}
+				offset = chunkData + chunkSize + (chunkSize & 1);
+			}
+			if (audioFormat != 1 || bitsPerSample != 16 || (channels != 1 && channels != 2)
+					|| sampleRate < 8000 || sampleRate > 192000 || dataOffset < 0 || dataSize < 2) {
+				android.util.Log.w("OrfeuszAudio", "Unsupported Orfeusz notification WAV format");
+				return;
+			}
+			int frameCount = dataSize / (2 * channels);
+			short[] pcm = new short[frameCount];
+			for (int i = 0; i < frameCount; i++) {
+				int p = dataOffset + i * channels * 2;
+				int left = (short)((wav[p] & 255) | (wav[p + 1] << 8));
+				if (channels == 1) pcm[i] = (short)left;
+				else {
+					int right = (short)((wav[p + 2] & 255) | (wav[p + 3] << 8));
+					pcm[i] = (short)((left + right) / 2);
+				}
 			}
 			android.media.AudioAttributes attributes = new android.media.AudioAttributes.Builder()
 					.setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
 					.setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
 			AudioFormat format = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
 					.setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build();
-			AudioTrack toneTrack = new AudioTrack.Builder().setAudioAttributes(attributes).setAudioFormat(format)
-					.setBufferSizeInBytes(tone.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
-			if (!toneTrack.setPreferredDevice(speaker)) { toneTrack.release(); return; }
-			if (toneTrack.write(tone, 0, tone.length) < 0) { toneTrack.release(); return; }
+			toneTrack = new AudioTrack.Builder().setAudioAttributes(attributes).setAudioFormat(format)
+					.setBufferSizeInBytes(pcm.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
+			if (!toneTrack.setPreferredDevice(speaker)) {
+				android.util.Log.w("OrfeuszAudio", "Built-in speaker routing rejected; notification suppressed");
+				toneTrack.release();
+				return;
+			}
+			if (toneTrack.write(pcm, 0, pcm.length) != pcm.length) { toneTrack.release(); return; }
 			notificationTrack = toneTrack;
-			toneTrack.setNotificationMarkerPosition(tone.length);
+			AudioTrack completedTrack = toneTrack;
+			toneTrack.setNotificationMarkerPosition(pcm.length);
 			toneTrack.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
 				@Override public void onMarkerReached(AudioTrack completed) {
 					if (notificationTrack == completed) notificationTrack = null;
@@ -587,7 +636,8 @@ public class MainActivity extends AppCompatActivity {
 				@Override public void onPeriodicNotification(AudioTrack ignored) { }
 			});
 			toneTrack.play();
-		} catch (RuntimeException e) {
+		} catch (Exception e) {
+			if (toneTrack != null && toneTrack != notificationTrack) toneTrack.release();
 			android.util.Log.w("OrfeuszAudio", "Message notification tone failed", e);
 		}
 	}
