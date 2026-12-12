@@ -138,6 +138,8 @@ public class MainActivity extends AppCompatActivity {
 	private static final String ARCHIVE_NAME = "orfeusz_conversations.orc";
 	private static final String ARCHIVE_URI_KEY = "or_archive_tree_uri";
 	private boolean archiveRestoreAttempted;
+	private int lastChatFirstVisible = -1;
+	private int lastChatFirstTop = Integer.MIN_VALUE;
 
 	private ActivityMainBinding binding;
 
@@ -1168,9 +1170,10 @@ public class MainActivity extends AppCompatActivity {
 		}
 		EdgeToEdge.enable(this);
 		binding = ActivityMainBinding.inflate(getLayoutInflater());
-		installChatScrollChrome();
 		handler = new Handler(getMainLooper());
 		setContentView(binding.getRoot());
+		installChatScrollChrome();
+		setChatChromeVisible(true);
 		AppUpdater.cleanupAfterSuccessfulInstall(this);
 		receiveLevelView = new ReceiveLevelView(this);
 		LinearLayout.LayoutParams meterParams = new LinearLayout.LayoutParams(
@@ -1236,6 +1239,7 @@ public class MainActivity extends AppCompatActivity {
 		stagedCall = new byte[10];
 		payload = new byte[170];
 		binding.messages.setAdapter(messages);
+		resetChatScrollChrome();
 		android.view.GestureDetector chatSwipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
 			@Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
 				float dx = e2.getX() - e1.getX();
@@ -1574,6 +1578,7 @@ public class MainActivity extends AppCompatActivity {
 		if (privateHeader.getParent() == null) root.addView(privateHeader, 1);
 		privateMessageAdapter = new MessageAdapter(this, privateDisplayMessages);
 		binding.messages.setAdapter(privateMessageAdapter);
+		resetChatScrollChrome();
 		binding.messageInput.setText(privateDrafts.getOrDefault(activePrivatePartner, ""));
 		refreshPrivateChat();
 
@@ -2065,23 +2070,39 @@ public class MainActivity extends AppCompatActivity {
 				.withEndAction(() -> view.setVisibility(View.GONE)).start();
 		}
 	}
+	private void resetChatScrollChrome() {
+		lastChatFirstVisible = -1;
+		lastChatFirstTop = Integer.MIN_VALUE;
+		setChatChromeVisible(true);
+	}
 	private void installChatScrollChrome() {
 		binding.messages.setTranscriptMode(android.widget.AbsListView.TRANSCRIPT_MODE_DISABLED);
 		binding.messages.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
 			@Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
-				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
-					boolean atBottom = view.getCount() == 0 || view.getLastVisiblePosition() >= view.getCount() - 1;
-					setChatChromeVisible(atBottom);
+				if (scrollState == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE
+						&& (view.getCount() == 0 || view.getLastVisiblePosition() >= view.getCount() - 1)) {
+						setChatChromeVisible(true);
 				}
 			}
 			@Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-				if (totalItemCount == 0) { setChatChromeVisible(true); return; }
+				if (totalItemCount == 0) { setChatChromeVisible(true); lastChatFirstVisible = 0; lastChatFirstTop = 0; return; }
 				boolean atBottom = firstVisibleItem + visibleItemCount >= totalItemCount;
-				if (!atBottom && view.getScrollY() >= 0) setChatChromeVisible(false);
+				View firstChild = view.getChildAt(0);
+				int firstTop = firstChild == null ? 0 : firstChild.getTop();
+				if (atBottom) {
+					setChatChromeVisible(true);
+				} else if (lastChatFirstVisible >= 0 &&
+						(firstVisibleItem < lastChatFirstVisible ||
+						(firstVisibleItem == lastChatFirstVisible && firstTop > lastChatFirstTop))) {
+					setChatChromeVisible(false);
+				}
+				lastChatFirstVisible = firstVisibleItem;
+				lastChatFirstTop = firstTop;
 			}
 		});
-		binding.messages.post(() -> setChatChromeVisible(binding.messages.getCount() == 0
-				|| binding.messages.getLastVisiblePosition() >= binding.messages.getCount() - 1));
+		binding.messages.post(() -> {
+			resetChatScrollChrome();
+		});
 	}
 
 	private void updateMessageCapacity(TextView view, String text) {
