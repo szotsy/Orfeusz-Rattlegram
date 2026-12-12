@@ -230,17 +230,12 @@ public class MainActivity extends AppCompatActivity {
 			if (!sender.isEmpty()) {
 				int senderColor = getSenderColor(sender);
 				GradientDrawable coloredBubble = (GradientDrawable) bubble.getBackground().mutate();
-				if (activePrivatePartner != null && !outgoing) {
-					coloredBubble.setColor(senderColor);
-					coloredBubble.setStroke(0, Color.TRANSPARENT);
-				} else if (!outgoing) {
+				if (!outgoing) {
 					coloredBubble.setStroke(Math.max(2, (int)(2 * getResources().getDisplayMetrics().density)), senderColor);
 				}
 			}
-			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) :
-				(activePrivatePartner != null && !sender.isEmpty() ? contrastingTextColor(getSenderColor(sender)) : getColor(R.color.message_incoming_meta)));
-			int textBackground = (activePrivatePartner != null && !outgoing && !sender.isEmpty())
-					? getSenderColor(sender) : (outgoing ? Color.rgb(105, 240, 46) : Color.rgb(48, 56, 61));
+			meta.setTextColor(outgoing ? getColor(R.color.or_outgoing_meta) : getColor(R.color.message_incoming_meta));
+			int textBackground = outgoing ? Color.rgb(105, 240, 46) : Color.rgb(48, 56, 61);
 			text.setTextColor(contrastingTextColor(textBackground));
 			return row;
 		}
