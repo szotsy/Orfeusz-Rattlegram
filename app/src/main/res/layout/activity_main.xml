@@ -142,13 +142,9 @@
         android:layout_weight="1"
         android:background="@color/dark">
 
-        <ImageView
+        <com.aicodix.rattlegram.OrfeuszPatternView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:src="@drawable/orfeusz_logo"
-            android:scaleType="centerInside"
-            android:alpha="0.035"
-            android:contentDescription="@null"
             android:importantForAccessibility="no" />
 
         <ListView
